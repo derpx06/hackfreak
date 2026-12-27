@@ -1,0 +1,90 @@
+import { createHash } from "node:crypto";
+import { Blocked } from "../lib/http.ts";
+import { rows, type Source } from "../lib/source.ts";
+import { toIso } from "../lib/dates.ts";
+import { cleanUrl } from "../pipeline/normalise.ts";
+
+const API = "https://unstop.com/api/public";
+const MODES = { online: "online", offline: "in-person", hybrid: "hybrid" } as const;
+const OFFLINE = /\boffline\b|on[- ]campus|in[- ]person|on[- ]site/i;
+
+// Unstop files robo races, pitch contests and lab tests under "hackathons". A real one says so somewhere.
+const BUILD_EVENT = /hack|athon\b|-thon\b|ideathon|game[- ]?jam|build[- ]?(sprint|off|challenge)/i;
+
+function prize(prizes: any): string | null {
+  const cash = [prizes].flat().filter((p) => p?.currencyCode === "INR" && p.cash > 0);
+  const total = cash.reduce((sum, p) => sum + Number(p.cash), 0);
+  return total ? `₹${total.toLocaleString("en-IN")} in listed cash prizes` : null;
+}
+
+export default {
+  async list({ http }) {
+    const all = async (path: string) => {
+      const out: any[] = [];
+      for (let page = 1, last = 1; page <= last && page <= 20; page++) {
+        const data = (await http.json(`${API}/opportunity/${path}?opportunity=hackathons&oppstatus=open&per_page=100&page=${page}`))?.data;
+        out.push(...rows(data?.data, "unstop data.data"));
+        last = data.last_page ?? 1;
+      }
+      return out;
+    };
+    try {
+      return await all("search-new");
+    } catch (e) {
+      if (e instanceof Blocked) throw e;
+      return all("search-result");
+    }
+  },
+
+  async parse(row, { http, previous }) {
+    const url = cleanUrl(row.seo_url) ?? `https://unstop.com/${row.public_url}`;
+    const address = row.address_with_country_logo ?? {};
+    const reg = row.regnRequirements ?? {};
+    let mode: "online" | "in-person" | "hybrid" | null = MODES[row.region as keyof typeof MODES] ?? null;
+    let startsAt = toIso(row.start_date);
+    let endsAt = toIso(row.end_date);
+    let rev: string | null = createHash("sha1").update(JSON.stringify([row.updated_at, row.end_date, row.region, reg.end_regn_dt])).digest("hex").slice(0, 12);
+
+    const before = previous.get(url);
+    if (before && before.rev === rev) ({ mode, startsAt, endsAt } = before);
+    else {
+      // The list's start date is often when registration or the online round opens: the rounds say more.
+      try {
+        const competition = (await http.json(`${API}/competition/${row.id}`))?.data?.competition;
+        const details = (competition?.rounds ?? []).map((r: any) => r.details?.[0]).filter(Boolean);
+        const words = [row.title, competition?.details, ...details.flatMap((d: any) => [d.title, d.display_text])].join(" ");
+        if (!BUILD_EVENT.test(words)) return null;
+        const onSite = details.filter((d: any) => OFFLINE.test(`${d.title} ${d.display_text}`));
+        if (mode === "online" && onSite.length) mode = "hybrid";
+        const starts = (onSite.length ? onSite : details).map((d: any) => toIso(d.start_date)).filter((d: string | null) => d !== null).sort();
+        // some listings end their last round before registration closes: take the latest end the platform states
+        const ends = [endsAt, ...details.map((d: any) => toIso(d.end_date))].filter((d) => d !== null).sort();
+        startsAt = starts[0] ?? startsAt;
+        endsAt = ends.at(-1) ?? endsAt;
+      } catch (e) {
+        if (e instanceof Blocked) throw e;
+        rev = null; // try again next run
+      }
+    }
+
+    return {
+      url,
+      title: row.title,
+      organiser: row.organisation?.name,
+      poster: row.logoUrl2,
+      mode,
+      venue: address.address,
+      city: address.city,
+      state: address.state,
+      country: address.country?.name,
+      startsAt,
+      endsAt,
+      registrationDeadline: toIso(reg.end_regn_dt),
+      isFree: typeof row.isPaid === "boolean" ? !row.isPaid : null,
+      teamMin: reg.min_team_size,
+      teamMax: reg.max_team_size,
+      prize: prize(row.prizes ?? []),
+      rev,
+    };
+  },
+} satisfies Source;
