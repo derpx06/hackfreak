@@ -1,0 +1,73 @@
+---
+import { readConfig, readSiteConfig } from "../../../src/store.ts";
+import type { Status } from "../../../src/schema.ts";
+import { moment } from "../lib/view.ts";
+
+interface Props { title?: string; description?: string; image?: string | null; status: Status | null }
+const site = readSiteConfig();
+const config = readConfig();
+const { title, description = `${site.tagline}. Every register link goes to the original platform.`, image, status } = Astro.props;
+const heading = title ? `${title} | ${site.name}` : `${site.name}: ${site.tagline}`;
+const base = process.env.SITE_URL ?? Astro.url.origin;
+const repo = process.env.REPO_URL || site.repoUrl;
+const platforms = Object.entries(config).filter(([name, c]) => c.enabled && status?.sources[name]?.kept).map(([, c]) => c.name);
+const beacon = process.env.CF_BEACON_TOKEN;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{heading}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={new URL(Astro.url.pathname, base).href} />
+    <meta property="og:title" content={heading} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={new URL(Astro.url.pathname, base).href} />
+    {image && <meta property="og:image" content={image} />}
+    <meta name="twitter:card" content={image ? "summary_large_image" : "summary"} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- the designed card shows until a poster has really loaded; a failed one is removed -->
+    <script is:inline>
+      document.addEventListener("error", (e) => e.target.tagName === "IMG" && e.target.remove(), true);
+      // image load events never reach window, so this one must sit on document
+      document.addEventListener("load", (e) => e.target.tagName === "IMG" && e.target.classList.add("ok"), true);
+    </script>
+  </head>
+  <body>
+    <header class="top"><a href="/" class="brand">{site.name}</a><span>{site.tagline}</span></header>
+    <main><slot /></main>
+    <footer>
+      <p>Always confirm dates on the official page.</p>
+      <p>Last updated {status ? moment(status.updatedAt) : "never"}. {platforms.length > 0 && <>Listings from {platforms.join(", ")}.</>}</p>
+      <p>Includes data from <a href="https://hackathons.hackclub.com" rel="noopener noreferrer" target="_blank">Hack Club Hackathons</a>.</p>
+      <p>
+        <a href="/status">Source health</a>
+        {repo && <a href={`${repo}/issues/new?template=report.yml`} rel="noopener noreferrer" target="_blank">Report a wrong or unwanted listing</a>}
+      </p>
+    </footer>
+    {beacon && <script is:inline defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: beacon })}></script>}
+  </body>
+</html>
+
+<style is:global>
+  :root { --ink: #101b33; --soft: #4a566e; --line: #d5dbe6; --page: #eef1f6; --paper: #fff; --action: #1c46c2; --urgent: #b0231a; --soon: #805300; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-wrap: anywhere; }
+  a { color: var(--action); }
+  :focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
+  main, footer, .top { max-width: 60rem; margin: 0 auto; padding: 0 1rem; }
+  .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1rem; padding-block: 1.25rem .75rem; color: var(--soft); }
+  .brand { color: var(--ink); text-decoration: none; font: 800 2.25rem/1 "Roboto Condensed", "Arial Narrow", sans-serif-condensed, system-ui, sans-serif; letter-spacing: -.01em; }
+  footer { padding-block: 2rem 3rem; color: var(--soft); font-size: .875rem; }
+  footer p { margin: .25rem 0; }
+  footer a { margin-right: 1.25rem; }
+  h1 { font-size: 1.75rem; line-height: 1.2; margin: .5rem 0; text-wrap: balance; }
+  button, input, select, .button { font: inherit; min-height: 2.75rem; border: 1px solid var(--line); border-radius: .375rem; padding: .375rem .75rem; background: var(--paper); color: var(--ink); }
+  button, .button { background: var(--action); border-color: var(--action); color: #fff; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  .poster { position: relative; overflow: hidden; background: var(--ink); color: #fff; border-radius: .375rem; aspect-ratio: 4 / 3; display: grid; place-items: center; text-align: center; }
+  .poster span { padding: .375rem; font: 700 .8rem/1.2 system-ui, sans-serif; overflow: hidden; max-height: 100%; }
+  .poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .poster img.ok { background: var(--paper); }
+</style>

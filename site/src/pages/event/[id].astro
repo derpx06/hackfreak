@@ -1,0 +1,69 @@
+---
+import Poster from "../../components/Poster.astro";
+import Layout from "../../layouts/Layout.astro";
+import { isLive } from "../../../../src/pipeline/normalise.ts";
+import { readConfig, readSite } from "../../../../src/store.ts";
+import { closes, day, lastMinute, moment, MODE_NAMES, NONE, place, platformName } from "../../lib/view.ts";
+
+const { events, status } = await readSite();
+const config = readConfig();
+const e = events.find((x) => x.id === Astro.params.id && isLive(x, new Date()));
+if (!e) Astro.response.status = 404;
+
+const team = !e || (!e.teamMin && !e.teamMax) ? NONE : e.teamMin && e.teamMax && e.teamMin !== e.teamMax ? `${e.teamMin} to ${e.teamMax}` : String(e.teamMax ?? e.teamMin);
+const facts: [string, string][] = e
+  ? [
+      ["Register by", moment(lastMinute(e.registrationDeadline))],
+      ["Starts", day(e.startsAt)],
+      ["Ends", day(e.endsAt)],
+      ["Mode", e.mode ? MODE_NAMES[e.mode] : NONE],
+      ["Place", e.mode === "online" ? "Online" : [...new Set([e.venue, ...[e.city, e.state, e.country].filter((v) => v && !e.venue?.toLowerCase().includes(v.toLowerCase()))].filter(Boolean))].join(", ") || NONE],
+      ["Organiser", e.organiser ?? NONE],
+      ["Team size", team],
+      ["Entry", e.isFree === null ? NONE : e.isFree ? "Free" : "Paid"],
+      ["Prize", e.prize ?? NONE],
+      ...(e.audience ? [["Who can join", e.audience] as [string, string]] : []),
+    ]
+  : [];
+---
+<Layout status={status} title={e?.title ?? "Event closed"} description={e ? `${e.description} ${closes(lastMinute(e.registrationDeadline))}.` : undefined} image={e?.poster}>
+  <p><a href="/">All hackathons</a></p>
+  {!e ? (
+    <h1>This event has closed or moved</h1>
+  ) : (
+    <article>
+      <div class="head">
+        <Poster src={e.poster} title={e.title} eager />
+        <div>
+          <h1>{e.title}</h1>
+          <p class="lead">{closes(lastMinute(e.registrationDeadline))}. {place(e)}.</p>
+          <p>{e.description}</p>
+        </div>
+      </div>
+      <h2>Where to register</h2>
+      <p class="register">
+        {e.links.map((l) => (
+          <a class="button" href={l.url} target="_blank" rel="noopener noreferrer">Register on {platformName(l.source, config)}</a>
+        ))}
+      </p>
+      <h2>Details</h2>
+      <dl>
+        {facts.map(([name, value]) => (
+          <><dt>{name}</dt><dd>{value}</dd></>
+        ))}
+      </dl>
+    </article>
+  )}
+</Layout>
+
+<style>
+  article { background: var(--paper); padding: 1rem; border-top: 3px solid var(--ink); }
+  .head { display: grid; gap: 1rem; }
+  .lead { font-weight: 700; margin: .25rem 0; }
+  h2 { font-size: 1.125rem; margin: 1.5rem 0 .5rem; }
+  .register { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; }
+  dl { display: grid; grid-template-columns: minmax(7rem, auto) minmax(0, 1fr); margin: 0; }
+  dt, dd { margin: 0; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+  dt { color: var(--soft); padding-right: 1rem; }
+  @media (min-width: 46rem) { article { padding: 1.5rem; } .head { grid-template-columns: 18rem minmax(0, 1fr); align-items: start; } }
+</style>

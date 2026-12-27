@@ -1,0 +1,25 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { readConfig, readSite } from "../../../src/store.ts";
+import { moment } from "../lib/view.ts";
+
+const { status } = await readSite();
+const config = readConfig();
+const WORDS = { ok: "Working", held: "Showing older data", failed: "Not reachable, showing older data", disabled: "Switched off" };
+---
+<Layout status={status} title="Source health">
+  <h1>Source health</h1>
+  <table>
+    <thead><tr><th>Platform</th><th>State</th><th>Events</th><th>Last good check</th></tr></thead>
+    <tbody>
+      {Object.entries(status?.sources ?? {}).map(([name, s]) => (
+        <tr><td>{config[name]?.name ?? name}</td><td>{WORDS[s.status]}</td><td>{s.kept}</td><td>{s.lastOk ? moment(s.lastOk) : "never"}</td></tr>
+      ))}
+    </tbody>
+  </table>
+</Layout>
+
+<style>
+  table { width: 100%; border-collapse: collapse; background: var(--paper); font-size: .875rem; }
+  th, td { text-align: left; padding: .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+</style>
