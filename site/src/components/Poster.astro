@@ -1,8 +1,10 @@
 ---
 interface Props { src: string | null; title: string; eager?: boolean }
 const { src, title, eager = false } = Astro.props;
+// a steady colour per event, so cards without a picture still differ from each other
+const hue = [...title].reduce((n, c) => (n * 31 + c.codePointAt(0)!) % 6, 0);
 ---
-<div class="poster">
+<div class={`poster tone-${hue}`}>
   <span aria-hidden="true">{title}</span>
   {src && <img src={src} alt="" loading={eager ? "eager" : "lazy"} decoding="async" referrerpolicy="no-referrer" />}
 </div>

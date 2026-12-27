@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { closes, daysLeft, place, lastMinute, moment, view, readQuery } from "../site/src/lib/view.ts";
+import { calendar, closes, daysLeft, isNew, km, place, lastMinute, moment, view, readQuery } from "../site/src/lib/view.ts";
 import { merge } from "../src/pipeline/merge.ts";
 import { listing, NOW } from "./helpers.ts";
 
@@ -30,4 +30,70 @@ it("shows India and online by default and hides what has closed since the update
 it("does not say a city twice when the state has the same name", () => {
   const [goa] = merge([listing({ city: "Goa", state: "Goa", country: "India" })], [], NOW).events;
   expect(place(goa!)).toBe("Goa");
+});
+
+const make = (title: string, over: object = {}) => listing({ url: `https://a.org/${encodeURIComponent(title)}`, title, country: "India", mode: "in-person", ...over });
+const events = merge(
+  [
+    make("Pune AI Sprint", { city: "Pune", lat: 18.52, lng: 73.86, isFree: true, teamMin: 1, teamMax: 4, prize: "₹10,000" }),
+    make("Mumbai Web3 Night", { city: "Mumbai", lat: 19.076, lng: 72.877, isFree: false, teamMin: 2, teamMax: 4 }),
+    make("Delhi Data Jam", { city: "Delhi", lat: 28.61, lng: 77.21, mode: "hybrid", startsAt: "2027-01-02T04:30:00.000Z" }),
+    make("Remote Game Jam", { mode: "online", audience: "High school" }),
+  ],
+  [],
+  NOW,
+).events;
+const ask = (query: string) => view(events, readQuery(new URLSearchParams(query)), NOW);
+const names = (query: string) => ask(query).events.map((e) => e.title).sort();
+
+it("combines filters: any value within one, all across them", () => {
+  expect(names("city=Pune&city=Delhi")).toEqual(["Delhi Data Jam", "Pune AI Sprint"]);
+  expect(names("city=Pune&city=Delhi&mode=hybrid")).toEqual(["Delhi Data Jam"]);
+  expect(names("team=1")).toEqual(["Pune AI Sprint"]);
+  expect(names("fee=paid")).toEqual(["Mumbai Web3 Night"]);
+  expect(names("prize=1")).toEqual(["Pune AI Sprint"]);
+  expect(names("open=1")).not.toContain("Remote Game Jam");
+  expect(names("topic=web3&topic=games")).toEqual(["Mumbai Web3 Night", "Remote Game Jam"]);
+  expect(names("starts=7")).toEqual(["Delhi Data Jam"]);
+  expect(names("closes=3")).toEqual([]);
+});
+
+it("counts each option as if its own filter were not applied", () => {
+  const { facets } = ask("city=Pune&fee=free");
+  expect(facets.city.map((o) => [o.value, o.count, o.on])).toEqual([["Pune", 1, true]]);
+  expect(ask("city=Pune").facets.city.map((o) => o.value).sort()).toEqual(["Delhi", "Mumbai", "Pune"]);
+  expect(ask("city=Nowhere").facets.city.find((o) => o.value === "Nowhere")).toMatchObject({ count: 0, on: true });
+});
+
+it("measures from a position or a city, leaving online events out", () => {
+  expect(km([18.52, 73.86], [19.076, 72.877])).toBeGreaterThan(110);
+  expect(km([18.52, 73.86], [19.076, 72.877])).toBeLessThan(130);
+  expect(names("near=18.52,73.86&within=25")).toEqual(["Pune AI Sprint"]);
+  expect(ask("near=Pune&within=250").events.map((e) => e.title)).toEqual(["Pune AI Sprint", "Mumbai Web3 Night"]);
+  for (const nonsense of ["near=999,999", "near=Atlantis", "near=1,2,3", "within=-5", "team=99", "sort=drop", "page=-2"]) expect(ask(nonsense).total).toBe(4);
+});
+
+it("calls only later arrivals new", () => {
+  expect(events.some((e) => isNew(e, events, NOW))).toBe(false);
+  const later = { ...events[0]!, firstSeenAt: new Date(NOW.getTime() + 86_400_000).toISOString() };
+  expect(isNew(later, [...events, later], new Date(NOW.getTime() + 2 * 86_400_000))).toBe(true);
+});
+
+it("writes a calendar file that outside text cannot break out of", () => {
+  const [e] = merge([make("Bad; title, with\nBEGIN:VEVENT", { registrationDeadline: "2027-02-01T18:29:00.000Z" })], [], NOW).events;
+  const file = calendar(e!, "https://site.example/event/x", NOW)!;
+  expect(file.match(/^BEGIN:VEVENT/gm)).toHaveLength(1);
+  expect(file.replace(/\r\n /g, "")).toContain("SUMMARY:Register: Bad\\; title\\, with\\nBEGIN:VEVENT");
+  expect(file).toContain("DTEND:20270201T182900Z");
+  const [long] = merge([make("₹".repeat(90), { registrationDeadline: "2027-02-01T18:29:00.000Z" })], [], NOW).events;
+  expect(calendar(long!, "https://x", NOW)!.split("\r\n").every((line) => Buffer.byteLength(line) <= 75)).toBe(true);
+  expect(calendar({ ...e!, registrationDeadline: null }, "https://x", NOW)).toBeNull();
+});
+
+it("says when a place cannot be used, and counts events it cannot place", () => {
+  expect(ask("near=pune").place).toBe("Pune");
+  expect(ask("near=Atlantis")).toMatchObject({ located: false, place: null });
+  expect(ask("mode=constructor&topic=__proto__").total).toBe(4);
+  expect(ask("near=Pune").unplaced).toBe(0);
+  expect(ask(`saved=${events[0]!.id}&fee=paid`)).toMatchObject({ savedOpen: 1 });
 });

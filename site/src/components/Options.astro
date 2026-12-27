@@ -1,0 +1,18 @@
+---
+import type { Option } from "../lib/view.ts";
+interface Props { name: string; options: Option[]; search?: string }
+const { name, options, search } = Astro.props;
+---
+{search && options.length > 8 && <input type="search" class="narrow" placeholder={search} aria-label={search} />}
+<ul class="options">
+  {options.map((o) => (
+    <li>
+      <label>
+        <input type="checkbox" name={name} value={o.value} checked={o.on} />
+        <span>{o.label}</span>
+        <small>{o.count}</small>
+      </label>
+    </li>
+  ))}
+</ul>
+{options.length === 0 && <p class="none">Nothing to pick with these filters.</p>}

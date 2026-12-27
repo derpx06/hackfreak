@@ -24,11 +24,12 @@ const sample = (i: number, over: object) => ({
   ...over,
 });
 const rows = [
-  sample(1, { title: "Code Orbit Online", mode: "online", city: null, country: null }),
+  sample(1, { title: "Code Orbit Online", mode: "online", city: null, country: null, organiser: "Orbit Club" }),
   sample(2, { title: "Delhi Buildathon", city: "New Delhi", poster: "https://organiser.invalid/missing.png" }),
-  sample(5, { title: "Poster Jam", poster: "https://organiser.example.org/ok.png" }),
+  sample(5, { title: "Poster Jam", poster: "https://organiser.example.org/ok.png", teamMin: 1, teamMax: 1, prize: "₹50,000 in listed cash prizes" }),
   sample(3, { title: "<img src=x onerror=alert(1)> Pwnathon" }),
   sample(4, { title: "Toronto Hack Night", city: "Toronto", country: "CA" }),
+  sample(6, { title: "Mumbai AI Sprint", city: "Mumbai", isFree: false }),
   ...Array.from({ length: 35 }, (_, i) => sample(i + 10, {})),
 ];
 const store = createStore();
@@ -36,11 +37,18 @@ await update({
   store,
   http: {} as never,
   now: new Date(),
-  config: { devfolio: { enabled: true, name: "Devfolio" } },
+  // one source is broken, so the health page has a failure to show
+  config: { devfolio: { enabled: true, name: "Devfolio" }, hackerearth: { enabled: true, name: "HackerEarth" } },
   cities: readCities(),
   manual: [],
   overrides: {},
-  load: async () => ({ list: async () => rows, parse: (r) => r }),
+  load: async (name) => ({
+    list: async () => {
+      if (name === "hackerearth") throw new Error("503");
+      return rows;
+    },
+    parse: (r) => r,
+  }),
 });
 await store.close();
 

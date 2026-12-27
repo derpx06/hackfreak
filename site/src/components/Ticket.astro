@@ -1,0 +1,40 @@
+---
+import Icon from "./Icon.astro";
+import Poster from "./Poster.astro";
+import { closes, day, daysLeft, lastMinute, MODE_NAMES, place, platformName, teamSize } from "../lib/view.ts";
+import type { Hackathon, SourceConfig } from "../../../src/schema.ts";
+
+interface Props { e: Hackathon; config: SourceConfig; away?: number | undefined; fresh?: boolean; eager?: boolean }
+const { e, config, away, fresh = false, eager = false } = Astro.props;
+const deadline = lastMinute(e.registrationDeadline);
+const left = daysLeft(deadline);
+const team = teamSize(e);
+const platforms = [...new Set(e.links.map((l) => platformName(l.source, config)))].join(", ");
+---
+<li class="ticket">
+  <div class="media">
+    <Poster src={e.poster} title={e.title} eager={eager} />
+    <p class="badges">
+      {e.mode && <span class={`mode ${e.mode}`}>{MODE_NAMES[e.mode]}</span>}
+      {fresh && <span class="new">New</span>}
+    </p>
+  </div>
+  <div class="body">
+    <h3><a href={`/event/${e.id}`}>{e.title}</a></h3>
+    {e.organiser && <p class="by">{e.organiser}</p>}
+    <ul class="meta">
+      <li class="where"><Icon name="pin" />{place(e)}{away !== undefined && <b>{away < 1 ? "under 1" : Math.round(away)} km</b>}</li>
+      {team && <li><Icon name="team" />{team}</li>}
+      {e.isFree !== null && <li><Icon name="ticket" />{e.isFree ? "Free entry" : "Paid entry"}</li>}
+      {e.prize && <li class="prize"><Icon name="trophy" />{e.prize}</li>}
+    </ul>
+    {e.audience && <p class="limit">{e.audience} only</p>}
+    <p class="from">{platforms}</p>
+  </div>
+  <button type="button" class="save" data-save={e.id} aria-pressed="false" aria-label={`Save ${e.title}`}><Icon name="save" /></button>
+  <p class:list={["stub", left !== null && left <= 3 && "urgent", left === null && "calm"]}>
+    {left !== null && left > 1 && <b aria-hidden="true">{left}</b>}
+    <span>{closes(deadline)}</span>
+    {deadline ? <small>{day(deadline)}</small> : e.startsAt && <small>Starts {day(e.startsAt)}</small>}
+  </p>
+</li>
