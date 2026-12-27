@@ -1,0 +1,66 @@
+name: update
+on:
+  schedule:
+    - cron: "35 2 * * *" # about 8:05 am IST
+    - cron: "35 14 * * *" # about 8:05 pm IST
+  workflow_dispatch:
+concurrency:
+  group: update
+  cancel-in-progress: false
+permissions:
+  contents: read
+  issues: write
+  actions: write
+jobs:
+  configured:
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+        run: |
+          if [ -n "$MONGODB_URI" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::Add the MONGODB_URI secret to start updating (see README, Go live)."; fi
+  update:
+    needs: configured
+    if: needs.configured.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      MONGODB_URI: ${{ secrets.MONGODB_URI }}
+      REDIS_URL: ${{ secrets.REDIS_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y redis-server
+      - name: Unit tests
+        run: npm test
+        env:
+          MONGODB_URI: "" # tests use their own throwaway database
+          REDIS_URL: ""
+      - name: Update the data
+        run: npm run update
+        env:
+          CONTACT_URL: ${{ github.server_url }}/${{ github.repository }}
+      - name: Open or close "source broken" issues
+        if: always()
+        run: node src/issues.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Check 30 register links
+        if: github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        run: npm run check:links
+        env:
+          CONTACT_URL: ${{ github.server_url }}/${{ github.repository }}
+      - run: npm run build
+      - name: Stop GitHub pausing the schedule after 60 quiet days
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/update.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}

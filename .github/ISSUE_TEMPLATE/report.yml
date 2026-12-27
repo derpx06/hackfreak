@@ -1,0 +1,17 @@
+name: Wrong or unwanted listing
+description: A date or link is wrong, or an event should be removed
+title: "Listing: "
+body:
+  - type: input
+    id: link
+    attributes:
+      label: The register link of the event
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What is wrong, and where can we confirm the correct value?
+      description: This page is public. Do not include phone numbers or email addresses.
+    validations:
+      required: true

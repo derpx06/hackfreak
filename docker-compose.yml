@@ -1,0 +1,16 @@
+# local development: `docker compose up -d` (ports 27018 and 6380, so an installed MongoDB or Redis is not disturbed)
+services:
+  mongo:
+    image: mongo:8
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    ports: ["127.0.0.1:27018:27017"]
+    volumes: ["mongo:/data/db"]
+    healthcheck:
+      test: mongosh --quiet --eval 'try { rs.status().ok } catch (e) { rs.initiate({_id:"rs0",members:[{_id:0,host:"localhost:27017"}]}).ok }'
+      interval: 5s
+      retries: 20
+  redis:
+    image: redis:8-alpine
+    ports: ["127.0.0.1:6380:6379"]
+volumes:
+  mongo:
