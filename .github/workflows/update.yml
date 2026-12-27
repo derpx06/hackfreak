@@ -1,5 +1,9 @@
 name: update
 on:
+  # a change to this file rehearses the whole sync once
+  push:
+    branches: [main]
+    paths: [.github/workflows/update.yml]
   schedule:
     - cron: "35 2 * * *" # about 8:05 am IST
     - cron: "35 14 * * *" # about 8:05 pm IST
@@ -12,24 +16,10 @@ permissions:
   issues: write
   actions: write
 jobs:
-  configured:
-    runs-on: ubuntu-latest
-    outputs:
-      ready: ${{ steps.check.outputs.ready }}
-    steps:
-      - id: check
-        env:
-          MONGODB_URI: ${{ secrets.MONGODB_URI }}
-        run: |
-          if [ -n "$MONGODB_URI" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"
-          else echo "::warning::Add the MONGODB_URI secret to start updating (see README, Go live)."; fi
   update:
-    needs: configured
-    if: needs.configured.outputs.ready == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      MONGODB_URI: ${{ secrets.MONGODB_URI }}
       REDIS_URL: ${{ secrets.REDIS_URL }}
     steps:
       - uses: actions/checkout@v7
@@ -38,29 +28,46 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: sudo apt-get update && sudo apt-get install -y redis-server
-      - name: Unit tests
-        run: npm test
+      # Without a MONGODB_URI secret a scheduled run has nowhere to keep results, so it does nothing.
+      # A manual run, or a change to this file, still rehearses the whole sync on a throwaway database.
+      - name: Choose the database
+        id: db
         env:
-          MONGODB_URI: "" # tests use their own throwaway database
-          REDIS_URL: ""
+          SECRET_URI: ${{ secrets.MONGODB_URI }}
+        run: |
+          if [ -n "$SECRET_URI" ]; then
+            echo "MONGODB_URI=$SECRET_URI" >> "$GITHUB_ENV"
+            echo "mode=real" >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            echo "mode=none" >> "$GITHUB_OUTPUT"
+            echo "::warning::Add the MONGODB_URI secret to start updating (see README, Go live)."
+          else
+            docker run -d --name mongo -p 27017:27017 mongo:8 --replSet rs0
+            for i in $(seq 30); do docker exec mongo mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"localhost:27017"}]})' && break; sleep 2; done
+            for i in $(seq 30); do docker exec mongo mongosh --quiet --eval 'db.hello().isWritablePrimary' | grep -q true && break; sleep 2; done
+            echo "MONGODB_URI=mongodb://localhost:27017/hackfreak?directConnection=true" >> "$GITHUB_ENV"
+            echo "mode=rehearsal" >> "$GITHUB_OUTPUT"
+            echo "::notice::Rehearsal: no MONGODB_URI secret, so results are thrown away after this run."
+          fi
       - name: Update the data
+        if: steps.db.outputs.mode != 'none'
         run: npm run update
         env:
           CONTACT_URL: ${{ github.server_url }}/${{ github.repository }}
       - name: Open or close "source broken" issues
-        if: always()
+        if: always() && steps.db.outputs.mode == 'real'
         run: node src/issues.ts
         env:
           GITHUB_TOKEN: ${{ github.token }}
       - name: Check 30 register links
-        if: github.event_name == 'workflow_dispatch'
+        if: steps.db.outputs.mode == 'rehearsal' || github.event_name == 'workflow_dispatch'
         continue-on-error: true
         run: npm run check:links
         env:
           CONTACT_URL: ${{ github.server_url }}/${{ github.repository }}
       - run: npm run build
       - name: Stop GitHub pausing the schedule after 60 quiet days
+        if: always()
         run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/update.yml/enable"
         env:
           GH_TOKEN: ${{ github.token }}

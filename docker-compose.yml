@@ -1,16 +1,46 @@
-# local development: `docker compose up -d` (ports 27018 and 6380, so an installed MongoDB or Redis is not disturbed)
+# `docker compose up -d` starts the databases for development.
+# `docker compose --profile app up -d --build` runs everything: website and daily sync included.
+x-app: &app
+  build: .
+  image: hackfreak
+  restart: unless-stopped
+  profiles: [app]
+  environment:
+    MONGODB_URI: mongodb://mongo:27017/hackfreak?directConnection=true
+    REDIS_URL: redis://redis:6379
+    CONTACT_URL: ${CONTACT_URL:-https://github.com/derpx06/hackfreak}
+    REPO_URL: ${REPO_URL:-https://github.com/derpx06/hackfreak}
+    SITE_URL: ${SITE_URL:-http://localhost:4321}
+  depends_on:
+    mongo: { condition: service_healthy }
+    redis: { condition: service_started }
+
 services:
   mongo:
     image: mongo:8
     command: ["--replSet", "rs0", "--bind_ip_all"]
-    ports: ["127.0.0.1:27018:27017"]
+    restart: unless-stopped
+    ports: ["127.0.0.1:${MONGO_PORT:-27018}:27017"]
     volumes: ["mongo:/data/db"]
     healthcheck:
-      test: mongosh --quiet --eval 'try { rs.status().ok } catch (e) { rs.initiate({_id:"rs0",members:[{_id:0,host:"localhost:27017"}]}).ok }'
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try { rs.status().ok } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]}).ok }"]
       interval: 5s
       retries: 20
   redis:
     image: redis:8-alpine
-    ports: ["127.0.0.1:6380:6379"]
+    restart: unless-stopped
+    ports: ["127.0.0.1:${REDIS_PORT:-6380}:6379"]
+  web:
+    <<: *app
+    ports: ["127.0.0.1:${PORT:-4321}:4321"]
+    healthcheck:
+      # unhealthy when the data has gone stale; see /health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4321/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 1m
+      start_period: 15m
+  sync:
+    <<: *app
+    command: ["node", "src/schedule.ts"]
+
 volumes:
   mongo:
