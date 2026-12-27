@@ -1,0 +1,73 @@
+{
+ "data": {
+  "flagshipEvents": [
+   {
+    "_id": "6acdd86333dcbd6a9ae92b88",
+    "title": "NEST 3.0",
+    "eventUrl": "nest3",
+    "customEventUrl": "",
+    "thumbnail": "https://storage.googleapis.com/vision-hack2skill-production/innovator/USER00000008/1797347008494-Novartishomepage.webp",
+    "registrationEnd": "2027-01-24T18:29:00.000Z",
+    "status": "APPROVED",
+    "tags": {
+     "mode": {
+      "value": "HYBRID"
+     },
+     "ticket": {
+      "value": "FREE"
+     },
+     "teamSize": {
+      "min": 1,
+      "max": 1,
+      "isHidden": true
+     }
+    }
+   },
+   {
+    "_id": "6b058af431468ea8315334fb",
+    "title": "Agentic Architect Accelerator India",
+    "eventUrl": "agentic-architect-accelerator-in",
+    "customEventUrl": "",
+    "thumbnail": "https://storage.googleapis.com/vision-hack2skill-production/innovator/USER02234365/1796796609553-squaresizeAC.webp",
+    "registrationEnd": "2027-01-31T13:02:00.000Z",
+    "status": "APPROVED",
+    "tags": {
+     "mode": {
+      "value": "VIRTUAL"
+     },
+     "ticket": {
+      "value": "FREE"
+     },
+     "teamSize": {
+      "min": 1,
+      "max": 1,
+      "isHidden": false
+     }
+    }
+   },
+   {
+    "_id": "6aed817f31468ea8310e45e5",
+    "title": "IRYS Presents Prove & Build",
+    "eventUrl": "irys_hackathon",
+    "customEventUrl": "https://hack2skill.com/event/irys_hackathon/?utm_source=hack2skill&utm_medium=homepage",
+    "thumbnail": "https://storage.googleapis.com/vision-hack2skill-production/innovator/USER02234365/1797235050665-homepagebannerlsr2.webp",
+    "registrationEnd": "2027-01-01T07:27:00.000Z",
+    "status": "APPROVED",
+    "tags": {
+     "mode": {
+      "value": "HYBRID"
+     },
+     "ticket": {
+      "value": "FREE"
+     },
+     "teamSize": {
+      "min": 1,
+      "max": 1,
+      "isHidden": true
+     }
+    }
+   }
+  ],
+  "communityEvents": []
+ }
+}

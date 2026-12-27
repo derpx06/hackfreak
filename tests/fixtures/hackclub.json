@@ -1,0 +1,44 @@
+[
+ {
+  "id": "r9bIny",
+  "name": "FIrebird Hacks",
+  "website": "https://ahs.phoenixbot.org/",
+  "logo": "https://dash.hackathons.hackclub.com/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsiZGF0YSI6NjM2NCwicHVyIjoiYmxvYl9pZCJ9fQ==--3080fdfd792b55f6de68c768f4da99df0e0aec91/eyJfcmFpbHMiOnsiZGF0YSI6eyJmb3JtYXQiOiJwbmciLCJyZXNpemVfdG9fbGltaXQiOlsxMjgsMTI4XX0sInB1ciI6InZhcmlhdGlvbiJ9fQ==--aed3fb345df101cd22ac6ef68ee4e4dbe8543f96/headshotbird.png",
+  "banner": "https://dash.hackathons.hackclub.com/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsiZGF0YSI6NjM2NSwicHVyIjoiYmxvYl9pZCJ9fQ==--530caac077f67b2a1e4a2c2fc0de619c3a498876/eyJfcmFpbHMiOnsiZGF0YSI6eyJmb3JtYXQiOiJwbmciLCJyZXNpemVfdG9fbGltaXQiOlsxOTIwLDEwODBdfSwicHVyIjoidmFyaWF0aW9uIn19--0cb308658042f2d6b36d86bf03f4df0c63838d0b/background.png",
+  "start": "2027-04-17T08:00:00.000Z",
+  "end": "2027-04-17T20:00:00.000Z",
+  "city": "Oak Hall",
+  "state": "Virginia",
+  "country": "United States",
+  "virtual": false,
+  "hybrid": false
+ },
+ {
+  "id": "0qnILd",
+  "name": "hack55",
+  "website": "https://hack55.org",
+  "logo": "https://dash.hackathons.hackclub.com/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsiZGF0YSI6NjM1OCwicHVyIjoiYmxvYl9pZCJ9fQ==--cb3b620b32130d298a064a8e0f1f8961a41946af/eyJfcmFpbHMiOnsiZGF0YSI6eyJmb3JtYXQiOiJwbmciLCJyZXNpemVfdG9fbGltaXQiOlsxMjgsMTI4XX0sInB1ciI6InZhcmlhdGlvbiJ9fQ==--aed3fb345df101cd22ac6ef68ee4e4dbe8543f96/logo.png",
+  "banner": "https://dash.hackathons.hackclub.com/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsiZGF0YSI6NjM1OSwicHVyIjoiYmxvYl9pZCJ9fQ==--c87b0237e746cd6d0861c7c10ca51b6a7e91f25e/eyJfcmFpbHMiOnsiZGF0YSI6eyJmb3JtYXQiOiJwbmciLCJyZXNpemVfdG9fbGltaXQiOlsxOTIwLDEwODBdfSwicHVyIjoidmFyaWF0aW9uIn19--0cb308658042f2d6b36d86bf03f4df0c63838d0b/banner.png",
+  "start": "2027-01-29T23:00:00.000Z",
+  "end": "2027-02-01T22:00:00.000Z",
+  "city": null,
+  "state": null,
+  "country": null,
+  "virtual": true,
+  "hybrid": false
+ },
+ {
+  "id": "pMkIJX",
+  "name": "Syntax Hacks 2026",
+  "website": "https://www.syntaxhacks.org",
+  "logo": "https://dash.hackathons.hackclub.com/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsiZGF0YSI6NjI3MiwicHVyIjoiYmxvYl9pZCJ9fQ==--aaebe8458ff80b32285d6eca733f8e3c7e28ba4d/eyJfcmFpbHMiOnsiZGF0YSI6eyJmb3JtYXQiOiJwbmciLCJyZXNpemVfdG9fbGltaXQiOlsxMjgsMTI4XX0sInB1ciI6InZhcmlhdGlvbiJ9fQ==--aed3fb345df101cd22ac6ef68ee4e4dbe8543f96/Screenshot%202026-12-01%20at%206.52.09%E2%80%AFPM.png",
+  "banner": "https://dash.hackathons.hackclub.com/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsiZGF0YSI6NjI3MywicHVyIjoiYmxvYl9pZCJ9fQ==--1cb1cd19d221af6aa8b35d1b0b2539c549ff807e/eyJfcmFpbHMiOnsiZGF0YSI6eyJmb3JtYXQiOiJwbmciLCJyZXNpemVfdG9fbGltaXQiOlsxOTIwLDEwODBdfSwicHVyIjoidmFyaWF0aW9uIn19--0cb308658042f2d6b36d86bf03f4df0c63838d0b/syntaxhacks-banner.png",
+  "start": "2026-12-14T05:00:00.000Z",
+  "end": "2027-01-17T22:00:00.000Z",
+  "city": null,
+  "state": null,
+  "country": null,
+  "virtual": true,
+  "hybrid": false
+ }
+]

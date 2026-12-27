@@ -1,0 +1,53 @@
+[
+ {
+  "name": "HackDrive Chennai 1.0",
+  "eventName": "hackwithchennai-10-hackwithindia-x-microsoft-2",
+  "bannerImage": "https://devnovate.co/uploads/00df56cd-649f-4272-b39f-ee25812c76e9.png",
+  "cardImage": "https://devnovate.co/uploads/969366a2-b9fa-4970-9a6e-79978c7fc938.png",
+  "organizationName": "Chennai Institute of Technology ",
+  "startDate": "05-02-2027",
+  "endDate": "06-02-2027",
+  "registrationDeadline": "2027-01-20T23:59",
+  "location": "Chennai Institute of Technology, https://maps.app.goo.gl/d6rCg9uo63e3Ph1E8",
+  "teamSize": "1-4",
+  "eventType": "hackathon",
+  "approvalStatus": "approved",
+  "status": "OFFLINE",
+  "paid": false,
+  "prizePool": "TBD"
+ },
+ {
+  "name": "XPLOITX 2.0 International Cybersecurity CTF 2027",
+  "eventName": "xploitx-20-international-cybersecurity-ctf-2027",
+  "bannerImage": "https://devnovate.co/uploads/c5ec1a00-7a97-4d0e-8607-ec92218b52cb.png",
+  "cardImage": "https://devnovate.co/uploads/3d054bab-7082-4fbe-8f9a-2d98521e7cb5.png",
+  "organizationName": "Prathyusha Engineering College",
+  "startDate": "10-02-2027",
+  "endDate": "11-02-2027",
+  "registrationDeadline": "2027-02-05",
+  "location": "https://maps.app.goo.gl/uZEeWjGSbm2ydXfKA",
+  "teamSize": "1-4",
+  "eventType": "hackathon",
+  "approvalStatus": "approved",
+  "status": "ONLINE",
+  "paid": false,
+  "prizePool": "₹500000"
+ },
+ {
+  "name": "Genisys",
+  "eventName": "genisys",
+  "bannerImage": "https://devnovate.co/uploads/2de70c0d-574c-415c-b56d-e54ad2c2c979.jpg",
+  "cardImage": "https://devnovate.co/uploads/f2bf81d2-e36d-4263-8178-19aca2d50a1c.jpg",
+  "organizationName": "E-Cell MNIT Jaipur",
+  "startDate": "2027-01-16",
+  "endDate": "2027-01-17",
+  "registrationDeadline": "2026-12-31",
+  "location": "VLTC, MNIT JAIPUR",
+  "teamSize": "2-5",
+  "eventType": "hackathon",
+  "approvalStatus": "approved",
+  "status": "OFFLINE",
+  "paid": false,
+  "prizePool": "₹10,00,000"
+ }
+]

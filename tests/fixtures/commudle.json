@@ -1,0 +1,53 @@
+{
+ "data": {
+  "page_info": {
+   "has_next_page": false
+  },
+  "page": [
+   {
+    "data": {
+     "name": "HackSpark 2.0 ",
+     "slug": "hackspark-2-0",
+     "community": {
+      "name": "Kogniix",
+      "slug": "kognix"
+     },
+     "banner_image": {
+      "url": "https://json.commudle.com/rails/active_storage/blobs/proxy/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBBeGxzQ1E9PSIsImV4cCI6bnVsbCwicHVyIjoiYmxvYl9pZCJ9fQ==--5ee6ebda962cf13d4916f0e902138d60dc17f375/com_e7cd6071d74f4c32_20261118110653.png"
+     },
+     "start_date": "2027-02-26T04:30:00.000+00:00",
+     "end_date": "2027-02-27T11:30:00.000+00:00",
+     "hackathon_location_type": "hybrid",
+     "min_number_of_teammates": 2,
+     "max_number_of_teammates": 4,
+     "total_prize_amount": {
+      "INR": 30000
+     },
+     "status": "open"
+    }
+   },
+   {
+    "data": {
+     "name": "Build/15 - Agentic AI Edition",
+     "slug": "build-15-agentic-ai-edition",
+     "community": {
+      "name": "Artificial Intelligence Developer Network Pune",
+      "slug": "aidn-pune"
+     },
+     "banner_image": {
+      "url": "https://json.commudle.com/rails/active_storage/blobs/proxy/eyJfcmFpbHMiOnsibWVzc2FnZSI6IkJBaHBBK093Q1E9PSIsImV4cCI6bnVsbCwicHVyIjoiYmxvYl9pZCJ9fQ==--1e65ef236b4401fa18084b2a42ba41bd9bc8fac7/com_fd908943197a373b_20261209102538.png"
+     },
+     "start_date": "2026-12-12T18:30:00.000+00:00",
+     "end_date": "2026-12-28T18:29:00.000+00:00",
+     "hackathon_location_type": "online",
+     "min_number_of_teammates": 1,
+     "max_number_of_teammates": 1,
+     "total_prize_amount": {
+      "INR": 0
+     },
+     "status": "open"
+    }
+   }
+  ]
+ }
+}

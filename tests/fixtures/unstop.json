@@ -1,0 +1,124 @@
+{
+ "data": {
+  "data": [
+   {
+    "id": 1881319,
+    "title": "DRONICS - Drone Hackathon",
+    "seo_url": "https://unstop.com/hackathons/dronics-drone-hackathon-national-forensic-science-university-goa-1881319",
+    "public_url": "hackathons/dronics-drone-hackathon-national-forensic-science-university-goa-1881319",
+    "logoUrl2": "https://d8it4huxumps7.cloudfront.net/uploads/images/150x150/uploadedManual-6b2d0373e7225_dronics-logo-black.png",
+    "organisation": {
+     "name": "National Forensic science University, Goa"
+    },
+    "region": "hybrid",
+    "address_with_country_logo": {
+     "address": "National Forensic Sciences University, Goa Campus",
+     "city": "Curti",
+     "state": "Goa",
+     "country": {
+      "name": "India"
+     }
+    },
+    "isPaid": true,
+    "start_date": "2026-12-25T00:00:00+05:30",
+    "end_date": "2027-02-19T16:00:00+05:30",
+    "updated_at": "2026-12-27T17:25:20+05:30",
+    "regnRequirements": {
+     "end_regn_dt": "2027-01-25T23:59:00+05:30",
+     "min_team_size": 4,
+     "max_team_size": 4
+    },
+    "prizes": [
+     {
+      "cash": 30000,
+      "currencyCode": "INR",
+      "rank": "1"
+     },
+     {
+      "cash": 15000,
+      "currencyCode": "INR",
+      "rank": "2"
+     },
+     {
+      "cash": 7500,
+      "currencyCode": "INR",
+      "rank": "3"
+     }
+    ]
+   },
+   {
+    "id": 1893905,
+    "title": "DevSprint India Hackathon",
+    "seo_url": "https://unstop.com/hackathons/devsprint-india-hackathon-devharbour-1893905",
+    "public_url": "hackathons/devsprint-india-hackathon-devharbour-1893905",
+    "logoUrl2": "https://d8it4huxumps7.cloudfront.net/uploads/images/150x150/uploadedManual-6b3015a123000_5993902c-bb1c-4454-9e9f-205ee39822c4.jpg",
+    "organisation": {
+     "name": "DevHarbour"
+    },
+    "region": "online",
+    "address_with_country_logo": {
+     "address": "",
+     "city": "",
+     "state": "",
+     "country": null
+    },
+    "isPaid": false,
+    "start_date": "2026-12-27T01:10:00+05:30",
+    "end_date": "2027-02-07T00:00:00+05:30",
+    "updated_at": "2026-12-27T11:31:59+05:30",
+    "regnRequirements": {
+     "end_regn_dt": "2027-02-06T00:00:00+05:30",
+     "min_team_size": 1,
+     "max_team_size": 1
+    },
+    "prizes": [
+     {
+      "cash": null,
+      "currencyCode": "INR",
+      "rank": "Winner"
+     },
+     {
+      "cash": null,
+      "currencyCode": "INR",
+      "rank": "First Runner-Up"
+     },
+     {
+      "cash": null,
+      "currencyCode": "INR",
+      "rank": "Second Runner-Up"
+     }
+    ]
+   },
+   {
+    "id": 1896163,
+    "title": "Execute Hackathon",
+    "seo_url": "https://unstop.com/hackathons/execute-hackathon-dtu-new-delhi-1896163",
+    "public_url": "hackathons/execute-hackathon-dtu-new-delhi-1896163",
+    "logoUrl2": "https://d8it4huxumps7.cloudfront.net/uploads/images/150x150/uploadedManual-6b315158f2605_images.png",
+    "organisation": {
+     "name": "Delhi Technological University (DTU), New Delhi"
+    },
+    "region": "offline",
+    "address_with_country_logo": {
+     "address": "Delhi Technological University (DTU)",
+     "city": "New Delhi",
+     "state": "Delhi",
+     "country": {
+      "name": "India"
+     }
+    },
+    "isPaid": false,
+    "start_date": "2026-12-27T00:00:00+05:30",
+    "end_date": "2027-01-20T00:00:00+05:30",
+    "updated_at": "2026-12-27T23:55:33+05:30",
+    "regnRequirements": {
+     "end_regn_dt": "2027-01-20T00:00:00+05:30",
+     "min_team_size": 1,
+     "max_team_size": 3
+    },
+    "prizes": []
+   }
+  ],
+  "last_page": 1
+ }
+}

@@ -1,0 +1,28 @@
+{
+ "data": {
+  "competition": {
+   "rounds": [
+    {
+     "details": [
+      {
+       "title": "Phase I - Online Idea Submission",
+       "start_date": "2026-12-25T00:00:00+05:30",
+       "end_date": "2027-01-25T23:59:00+05:30",
+       "display_text": "Select one of seven problem statements and upload the official PPT. Top 20 teams"
+      }
+     ]
+    },
+    {
+     "details": [
+      {
+       "title": "Phase II - 24-Hour Offline Hackathon",
+       "start_date": "2027-02-18T08:00:00+05:30",
+       "end_date": "2027-02-19T16:00:00+05:30",
+       "display_text": "Top 20 teams and 80 participants develop their software solutions and undergo mu"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

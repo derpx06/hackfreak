@@ -1,0 +1,74 @@
+{
+ "result": [
+  {
+   "private": false,
+   "name": "hack-mas",
+   "slug": "hack-mas",
+   "cover_img": "https://assets.devfolio.co/hackathons/a95b624399c14eb8b4d51b2f5f716569/assets/cover/275.png",
+   "is_online": true,
+   "location": null,
+   "city": null,
+   "state": null,
+   "country": null,
+   "starts_at": "2026-12-30T03:30:00.000Z",
+   "ends_at": "2026-12-31T15:30:00.000Z",
+   "team_min": 1,
+   "team_size": 5,
+   "hackathon_brand": null,
+   "hackathon_setting": {
+    "subdomain": "hack-mas",
+    "reg_ends_at": "2026-12-30T03:30:00.000Z",
+    "external_apply_url": null,
+    "is_hybrid": false,
+    "paid": false
+   }
+  },
+  {
+   "private": false,
+   "name": "HorizonFest 2027",
+   "slug": "horizonfest2027",
+   "cover_img": "https://assets.devfolio.co/hackathons/f0f28765a7474538b34069fe39ee811b/assets/cover/143.webp",
+   "is_online": false,
+   "location": "Biratnagar International College, Brikuti Marg, Biratnagar, Koshi Province, Nepal",
+   "city": "Biratnagar",
+   "state": "Koshi Province",
+   "country": "Nepal",
+   "starts_at": "2027-01-01T02:15:00.000Z",
+   "ends_at": "2027-01-02T00:15:00.000Z",
+   "team_min": 4,
+   "team_size": 4,
+   "hackathon_brand": null,
+   "hackathon_setting": {
+    "subdomain": "horizonfest2027",
+    "reg_ends_at": "2026-12-30T06:15:00.000Z",
+    "external_apply_url": null,
+    "is_hybrid": false,
+    "paid": false
+   }
+  },
+  {
+   "private": false,
+   "name": "Innerve 11.0",
+   "slug": "innerve-11",
+   "cover_img": "https://assets.devfolio.co/hackathons/feaf6d51a5ba4774acf1ccaaa1d4b789/assets/cover/168.png",
+   "is_online": false,
+   "location": "Army Institute of Technology, Alandi Road, Dighi, Pune, Maharashtra, India",
+   "city": "Pune",
+   "state": "Maharashtra",
+   "country": "India",
+   "starts_at": "2027-01-29T04:30:00.000Z",
+   "ends_at": "2027-01-30T04:30:00.000Z",
+   "team_min": 2,
+   "team_size": 4,
+   "hackathon_brand": null,
+   "hackathon_setting": {
+    "subdomain": "innerve-11",
+    "reg_ends_at": "2026-12-30T18:29:00.000Z",
+    "external_apply_url": null,
+    "is_hybrid": false,
+    "paid": false
+   }
+  }
+ ],
+ "pages": 1
+}

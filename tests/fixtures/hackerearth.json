@@ -1,0 +1,25 @@
+{
+ "response": [
+  {
+   "title": "ContextCon: Remember Everything",
+   "url": "https://www.hackerearth.com/challenges/hackathon/contextcon-remember-everything/",
+   "thumbnail": "https://media.hackerearth.com/media/hackathon/contextcon-remember-everything/images/9a387481da-contextcon_3_1.jpg",
+   "start_utc_tz": "2026-11-07 13:30:00+00:00",
+   "end_utc_tz": "2027-01-17 17:30:00+00:00"
+  },
+  {
+   "title": "FORGE 2027",
+   "url": "https://www.hackerearth.com/challenges/hackathon/forge-2027/",
+   "thumbnail": "https://media.hackerearth.com/media/hackathon/forge-2027/images/a51f937cfd-FORGE_2027_Listing_1200x720_1_1_optimized_150.png",
+   "start_utc_tz": "2026-12-16 12:30:00+00:00",
+   "end_utc_tz": "2027-02-14 18:29:00+00:00"
+  },
+  {
+   "title": "Patram Innovision Hackathon by BharatGen",
+   "url": "https://www.hackerearth.com/challenges/hackathon/bharatgen-hackathon-2026/",
+   "thumbnail": "https://media.hackerearth.com/media/hackathon/bharatgen-hackathon-2026/images/d3fa0d15fd-patram-innovision-listing-1280x720_optimized_100.png",
+   "start_utc_tz": "2026-12-18 14:30:00+00:00",
+   "end_utc_tz": "2026-12-28 18:29:00+00:00"
+  }
+ ]
+}

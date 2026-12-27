@@ -1,0 +1,34 @@
+{
+ "data": [
+  {
+   "drillName": "Nationwide Case Study Competitions by Grant Thornton Bharat",
+   "drillCustUrl": "nationwide-case-study-competitions-by-grant-thornton-bharat-2026",
+   "drillCoverImgUrl": "https://wuelev8-user-bucket-prod.s3.ap-south-1.amazonaws.com/coveimage/banner-GT-2ad35980-b727-4d3d-9d7e-01e80f141006.webp",
+   "drillStartDt": "2025-09-16T17:38:00",
+   "drillEndDt": "2026-12-06T09:07:00",
+   "drillRegistrationEndDt": "2026-12-06T09:07:00",
+   "drillLocation": null,
+   "totalPrizeValue": null
+  },
+  {
+   "drillName": "Nationwide Case Study Competitions by Grant Thornton Bharat",
+   "drillCustUrl": "grant-thornton-bharat-case-study-competition",
+   "drillCoverImgUrl": "https://wuelev8-user-bucket-prod.s3-ap-south-1.amazonaws.com/main final banner1760075014538.png",
+   "drillStartDt": "2025-10-23T18:30:00",
+   "drillEndDt": "2026-03-15T18:29:00",
+   "drillRegistrationEndDt": "2025-11-14T18:29:00",
+   "drillLocation": null,
+   "totalPrizeValue": null
+  },
+  {
+   "drillName": "Deviathon 2.0",
+   "drillCustUrl": "deviathon-2.0",
+   "drillCoverImgUrl": "https://wuelev8-user-bucket-prod.s3.ap-south-1.amazonaws.com/coveimage/deviathon----054184aa-1d5c-48be-8e23-1591b1f9b7f9.webp",
+   "drillStartDt": "2026-08-13T06:36:00",
+   "drillEndDt": "2026-10-31T12:30:21",
+   "drillRegistrationEndDt": "2026-09-30T18:29:00",
+   "drillLocation": null,
+   "totalPrizeValue": "Upto INR 7 Lacs +"
+  }
+ ]
+}

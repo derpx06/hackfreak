@@ -1,0 +1,56 @@
+[
+ {
+  "id": "01a238f2-88f6-755b-7d4f-b83cf5754feb",
+  "slug": "brebeufhx-10-0",
+  "name": "BrébeufHx 10.0",
+  "websiteUrl": "https://brebeufhackathon.com/",
+  "url": "/events/brebeufhx-10-0/prizes",
+  "logoUrl": "https://mlhusercontent.com/logos/events/01a238f2-88f6-755b-7d4f-b83cf5754feb/brebeufhx-10-0_635f51e691dd_small.png",
+  "backgroundUrl": "https://mlhusercontent.com/backgrounds/events/01a238f2-88f6-755b-7d4f-b83cf5754feb/brebeufhx-10-0_60aef85b9615_medium.png",
+  "startsAt": "2027-01-08T21:30:00Z",
+  "endsAt": "2027-01-09T23:30:00Z",
+  "formatType": "physical",
+  "venueAddress": {
+   "city": "Montreal",
+   "state": "Quebec",
+   "country": "CA"
+  },
+  "status": "pending"
+ },
+ {
+  "id": "01a1eb17-3f68-91c9-50ae-d0c0402dbc6e",
+  "slug": "hack-canada-2027",
+  "name": "Hack Canada 2027",
+  "websiteUrl": "https://hackcanada.org",
+  "url": "/events/hack-canada-2027/prizes",
+  "logoUrl": "https://mlhusercontent.com/logos/events/01a1eb17-3f68-91c9-50ae-d0c0402dbc6e/hack-canada-2027_0492264534f3_small.png",
+  "backgroundUrl": "https://mlhusercontent.com/backgrounds/events/01a1eb17-3f68-91c9-50ae-d0c0402dbc6e/hack-canada-2027_ce33fb63e815_medium.png",
+  "startsAt": "2027-01-08T22:00:00Z",
+  "endsAt": "2027-01-10T22:00:00Z",
+  "formatType": "physical",
+  "venueAddress": {
+   "city": "Toronto",
+   "state": "Ontario",
+   "country": "CA"
+  },
+  "status": "pending"
+ },
+ {
+  "id": "01a21426-826c-bf81-ff88-7a006e9b89bf",
+  "slug": "shehacks-11",
+  "name": "SheHacks+ 11",
+  "websiteUrl": "https://www.shehacks.ca/",
+  "url": "/events/shehacks-11/prizes",
+  "logoUrl": "https://mlhusercontent.com/logos/events/01a21426-826c-bf81-ff88-7a006e9b89bf/shehacks-11_84aaaaa5772f_small.png",
+  "backgroundUrl": "https://mlhusercontent.com/backgrounds/events/01a21426-826c-bf81-ff88-7a006e9b89bf/shehacks-11_961ba6889e65_medium.png",
+  "startsAt": "2027-01-08T22:00:00Z",
+  "endsAt": "2027-01-10T20:00:00Z",
+  "formatType": "physical",
+  "venueAddress": {
+   "city": "London",
+   "state": "Ontario",
+   "country": "CA"
+  },
+  "status": "pending"
+ }
+]

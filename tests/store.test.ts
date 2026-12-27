@@ -1,0 +1,74 @@
+/** Real MongoDB and Redis (throwaway, local): needs `mongod` and `redis-server` installed. */
+import { spawn, type ChildProcess } from "node:child_process";
+import { existsSync } from "node:fs";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
+import { createClient } from "redis";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { merge } from "../src/pipeline/merge.ts";
+import { closeCache, createStore, readSite, type Store } from "../src/store.ts";
+import { listing, NOW } from "./helpers.ts";
+
+const REDIS_PORT = 6399;
+let mongo: MongoMemoryReplSet;
+let redis: ChildProcess;
+let store: Store;
+const events = merge([listing({ url: "https://a.org/1" }), listing({ title: "Other Fest", url: "https://a.org/2" })], [], NOW).events;
+const status = { updatedAt: NOW.toISOString(), sources: {} };
+
+beforeAll(async () => {
+  if (existsSync("/usr/bin/mongod")) process.env.MONGOMS_SYSTEM_BINARY = "/usr/bin/mongod";
+  mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+  redis = spawn("redis-server", ["--port", String(REDIS_PORT), "--save", "", "--appendonly", "no"], { stdio: "ignore" });
+  process.env.MONGODB_URI = mongo.getUri("hackfreak_test");
+  process.env.REDIS_URL = `redis://127.0.0.1:${REDIS_PORT}`;
+  const probe = createClient({ url: process.env.REDIS_URL });
+  probe.on("error", () => {});
+  await probe.connect();
+  probe.destroy();
+  store = createStore();
+});
+
+afterAll(async () => {
+  await closeCache();
+  await store?.close();
+  redis?.kill();
+  await mongo?.stop();
+});
+
+describe("store", () => {
+  it("saves and loads the same events, in order, without duplicates on a second save", async () => {
+    const state = { events, raw: { unstop: [listing()] }, status, uncertain: [] };
+    await store.save(state);
+    await store.save(state);
+    const loaded = await store.load();
+    expect(loaded.events).toEqual(events);
+    expect(loaded.raw.unstop).toEqual([listing()]);
+  });
+
+  it("never replaces good events with an empty list", async () => {
+    await expect(store.save({ events: [], raw: {}, status, uncertain: [] })).rejects.toThrow(/empty/);
+    expect((await store.load()).events).toHaveLength(2);
+  });
+
+  it("writes nothing when one event is invalid", async () => {
+    const broken = [{ ...events[0]!, links: [] }];
+    await expect(store.save({ events: broken, raw: {}, status, uncertain: [] })).rejects.toThrow();
+    expect((await store.load()).events).toHaveLength(2);
+  });
+
+  it("keeps serving when the database goes down, then when Redis goes too", async () => {
+    expect((await readSite()).events).toHaveLength(2);
+    await mongo.stop({ doCleanup: false });
+    const redisOnly = createClient({ url: process.env.REDIS_URL! });
+    await redisOnly.connect();
+    await redisOnly.del("hackfreak:fresh"); // force a database read, which now fails
+    redisOnly.destroy();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 60_000); // past the in-memory cache
+    expect((await readSite()).events).toHaveLength(2); // last good copy from Redis
+    redis.kill();
+    vi.setSystemTime(Date.now() + 60_000);
+    expect((await readSite()).events).toHaveLength(2); // last good copy from memory
+    vi.useRealTimers();
+  });
+});
