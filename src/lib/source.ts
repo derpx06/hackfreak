@@ -1,0 +1,55 @@
+/** The contract every file in src/sources implements, plus small helpers they share. */
+import type { Listing } from "../schema.ts";
+import type { Http } from "./http.ts";
+
+export type Found = Partial<Omit<Listing, "source">> & { url: string; title: string };
+export type Ctx = { http: Http; now: Date; previous: Map<string, Listing> };
+export type Source = {
+  /** Fetch every row. Throw if the response no longer has the expected shape: never return [] for that. */
+  list(ctx: Ctx): Promise<any[]>;
+  /** One row to a listing. null = skip on purpose. Throw = bad row. */
+  parse(row: any, ctx: Ctx): Found | null | Promise<Found | null>;
+};
+
+export function rows(value: unknown, what: string): any[] {
+  if (!Array.isArray(value)) throw new Error(`unexpected response: ${what} is not a list`);
+  return value;
+}
+
+export const bool = (v: unknown) => (typeof v === "boolean" ? v : null);
+
+/** Every object with an @type in the page's JSON-LD. */
+export function jsonLd(html: string): any[] {
+  const out: any[] = [];
+  const walk = (o: unknown) => {
+    if (Array.isArray(o)) o.forEach(walk);
+    else if (o && typeof o === "object") {
+      if ("@type" in o) out.push(o);
+      Object.values(o).forEach(walk);
+    }
+  };
+  for (const m of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/g)) {
+    try {
+      walk(JSON.parse(m[1]!));
+    } catch {
+      // one broken block must not hide the others
+    }
+  }
+  return out;
+}
+
+/** A JSON-LD schema.org Event to the fields we keep. */
+export function fromLdEvent(e: any): Omit<Found, "url" | "title"> {
+  const mode = String(e.eventAttendanceMode ?? "");
+  const place = [e.location].flat().find((l) => l?.["@type"] === "Place");
+  const address = place?.address;
+  return {
+    mode: mode.includes("Mixed") ? "hybrid" : mode.includes("Offline") ? "in-person" : mode.includes("Online") ? "online" : null,
+    venue: typeof address === "string" ? address : (place?.name ?? null),
+    city: address?.addressLocality ?? null,
+    state: address?.addressRegion ?? null,
+    country: typeof address?.addressCountry === "string" ? address.addressCountry : null,
+    organiser: [e.organizer].flat()[0]?.name ?? null,
+    poster: [e.image].flat()[0] ?? null,
+  };
+}

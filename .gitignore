@@ -1,0 +1,10 @@
+node_modules/
+site/dist/
+site/.astro/
+test-results/
+playwright-report/
+*.tmp
+.env
+
+# your own notes, never committed
+checks/

@@ -1,0 +1,14 @@
+{
+  "unstop": { "enabled": true, "name": "Unstop" },
+  "devfolio": { "enabled": true, "name": "Devfolio" },
+  "hack2skill": { "enabled": true, "name": "Hack2Skill" },
+  "devnovate": { "enabled": true, "name": "Devnovate" },
+  "commudle": { "enabled": true, "name": "Commudle" },
+  "whereuelevate": { "enabled": true, "name": "WhereUElevate" },
+  "reskilll": { "enabled": true, "name": "Reskilll" },
+  "hackerearth": { "enabled": true, "name": "HackerEarth" },
+  "mlh": { "enabled": true, "name": "MLH" },
+  "ethglobal": { "enabled": true, "name": "ETHGlobal" },
+  "lablab": { "enabled": true, "name": "lablab.ai" },
+  "hackclub": { "enabled": true, "name": "Hack Club" }
+}
