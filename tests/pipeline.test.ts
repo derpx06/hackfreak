@@ -33,6 +33,16 @@ describe("cleaning", () => {
     expect(normalise({ url: "https://x.in/e", title: "E", city: "Kalyanpur", venue: "IIT KANPUR" }, "s", cities, NOW).city).toBe("Kanpur");
     expect(normalise({ url: "https://x.in/e", title: "E", city: "Bhilai", venue: "Delhi Public School, Bhilai" }, "s", cities, NOW).city).toBe("Bhilai");
   });
+  it("places a city on the map, preferring the platform's own point", () => {
+    const at = (over: object) => normalise({ url: "https://x.in/e", title: "E", ...over }, "s", cities, NOW);
+    expect(at({ city: "Pune" }).lat).toBeCloseTo(18.52, 0);
+    expect(at({ city: "Bangalore" }).lng).toBeCloseTo(77.59, 0);
+    expect(at({ city: "Pune", lat: 18.6, lng: 73.7 })).toMatchObject({ lat: 18.6, lng: 73.7 });
+    expect(at({ city: "Cambridge", country: "GB" }).lat).toBeCloseTo(52.2, 0);
+    expect(at({ city: "Nowhereville" }).lat).toBeNull();
+    expect(at({ city: "Pune", mode: "online" }).lat).toBeNull();
+    expect(at({ city: "Pune", lat: 0, lng: 0 }).lat).toBeCloseTo(18.52, 0);
+  });
   it("accepts only web links and removes tracking", () => {
     expect(() => normalise({ url: "javascript:alert(1)", title: "E" }, "s", cities, NOW)).toThrow();
     expect(normalise({ url: "https://x.in/e?utm_source=a&id=2", title: "E" }, "s", cities, NOW).url).toBe("https://x.in/e?id=2");

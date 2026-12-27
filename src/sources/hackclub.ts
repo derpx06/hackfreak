@@ -14,6 +14,8 @@ export default {
       city: row.city,
       state: row.state,
       country: row.country,
+      lat: row.latitude,
+      lng: row.longitude,
       startsAt: dayOnly(row.start), // dates are reliable, times are not
       endsAt: dayOnly(row.end, true),
       audience: "High school",

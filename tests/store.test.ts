@@ -1,6 +1,7 @@
 /** Real MongoDB and Redis (throwaway, local): needs `mongod` and `redis-server` installed. */
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
+import { createServer } from "node:net";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { createClient } from "redis";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -55,6 +56,32 @@ describe("store", () => {
     await expect(store.save({ events: broken, raw: {}, status, uncertain: [] })).rejects.toThrow();
     expect((await store.load()).events).toHaveLength(2);
   });
+
+  it("recovers after the database was unreachable on the very first try", async () => {
+    const { MONGODB_URI, REDIS_URL } = process.env;
+    delete process.env.REDIS_URL;
+    await closeCache();
+    process.env.MONGODB_URI = "mongodb://127.0.0.1:1/x?serverSelectionTimeoutMS=300";
+    await expect(readSite()).rejects.toThrow();
+    process.env.MONGODB_URI = MONGODB_URI;
+    expect((await readSite()).events).toHaveLength(2);
+    process.env.REDIS_URL = REDIS_URL;
+    await closeCache();
+  });
+
+  it("does not wait for a Redis that has stopped answering", async () => {
+    const { REDIS_URL } = process.env;
+    const silent = createServer(() => {}); // accepts, never replies
+    await new Promise<void>((done) => silent.listen(0, "127.0.0.1", done));
+    process.env.REDIS_URL = `redis://127.0.0.1:${(silent.address() as { port: number }).port}`;
+    await closeCache();
+    const started = Date.now();
+    expect((await readSite()).events).toHaveLength(2);
+    expect(Date.now() - started).toBeLessThan(6000);
+    await closeCache();
+    silent.close();
+    process.env.REDIS_URL = REDIS_URL;
+  }, 15_000);
 
   it("keeps serving when the database goes down, then when Redis goes too", async () => {
     expect((await readSite()).events).toHaveLength(2);

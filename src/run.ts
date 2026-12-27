@@ -5,22 +5,28 @@ import { Blocked, createHttp, type Http } from "./lib/http.ts";
 import type { Source } from "./lib/source.ts";
 import { guard } from "./pipeline/guard.ts";
 import { linkKey, merge, sortEvents } from "./pipeline/merge.ts";
-import { describe, isHackathon, isLive, normalise, type Cities } from "./pipeline/normalise.ts";
+import { cleanUrl, describe, isHackathon, isLive, normalise, type Cities } from "./pipeline/normalise.ts";
 import { Hackathon, type Listing, type SourceConfig, type SourceStatus, type Status } from "./schema.ts";
 import { closeCache, createStore, readCities, readConfig, readManual, readOverrides, type State, type Store } from "./store.ts";
+
+/** A source that has not answered properly for this long is no longer shown: its dates may have moved. */
+const STALE_DAYS = 14;
+const BUDGET_MS = 15 * 60_000;
 
 export const loadSource = async (name: string): Promise<Source> => (await import(`./sources/${name}.ts`)).default;
 
 export type Row = { source: string; status: string; fetched: number; kept: number; bad: number; seconds: number; error: string | null };
 
 /** Fetch and clean one source. Throws if the source as a whole cannot be trusted. */
-export async function collect(name: string, source: Source, http: Http, now: Date, cities: Cities, old: Listing[]) {
+export async function collect(name: string, source: Source, http: Http, now: Date, cities: Cities, old: Listing[], budgetMs = BUDGET_MS) {
+  const until = Date.now() + budgetMs;
   const ctx = { http, now, previous: new Map(old.map((l) => [l.url, l])) };
   const rows = await source.list(ctx);
   const listings = new Map<string, Listing>();
   let bad = 0;
   let firstError = "";
   for (const row of rows) {
+    if (Date.now() > until) throw new Error(`took longer than ${Math.round(budgetMs / 60_000)} minutes`);
     try {
       const found = await source.parse(row, ctx);
       if (!found) continue;
@@ -66,7 +72,8 @@ export async function update(o: {
   const results = await Promise.all(
     Object.entries(config).map(async ([name, { enabled }]) => {
       const prev = old.status?.sources[name];
-      const kept = (old.raw[name] ?? []).filter((l) => isLive(l, now));
+      const stale = !!prev?.lastOk && now.getTime() - Date.parse(prev.lastOk) > STALE_DAYS * 86_400_000;
+      const kept = stale ? [] : (old.raw[name] ?? []).filter((l) => isLive(l, now));
       if (!enabled) {
         const status: SourceStatus = { status: "disabled", fetched: 0, kept: 0, bad: 0, error: null, failures: 0, lowRuns: 0, lastOk: prev?.lastOk ?? null };
         report.push({ source: name, status: "disabled", fetched: 0, kept: 0, bad: 0, seconds: 0, error: null });
@@ -97,21 +104,41 @@ export async function update(o: {
     }),
   );
 
-  const manual = o.manual.map((entry) => normalise(handDates(entry) as any, "manual", cities, now)).filter((l) => isLive(l, now));
+  // a typo in a hand-edited file skips that entry and fails the run loudly; it never blocks the update
+  const problems: string[] = [];
+  const attempt = <T>(what: string, work: () => T): T | null => {
+    try {
+      return work();
+    } catch (e) {
+      problems.push(`${what}: ${(e as Error).message.slice(0, 300)}`);
+      return null;
+    }
+  };
+  const manual = o.manual.flatMap((entry, i) => {
+    const l = attempt(`manual.json entry ${i + 1}`, () => normalise(handDates(entry) as any, "manual", cities, now));
+    return l && isLive(l, now) ? [l] : [];
+  });
   const merged = merge([...results.flatMap((r) => r.listings), ...manual], old.events, now);
 
   // Overrides always win. `"hidden": true` removes an event (removal requests).
-  const overrides = new Map(Object.entries(o.overrides).map(([url, patch]) => [linkKey(url), handDates(patch)]));
+  const overrides = new Map<string, Record<string, unknown>>();
+  for (const [url, patch] of Object.entries(o.overrides)) {
+    const clean = cleanUrl(url);
+    if (!clean) problems.push(`overrides.json: "${url}" is not a web address`);
+    else overrides.set(linkKey(clean), patch);
+  }
   const events = sortEvents(
     merged.events.flatMap((event) => {
-      const patches = event.links.flatMap((l) => overrides.get(linkKey(l.url)) ?? []);
+      const patches: Record<string, unknown>[] = event.links.map((l) => overrides.get(linkKey(l.url))).filter((p) => p !== undefined);
       if (!patches.length) return [event];
-      const patch = Object.assign({}, ...patches);
-      if (patch.hidden) return [];
-      const fixed = { ...event, ...patch };
-      const result = Hackathon.safeParse({ ...fixed, description: patch.description ?? describe(fixed) });
-      if (!result.success) throw new Error(`overrides.json gives an invalid event for ${event.links[0]!.url}: ${result.error.issues[0]?.path.join(".")}`);
-      return isLive(result.data, now) ? [result.data] : [];
+      if (patches.some((p) => p.hidden)) return []; // a removal works even if the rest of the entry is wrong
+      const fixed = attempt(`overrides.json for ${event.links[0]!.url}`, () => {
+        const patch = handDates(Object.assign({}, ...patches));
+        const next = { ...event, ...patch };
+        return Hackathon.parse({ ...next, description: patch.description ?? describe(next) });
+      });
+      if (!fixed) return [event];
+      return isLive(fixed, now) ? [fixed] : [];
     }),
   );
 
@@ -127,13 +154,15 @@ export async function update(o: {
 
   const enabled = results.filter((r) => r.status.status !== "disabled");
   report.sort((a, b) => a.source.localeCompare(b.source));
-  return { report, events: state.events, ok: enabled.length === 0 || enabled.some((r) => r.status.status !== "failed") };
+  const working = enabled.length === 0 || enabled.some((r) => r.status.status !== "failed");
+  return { report, events: state.events, problems, ok: working && problems.length === 0 };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+/** One full sync with the real sites and database. False when something needs a person. */
+export async function runOnce(): Promise<boolean> {
   const store = createStore();
   try {
-    const { report, events, ok } = await update({
+    const { report, events, problems, ok } = await update({
       store,
       http: createHttp({ contact: process.env.CONTACT_URL }),
       now: new Date(),
@@ -144,10 +173,17 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     });
     console.table(report.map(({ error, ...r }) => r));
     for (const r of report) if (r.error) console.log(`${r.source}: ${r.error}`);
+    for (const problem of problems) console.error(`PROBLEM ${problem}`);
     console.log(`${events.length} events saved`);
-    if (!ok) process.exitCode = 1;
+    // shown on the run's page on GitHub
+    if (process.env.GITHUB_ACTIONS) console.log(`::notice title=Sync::${events.length} events. ${report.map((r) => `${r.source} ${r.status} ${r.kept}`).join(", ")}`);
+    return ok;
   } finally {
     await store.close();
     await closeCache();
   }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (!(await runOnce())) process.exitCode = 1;
 }

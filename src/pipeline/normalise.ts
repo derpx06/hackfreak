@@ -1,19 +1,23 @@
 import type { Found } from "../lib/source.ts";
 import { Listing } from "../schema.ts";
+import { locate, round } from "./geo.ts";
 
 export type Cities = Record<string, string>;
 
 const EMAIL = /[\w.+-]+\s?(?:@|\[at\])\s?[\w-]+(?:\.[\w-]+)+/gi;
-const PHONE = /(?<![\d\w])(?:\+\d{1,3}[\s-]?\d{4,5}[\s-]?\d{5,7}|(?:\+?91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5})(?!\d)/g;
+// any run of digits and phone punctuation; it is a phone number if it holds ten or more digits and is not two dates
+const PHONE = /(?<![\w₹$€£]|\d[,.])[+(]{0,2}\d[\d ().\/-]{7,}\d(?!\w|,\d)/g;
+const unphone = (run: string) => (run.replace(/\D/g, "").length >= 10 && !/(19|20)\d\d\D.*(19|20)\d\d/.test(run) ? "" : run);
 
 /** Free text from a platform: one line, no personal contact details, no links. */
 export function clean(value: unknown, max = 300): string | null {
   if (typeof value !== "string") return null;
   const out = value
     .replace(/<[^>]*>/g, " ")
-    .replace(EMAIL, "")
-    .replace(PHONE, "")
     .replace(/https?:\/\/\S+/g, "")
+    .replace(/\s+/g, " ") // first, so that two spaces or a line break cannot hide a number
+    .replace(EMAIL, "")
+    .replace(PHONE, unphone)
     .replace(/\s+/g, " ")
     .replace(/^[\s,;:|-]+|[\s,;:|-]+$/g, "")
     .slice(0, max)
@@ -28,6 +32,7 @@ export function cleanUrl(value: unknown): string | null {
     const u = new URL(value.trim());
     if (u.protocol !== "http:" && u.protocol !== "https:") return null;
     if (u.username || u.password) return null;
+    if (/(^|\.)(wa\.me|whatsapp\.com)$/i.test(u.hostname)) return null; // these carry phone numbers
     for (const key of [...u.searchParams.keys()]) if (/^(utm_|fbclid$|gclid$)/i.test(key)) u.searchParams.delete(key);
     return u.href;
   } catch {
@@ -41,13 +46,14 @@ export function cityName(value: unknown, cities: Cities): string | null {
   return cities[name.toLowerCase()] ?? name;
 }
 
-/** A known city named inside the venue text. */
+/**
+ * A known city that is a whole part of the venue text, read from the end, where addresses name the city.
+ * "Anand Nagar, Pune" is Pune; "Jaipur Road, Ajmer" is not Jaipur.
+ */
 export function cityIn(venue: string | null, cities: Cities): string | null {
   if (!venue) return null;
-  const words = ` ${venue.toLowerCase().replace(/[^a-z]+/g, " ")} `;
-  const hit = Object.keys(cities)
-    .sort((a, b) => b.length - a.length)
-    .find((alias) => words.includes(` ${alias} `));
+  const parts = venue.toLowerCase().split(/[,;|()\n]| [-–] /).map((p) => p.replace(/[^a-z]+/g, " ").trim());
+  const hit = parts.reverse().find((p) => Object.hasOwn(cities, p));
   return hit ? cities[hit]! : null;
 }
 
@@ -71,14 +77,21 @@ export function normalise(found: Found, source: string, cities: Cities, now: Dat
   const mode = found.mode ?? null;
   const venue = mode === "online" ? null : clean(found.venue);
   // Platforms geocode campuses to neighbourhoods ("IIT Kanpur" becomes "Kalyanpur"); the name says the city.
-  const campus = /\b(?:IIT|NIT|IIIT)[\s,-]+([A-Za-z]+)/.exec(venue ?? "")?.[1]?.toLowerCase();
+  const campus = /\b(?:IIT|NIT|IIIT|MNIT|SVNIT|VNIT)[\s,-]+([A-Za-z]+)/.exec(venue ?? "")?.[1]?.toLowerCase();
   const city = mode === "online" ? null : ((campus && cities[campus]) || cityName(found.city, cities) || cityIn(venue, cities));
   const startsAt = within(found.startsAt, now);
   let endsAt = within(found.endsAt, now);
-  if (startsAt && endsAt && endsAt < startsAt) endsAt = null;
+  // an "end" before the start, or before registration even closes, is some other date
+  const deadline = within(found.registrationDeadline, now);
+  if (endsAt && ((startsAt && endsAt < startsAt) || (deadline && endsAt < deadline))) endsAt = null;
   let teamMin = positive(found.teamMin);
   let teamMax = positive(found.teamMax);
   if (teamMin && teamMax && teamMin > teamMax) teamMin = teamMax = null;
+  const country = countryName(found.country) ?? (venue && /\bindia\b/i.test(venue) ? "India" : null);
+  // the platform's own point if it gives a real one, else the city centre
+  const [lat, lng] = [Number(found.lat), Number(found.lng)];
+  const own = found.lat != null && found.lng != null && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (lat !== 0 || lng !== 0);
+  const point = mode === "online" ? null : own ? [round(lat), round(lng)] : locate(city, country, cities);
   return Listing.parse({
     source,
     url: cleanUrl(found.url),
@@ -89,10 +102,12 @@ export function normalise(found: Found, source: string, cities: Cities, now: Dat
     venue,
     city,
     state: mode === "online" ? null : clean(found.state, 80),
-    country: countryName(found.country) ?? (venue && /\bindia\b/i.test(venue) ? "India" : null),
+    country,
+    lat: point?.[0] ?? null,
+    lng: point?.[1] ?? null,
     startsAt,
     endsAt,
-    registrationDeadline: within(found.registrationDeadline, now),
+    registrationDeadline: deadline,
     isFree: found.isFree ?? null,
     teamMin,
     teamMax,

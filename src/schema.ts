@@ -14,6 +14,8 @@ const facts = {
   city: text,
   state: text,
   country: text,
+  lat: z.number().min(-90).max(90).nullable().default(null),
+  lng: z.number().min(-180).max(180).nullable().default(null),
   startsAt: when,
   endsAt: when,
   registrationDeadline: when,

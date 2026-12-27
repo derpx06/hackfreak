@@ -17,7 +17,7 @@ export function cleanTitle(title: string): string {
     .trim();
 }
 
-const VAGUE = new Set("hack hacks ideathon buildathon designathon datathon capture the flag ctf ai tech innovation coding code web web3 annual college open a an of student national mini".split(" "));
+const VAGUE = new Set("hack hacks ideathon buildathon designathon datathon capture the flag ctf ai tech innovation coding code web web3 annual college open a an of student national mini hackfest codefest techfest techsprint hacksprint codesprint".split(" "));
 export const isGeneric = (cleaned: string) => cleaned.length < 4 || cleaned.split(" ").every((w) => VAGUE.has(w) || /^[\d.]+$/.test(w));
 
 const datesOf = (l: Listing) => [l.startsAt, l.endsAt, l.registrationDeadline].filter((d) => d !== null).map((d) => Date.parse(d));
@@ -29,6 +29,8 @@ export function sameEvent(a: Listing, b: Listing): boolean {
   if (isGeneric(title) || title !== cleanTitle(b.title)) return false;
   if (a.city && b.city && !sameText(a.city, b.city)) return false;
   if (a.source === b.source && !sameText(a.organiser, b.organiser)) return false;
+  // one word is not enough of a name on its own
+  if (!title.includes(" ") && !sameText(a.city, b.city) && !sameText(a.organiser, b.organiser)) return false;
   return datesClose(a, b);
 }
 
@@ -38,7 +40,7 @@ export function linkKey(url: string): string {
   return u.host.replace(/^www\./, "") + u.pathname.replace(/\/+$/, "") + u.search;
 }
 
-const FACTS = ["organiser", "poster", "mode", "venue", "city", "state", "country", "startsAt", "endsAt", "registrationDeadline", "isFree", "teamMin", "teamMax", "prize", "audience"] as const;
+const FACTS = ["organiser", "poster", "mode", "venue", "city", "state", "country", "lat", "lng", "startsAt", "endsAt", "registrationDeadline", "isFree", "teamMin", "teamMax", "prize", "audience"] as const;
 const filled = (l: Listing) => FACTS.filter((f) => l[f] !== null).length;
 
 function combine(group: Listing[]) {

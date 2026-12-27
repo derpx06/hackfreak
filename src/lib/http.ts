@@ -73,17 +73,31 @@ export function createHttp(o: {
     return next;
   };
 
+  // after this many requests in a row have failed, a site is left alone for the rest of the run
+  const GIVE_UP = 5;
+  const failures = new Map<string, number>();
+
   /** Retries only network errors, timeouts and 5xx. */
   async function request(url: string): Promise<{ body: string; finalUrl: string }> {
+    const { host } = new URL(url);
+    if ((failures.get(host) ?? 0) >= GIVE_UP) throw new Error(`${host} keeps failing; not asking again this run`);
     for (let attempt = 1; ; attempt++) {
-      await turn(new URL(url).host);
+      await turn(host);
       try {
         const res = await doFetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
         if (REFUSALS.includes(res.status)) throw new Blocked(`refused with HTTP ${res.status}: ${url}`);
-        if (!res.ok) throw new HttpError(res.status, url);
-        return { body: await res.text(), finalUrl: res.url || url };
+        if (!res.ok) {
+          // a challenge page often comes with a 503: that is a block, not an outage
+          const page = (await res.text().catch(() => "")).slice(0, 5000);
+          if (res.headers.has("cf-mitigated") || CHALLENGE.test(page)) throw new Blocked(`CAPTCHA or bot challenge: ${url}`);
+          throw new HttpError(res.status, url);
+        }
+        const body = await res.text();
+        failures.set(host, 0);
+        return { body, finalUrl: res.url || url };
       } catch (e) {
         const permanent = e instanceof Blocked || (e instanceof HttpError && e.status < 500);
+        if (!permanent && attempt === 3) failures.set(host, (failures.get(host) ?? 0) + 1);
         if (permanent || attempt === 3) throw e;
         await sleep(backoffMs * attempt);
       }
@@ -110,7 +124,7 @@ export function createHttp(o: {
   async function text(url: string) {
     await check(url);
     const { body, finalUrl } = await request(url);
-    if (new URL(finalUrl).origin !== new URL(url).origin) await check(finalUrl);
+    if (finalUrl !== url) await check(finalUrl); // a redirect must not lead somewhere robots.txt forbids
     if (CHALLENGE.test(body.slice(0, 5000))) throw new Blocked(`CAPTCHA or bot challenge: ${url}`);
     return body;
   }

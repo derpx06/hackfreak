@@ -115,9 +115,17 @@ async function redis() {
   return c?.isReady ? c : null;
 }
 
+/** A cache that stops answering must not take the site down with it. */
+function quick<T>(work: Promise<T> | undefined): Promise<T | undefined> {
+  if (!work) return Promise.resolve(undefined);
+  let timer: ReturnType<typeof setTimeout>;
+  const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error("redis did not answer")), 1000)));
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
 const cacheGet = async (key: string): Promise<Site | null> => {
   try {
-    const value = await (await redis())?.get(key);
+    const value = await quick((await redis())?.get(key));
     return value ? (JSON.parse(value) as Site) : null;
   } catch {
     return null;
@@ -128,8 +136,8 @@ async function cacheWrite(site: Site) {
   try {
     const c = await redis();
     const body = JSON.stringify(site);
-    await c?.set(FRESH, body, { expiration: { type: "EX", value: 300 } });
-    await c?.set(LAST_GOOD, body);
+    await quick(c?.set(FRESH, body, { expiration: { type: "EX", value: 300 } }));
+    await quick(c?.set(LAST_GOOD, body));
   } catch (e) {
     console.warn(`cache not refreshed: ${(e as Error).message}`);
   }
@@ -146,6 +154,9 @@ export async function readSite(): Promise<Site> {
       site = { events: toEvents(docs), status: toStatus(status) };
       if (site.events.length) await cacheWrite(site);
     } catch (e) {
+      // a client that failed to connect stays broken: start a new one next time
+      reader?.client.close().catch(() => {});
+      reader = null;
       site = (await cacheGet(LAST_GOOD)) ?? memo?.site ?? null;
       console.error(`database unavailable${site ? ", serving the last good copy" : ""}: ${(e as Error).message}`);
       if (!site) throw e;

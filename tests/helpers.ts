@@ -30,7 +30,7 @@ export function memoryStore(): Store & { state: State } {
 export function listing(over: Partial<Listing> = {}): Listing {
   return {
     source: "unstop", url: "https://example.org/a", title: "Innerve 11", organiser: null, poster: null, mode: null,
-    venue: null, city: null, state: null, country: null, startsAt: null, endsAt: null,
+    venue: null, city: null, state: null, country: null, lat: null, lng: null, startsAt: null, endsAt: null,
     registrationDeadline: "2027-02-01T18:29:00.000Z", isFree: null, teamMin: null, teamMax: null, prize: null,
     audience: null, rev: null, ...over,
   };

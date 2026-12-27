@@ -7,6 +7,7 @@
   },
   "scripts": {
     "update": "node --env-file-if-exists=.env src/run.ts",
+    "schedule": "node --env-file-if-exists=.env src/schedule.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "check:live": "node --env-file-if-exists=.env src/check-live.ts",
@@ -18,6 +19,8 @@
   },
   "dependencies": {
     "@astrojs/node": "^11.2.2",
+    "@fontsource-variable/bricolage-grotesque": "^6.0.1",
+    "all-the-cities": "^3.1.0",
     "astro": "^7.5.3",
     "minisearch": "^7.3.0",
     "mongodb": "^8.0.0",
@@ -25,10 +28,15 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "mongodb-memory-server": "^12.1.0",
     "typescript": "^7.1.2",
     "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "css-what": "^8.1.0",
+    "domutils": "^4.1.2"
   }
 }

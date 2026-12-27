@@ -41,14 +41,15 @@ export default {
     const address = row.address_with_country_logo ?? {};
     const reg = row.regnRequirements ?? {};
     let mode: "online" | "in-person" | "hybrid" | null = MODES[row.region as keyof typeof MODES] ?? null;
-    let startsAt = toIso(row.start_date);
-    let endsAt = toIso(row.end_date);
-    let rev: string | null = createHash("sha1").update(JSON.stringify([row.updated_at, row.end_date, row.region, reg.end_regn_dt])).digest("hex").slice(0, 12);
+    // The list's start_date and end_date are when the listing opens and closes, not the event: only rounds say that.
+    let startsAt: string | null = null;
+    let endsAt: string | null = null;
+    // "2": how the dates are read changed, so cached ones are fetched again
+    let rev: string | null = createHash("sha1").update(JSON.stringify(["2", row.updated_at, row.end_date, row.region, reg.end_regn_dt])).digest("hex").slice(0, 12);
 
     const before = previous.get(url);
     if (before && before.rev === rev) ({ mode, startsAt, endsAt } = before);
     else {
-      // The list's start date is often when registration or the online round opens: the rounds say more.
       try {
         const competition = (await http.json(`${API}/competition/${row.id}`))?.data?.competition;
         const details = (competition?.rounds ?? []).map((r: any) => r.details?.[0]).filter(Boolean);
@@ -56,13 +57,14 @@ export default {
         if (!BUILD_EVENT.test(words)) return null;
         const onSite = details.filter((d: any) => OFFLINE.test(`${d.title} ${d.display_text}`));
         if (mode === "online" && onSite.length) mode = "hybrid";
-        const starts = (onSite.length ? onSite : details).map((d: any) => toIso(d.start_date)).filter((d: string | null) => d !== null).sort();
-        // some listings end their last round before registration closes: take the latest end the platform states
-        const ends = [endsAt, ...details.map((d: any) => toIso(d.end_date))].filter((d) => d !== null).sort();
-        startsAt = starts[0] ?? startsAt;
-        endsAt = ends.at(-1) ?? endsAt;
+        const dates = (list: any[], key: string) => list.map((d) => toIso(d[key])).filter((d) => d !== null).sort();
+        startsAt = dates(onSite.length ? onSite : details, "start_date")[0] ?? null;
+        endsAt = dates(details, "end_date").at(-1) ?? null;
       } catch (e) {
         if (e instanceof Blocked) throw e;
+        // keep what we knew; a new listing is only taken if its name alone shows it is a hackathon
+        if (before) ({ mode, startsAt, endsAt } = before);
+        else if (!BUILD_EVENT.test(String(row.title))) return null;
         rev = null; // try again next run
       }
     }
@@ -77,6 +79,8 @@ export default {
       city: address.city,
       state: address.state,
       country: address.country?.name,
+      lat: address.lat == null ? null : Number(address.lat),
+      lng: address.lng == null ? null : Number(address.lng),
       startsAt,
       endsAt,
       registrationDeadline: toIso(reg.end_regn_dt),

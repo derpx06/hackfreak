@@ -19,11 +19,13 @@ export function guard(prev: SourceStatus | undefined, old: Listing[], fresh: Lis
   if (!fresh) return keep("failed", "", 0, (prev?.failures ?? 0) + 1);
 
   const lost = lostField(old, fresh);
-  const reason =
-    old.length > 0 && fetched === 0 ? `returned nothing (had ${old.length})`
-    : old.length >= 10 && fresh.length < 0.4 * old.length ? `dropped from ${old.length} to ${fresh.length}`
+  // Nothing at all, or a vanished field, is never believed: old listings leave when their own dates pass.
+  const broken =
+    old.length > 0 && fresh.length === 0 ? `returned nothing usable from ${fetched} rows (had ${old.length})`
     : lost ? `${lost} is suddenly empty` : null;
+  const reason = broken ?? (old.length >= 10 && fresh.length < 0.4 * old.length ? `dropped from ${old.length} to ${fresh.length}` : null);
   const lowRuns = reason ? (prev?.lowRuns ?? 0) + 1 : 0;
-  if (reason && lowRuns < ACCEPT_AFTER) return keep("held", `${reason}; keeping old data (run ${lowRuns} of ${ACCEPT_AFTER})`, lowRuns, (prev?.failures ?? 0) + 1);
+  // a real drop in numbers is accepted after a few runs
+  if (broken || (reason && lowRuns < ACCEPT_AFTER)) return keep("held", `${reason}; keeping old data (run ${lowRuns})`, lowRuns, (prev?.failures ?? 0) + 1);
   return { listings: fresh, status: "ok" as const, error: null, lowRuns: 0, failures: 0 };
 }

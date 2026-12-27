@@ -64,7 +64,7 @@ it("marks an online event with an offline final as hybrid", async () => {
 });
 
 it("runs all 12 together: repeatable, unique ids, nothing personal saved", async () => {
-  const config = readConfig();
+  const config = Object.fromEntries(Object.entries(readConfig()).map(([name, c]) => [name, { ...c, enabled: true }]));
   const http = fakeHttp(Object.values(routes).flat().filter(([part]) => part !== "mlh.com"));
   const mlh = mlhPage();
   const all = { json: http.json, text: (url: string) => (url.includes("mlh.com") ? mlh.text() : http.text(url)) };
