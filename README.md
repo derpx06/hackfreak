@@ -50,6 +50,7 @@ Needs Node 22.18 or newer.
 - `/health` answers 503 when the data is more than 36 hours old; point an uptime monitor at it.
 - A source with more than 30% unreadable rows is treated as failed.
 - Each update is one database transaction, and an empty list never replaces events.
+- Every day's events are also copied into the `history` collection (one row per event per India date) and never deleted.
 - The site reads memory, then Redis, then MongoDB, and serves the last good copy if the database is down.
 - Refusals (401, 403, 405, 429, CAPTCHA, robots.txt) are recorded, never worked around.
 - No organiser phone numbers or emails are stored.

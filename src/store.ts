@@ -33,7 +33,7 @@ function mongo() {
   if (!uri) throw new Error("MONGODB_URI is missing. Set it in .env (see .env.example).");
   const client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 });
   const db = client.db(process.env.MONGODB_DB || undefined);
-  return { client, events: db.collection<Doc>("events"), raw: db.collection<Doc>("raw"), meta: db.collection<Doc>("meta") };
+  return { client, events: db.collection<Doc>("events"), raw: db.collection<Doc>("raw"), history: db.collection<Doc>("history"), meta: db.collection<Doc>("meta") };
 }
 
 /** Invalid documents (hand edits, old shapes) are dropped, not shown. */
@@ -46,8 +46,10 @@ const toEvents = (docs: Doc[]) => valid<Hackathon>(Hackathon, docs.map(({ _id, o
 const toStatus = (doc: Doc | null): Status | null =>
   doc ? { updatedAt: doc.updatedAt, sources: Object.fromEntries(Object.entries(doc.sources).map(([k, v]) => [k, SourceStatus.parse(v)])) } : null;
 
+const indiaDay = (iso: string) => new Date(Date.parse(iso) + 5.5 * 3_600_000).toISOString().slice(0, 10);
+
 export function createStore(): Store {
-  const { client, events, raw, meta } = mongo();
+  const { client, events, raw, history, meta } = mongo();
   return {
     async load() {
       const [docs, rawDocs, status, uncertain] = await Promise.all([
@@ -77,6 +79,14 @@ export function createStore(): Store {
               { session },
             );
           await events.deleteMany({ _id: { $nin: state.events.map((e) => e.id) } }, { session });
+          // a copy per day that is never deleted; a later sync on the same day updates it
+          if (state.status && state.events.length) {
+            const day = indiaDay(state.status.updatedAt);
+            await history.bulkWrite(
+              state.events.map((e) => ({ replaceOne: { filter: { _id: `${day}:${e.id}` }, replacement: { _id: `${day}:${e.id}`, day, ...e }, upsert: true } })),
+              { session },
+            );
+          }
           for (const [name, listings] of Object.entries(state.raw))
             await raw.replaceOne({ _id: name }, { listings }, { upsert: true, session });
           if (state.status) await meta.replaceOne({ _id: "status" }, { ...state.status }, { upsert: true, session });

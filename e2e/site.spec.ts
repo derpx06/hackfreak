@@ -116,11 +116,41 @@ test("shows India and online by default, everything with Worldwide", async ({ pa
   await expect(titles(page)).toHaveText(["Toronto Hack Night"]);
 });
 
-test("pages a long list", async ({ page }) => {
+test("loads the rest of a long list on scroll", async ({ page }) => {
   await page.goto("/");
   await expect(titles(page)).toHaveCount(24);
+  await page.getByRole("link", { name: "Show more" }).scrollIntoViewIfNeeded();
+  await expect(titles(page)).toHaveCount(40);
+  const names = await titles(page).allTextContents();
+  expect(new Set(names).size).toBe(40);
+  const headings = await page.locator("#results .when-head").allTextContents();
+  expect(new Set(headings).size).toBe(headings.length);
+  await expect(page.getByRole("link", { name: "Show more" })).toHaveCount(0);
+
+  // coming back from an event keeps everything that had loaded, and the place in it
+  const last = page.locator(".ticket h3 a").last();
+  await last.scrollIntoViewIfNeeded();
+  const depth = await page.evaluate(() => scrollY);
+  await last.click();
+  await expect(page).toHaveURL(/\/event\//);
+  await page.goBack();
+  await expect(titles(page)).toHaveCount(40);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(depth - 200);
+
+  // still works after the filters redraw the list
+  await page.goto("/?q=orbit");
+  await page.getByRole("searchbox").fill("");
+  await expect(titles(page)).toHaveCount(24);
+  await page.getByRole("link", { name: "Show more" }).scrollIntoViewIfNeeded();
+  await expect(titles(page)).toHaveCount(40);
+});
+
+test("pages with links without JavaScript", async ({ browser }) => {
+  const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
+  await page.goto("/");
   await page.getByRole("link", { name: "Next" }).click();
   await expect(page).toHaveURL(/page=2/);
+  await expect(titles(page)).toHaveCount(16);
 });
 
 test("works from the keyboard", async ({ page }) => {

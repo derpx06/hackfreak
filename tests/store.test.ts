@@ -2,6 +2,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import { createServer } from "node:net";
+import { MongoClient } from "mongodb";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { createClient } from "redis";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -49,6 +50,20 @@ describe("store", () => {
   it("never replaces good events with an empty list", async () => {
     await expect(store.save({ events: [], raw: {}, status, uncertain: [] })).rejects.toThrow(/empty/);
     expect((await store.load()).events).toHaveLength(2);
+  });
+
+  it("keeps a dated copy for every day, even of events that have since gone", async () => {
+    await store.save({ events, raw: {}, status, uncertain: [] });
+    const nextDay = { updatedAt: new Date(NOW.getTime() + 86_400_000).toISOString(), sources: {} };
+    await store.save({ events: events.slice(0, 1), raw: {}, status: nextDay, uncertain: [] });
+    await store.save({ events: events.slice(0, 1), raw: {}, status: nextDay, uncertain: [] });
+    const client = new MongoClient(process.env.MONGODB_URI!);
+    const rows = await client.db().collection("history").find().toArray();
+    await client.close();
+    const days = [...new Set(rows.map((r) => r.day))].sort();
+    expect(days).toHaveLength(2);
+    expect(days.map((day) => rows.filter((r) => r.day === day).length)).toEqual([2, 1]);
+    await store.save({ events, raw: {}, status, uncertain: [] });
   });
 
   it("writes nothing when one event is invalid", async () => {

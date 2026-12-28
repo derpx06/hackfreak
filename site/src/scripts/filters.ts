@@ -50,6 +50,7 @@ async function apply(url: string, push = true) {
     }
     if (push) history.pushState(null, "", url);
     shown = location.search;
+    watch();
     // said out loud by screen readers; this element is never replaced
     document.getElementById("announce")!.textContent = document.querySelector("#results .count span")?.textContent ?? "";
     paintSaved();
@@ -57,6 +58,79 @@ async function apply(url: string, push = true) {
     location.assign(url); // fall back to an ordinary page load
   }
 }
+
+// the next page joins the list as its end comes near; without this script the links still work
+let loading = false;
+const nextLink = () => document.querySelector<HTMLAnchorElement>('#results .pages [rel="next"]');
+const watcher = new IntersectionObserver((seen) => seen.some((s) => s.isIntersecting) && more(), { rootMargin: "0px 0px 400px" });
+
+function watch() {
+  watcher.disconnect(); // observing again reports a link that is still in view
+  const link = nextLink();
+  if (!link) return;
+  link.textContent = "Show more";
+  watcher.observe(link);
+}
+
+async function more() {
+  const link = nextLink();
+  if (!link || loading) return;
+  loading = true;
+  const turn = latest;
+  let failed = false;
+  try {
+    const response = await fetch(link.href);
+    if (!response.ok) throw new Error(String(response.status));
+    const next = new DOMParser().parseFromString(await response.text(), "text/html");
+    if (turn !== latest) return; // the filters changed meanwhile
+    const results = document.getElementById("results")!;
+    for (const section of next.querySelectorAll("#results > section")) {
+      const last = [...results.querySelectorAll(":scope > section")].at(-1)!;
+      // a deadline group cut in two by the page break becomes one again
+      if (last.querySelector("h2")?.textContent === section.querySelector("h2")?.textContent) last.querySelector("ul")!.append(...section.querySelector("ul")!.children);
+      else last.after(section);
+    }
+    const following = next.querySelector('#results .pages [rel="next"]');
+    if (following) link.setAttribute("href", following.getAttribute("href")!);
+    else link.remove();
+    const total = results.querySelector(".count b")!.textContent;
+    document.getElementById("announce")!.textContent = `Showing ${results.querySelectorAll(".tickets > li").length} of ${total}`;
+    paintSaved();
+  } catch {
+    failed = true;
+    link.textContent = "Next"; // back to an ordinary link
+    watcher.disconnect();
+  } finally {
+    loading = false;
+    if (!failed) watch();
+  }
+}
+
+document.addEventListener("click", (event) => {
+  const link = (event.target as HTMLElement).closest('#results .pages [rel="next"]');
+  if (!link || link.textContent !== "Show more" || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  event.preventDefault();
+  more();
+});
+
+// back from an event page: put the list back as it was, unless the browser already kept the whole page
+const LIST = "hackfreak:list";
+addEventListener("pagehide", () => {
+  try {
+    sessionStorage.setItem(LIST, JSON.stringify({ search: location.search, html: document.getElementById("results")!.innerHTML, y: scrollY }));
+  } catch {
+    // storage full or refused: coming back starts from the top of the list
+  }
+});
+if ((performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type === "back_forward") {
+  const kept = JSON.parse(sessionStorage.getItem(LIST) ?? "null");
+  if (kept?.search === location.search) {
+    document.getElementById("results")!.innerHTML = kept.html;
+    paintSaved();
+    scrollTo(0, kept.y);
+  }
+}
+watch();
 
 form.addEventListener("change", (event) => {
   const target = event.target as HTMLInputElement;
