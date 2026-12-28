@@ -1,5 +1,8 @@
 /** Throwaway database with sample events, then the built website on top of it. */
+import { spawn, type ChildProcess } from "node:child_process";
+import { createHash, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
+import { createServer } from "node:http";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { update } from "../src/run.ts";
 import { createStore, readCities } from "../src/store.ts";
@@ -8,8 +11,9 @@ if (existsSync("/usr/bin/mongod")) process.env.MONGOMS_SYSTEM_BINARY = "/usr/bin
 const mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
 process.env.MONGODB_URI = mongo.getUri("hackfreak_e2e");
 delete process.env.REDIS_URL;
+let bare: ChildProcess | undefined;
 // without this the throwaway database outlives the run and leaves 200 MB in /tmp each time
-for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => void mongo.stop().finally(() => process.exit(0)));
+for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => (bare?.kill(), void mongo.stop().finally(() => process.exit(0))));
 
 const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
 const sample = (i: number, over: object) => ({
@@ -54,6 +58,36 @@ await update({
 });
 await store.close();
 
-process.env.PORT = "4329";
 process.env.HOST = "127.0.0.1";
+// the same site without Google settings, as a deployment without sign-in runs it
+bare = spawn(process.execPath, ["site/dist/server/entry.mjs"], { stdio: "inherit", env: { ...process.env, PORT: "4331", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" } });
+
+// A stand-in for Google: it asks who you are, then checks the secret and the PKCE proof like the real one.
+const codes = new Map<string, { who: string; challenge: string }>();
+createServer(async (req, res) => {
+  const url = new URL(req.url!, "http://127.0.0.1:4330");
+  const ask = url.searchParams;
+  if (url.pathname === "/authorize") {
+    const who = ask.get("who");
+    if (!who) {
+      const kept = [...ask].map(([k, v]) => `<input type="hidden" name="${k}" value="${v.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}">`).join("");
+      return res.writeHead(200, { "content-type": "text/html" }).end(`<form action="/authorize">${kept}<label>Who <input name="who"></label><button>Continue</button></form>`);
+    }
+    const code = randomUUID();
+    codes.set(code, { who, challenge: ask.get("code_challenge")! });
+    return res.writeHead(302, { location: `${ask.get("redirect_uri")}?${new URLSearchParams({ code, state: ask.get("state")! })}` }).end();
+  }
+  let body = "";
+  for await (const chunk of req) body += chunk;
+  const sent = new URLSearchParams(body);
+  const known = codes.get(sent.get("code") ?? "");
+  codes.delete(sent.get("code") ?? "");
+  if (!known || sent.get("client_secret") !== "e2e-secret" || createHash("sha256").update(sent.get("code_verifier") ?? "").digest("base64url") !== known.challenge)
+    return res.writeHead(400).end();
+  const claims = { iss: "https://accounts.google.com", aud: "e2e-client", exp: Math.floor(Date.now() / 1000) + 300, sub: `sub-${known.who}`, name: known.who };
+  res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ id_token: `x.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.x` }));
+}).listen(4330, "127.0.0.1");
+(globalThis as { fakeGoogle?: string }).fakeGoogle = "http://127.0.0.1:4330";
+
+Object.assign(process.env, { PORT: "4329", GOOGLE_CLIENT_ID: "e2e-client", GOOGLE_CLIENT_SECRET: "e2e-secret", SITE_URL: "http://127.0.0.1:4329" });
 await import("../site/dist/server/entry.mjs" as string);

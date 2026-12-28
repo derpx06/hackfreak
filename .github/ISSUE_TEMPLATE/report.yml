@@ -1,11 +1,11 @@
-name: Wrong or unwanted listing
-description: A date or link is wrong, or an event should be removed
+name: Wrong or unwanted listing or team
+description: A date or link is wrong, or an event or team should be removed
 title: "Listing: "
 body:
   - type: input
     id: link
     attributes:
-      label: The register link of the event
+      label: The register link of the event, or the link to the team
     validations:
       required: true
   - type: textarea

@@ -1,10 +1,13 @@
 ---
+import EventTeams from "../../components/EventTeams.astro";
 import Icon from "../../components/Icon.astro";
 import Poster from "../../components/Poster.astro";
 import Ticket from "../../components/Ticket.astro";
 import Layout from "../../layouts/Layout.astro";
 import { isLive } from "../../../../src/pipeline/normalise.ts";
+import { authConfig } from "../../../../src/auth.ts";
 import { readConfig, readDetails, readSite } from "../../../../src/store.ts";
+import { room } from "../../../../src/teams.ts";
 import { closes, countdown, day, daysLeft, lastMinute, moment, MODE_NAMES, NONE, place, platformName, runs, teamSize } from "../../lib/view.ts";
 
 const { events, status } = await readSite();
@@ -19,6 +22,8 @@ const left = daysLeft(deadline, now);
 const where = !e ? "" : e.mode === "online" ? "Online, join from anywhere" : [...new Set([e.venue, ...[e.city, e.state, e.country].filter((v) => v && !e.venue?.toLowerCase().includes(v.toLowerCase()))].filter(Boolean))].join(", ").replace(/,(?=\p{L})/gu, ", ") || NONE;
 const map = e && e.mode !== "online" && (e.venue || e.city) ? `https://www.openstreetmap.org/search?query=${encodeURIComponent(where)}` : null;
 const platforms = e ? new Intl.ListFormat("en-GB").format(new Set(e.links.map((l) => platformName(l.source, config)))) : "";
+
+const teaming = !!e && !!authConfig() && room(e) > 0;
 
 // each platform tells its own part of the story: take the fullest version of each
 const told = e ? await readDetails(e.links) : [];
@@ -120,6 +125,7 @@ const similar = e
             <button type="button" class="plain" data-save={e.id} aria-pressed="false"><Icon name="save" />Save</button>
             <button type="button" class="plain" data-share><Icon name="share" />Share</button>
             {deadline && <a class="plain" href={`/event/${e.id}.ics`}><Icon name="calendar" />Add to calendar</a>}
+            {teaming && <a class="plain" href="#teams">Find a team</a>}
           </p>
           <p class="place-line">
             <Icon name="pin" />
@@ -171,6 +177,8 @@ const similar = e
               <ul class="pills">{eligibility.map((x) => <li>{x}</li>)}</ul>
             </section>
           )}
+
+          {teaming && <EventTeams event={e} />}
 
           <section>
             <h2>The details</h2>

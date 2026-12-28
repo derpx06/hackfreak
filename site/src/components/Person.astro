@@ -1,0 +1,16 @@
+---
+import type { Person } from "../../../src/teams.ts";
+
+interface Props { p: Person }
+const { p } = Astro.props;
+const from = [p.college, p.city].filter(Boolean).join(", ");
+---
+<div class="person">
+  {p.picture && <img src={p.picture} alt="" width="40" height="40" referrerpolicy="no-referrer" loading="lazy" />}
+  <p>
+    <b>{p.name}</b>
+    {from && <span>{from}</span>}
+    {p.skills.length > 0 && <span>Knows {p.skills.join(", ")}</span>}
+    {p.contact && <a href={p.contact} target="_blank" rel="noopener noreferrer nofollow">Contact {p.name} on {new URL(p.contact).hostname.replace(/^www\./, "")}</a>}
+  </p>
+</div>

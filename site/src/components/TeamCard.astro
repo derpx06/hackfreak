@@ -1,0 +1,110 @@
+---
+import Act from "./Act.astro";
+import Person from "./Person.astro";
+import { readSiteConfig } from "../../../src/store.ts";
+import type { Card } from "../../../src/teams.ts";
+
+interface Props {
+  team: Card;
+  back: string;
+  level?: "h2" | "h3";
+  /** name the event, away from the event's own page */
+  named?: boolean;
+  /** already on another team for this event, so no asking */
+  taken?: boolean;
+}
+const { team: t, back, level = "h3", named, taken } = Astro.props;
+const Heading = level;
+const user = Astro.locals.user;
+const repo = process.env.REPO_URL || readSiteConfig().repoUrl;
+const page = new URL(`/event/${encodeURIComponent(t.event)}#team-${t.id}`, process.env.SITE_URL ?? Astro.url.origin).href;
+const seats = !t.live ? "This event has closed" : t.spots < 1 ? "Team is full" : !t.open ? "Not taking requests" : `${t.spots} ${t.spots === 1 ? "spot" : "spots"} open`;
+const joinable = t.live && t.open && t.spots > 0 && !taken && !t.you;
+const next = encodeURIComponent(back);
+---
+<article class="team card" id={`team-${t.id}`}>
+  {named && <p class="team-event">{t.live ? <a href={`/event/${t.event}`}>{t.eventTitle}</a> : t.eventTitle}</p>}
+  <Heading>{t.owner ? `${t.owner.name}'s team` : "A team looking for people"}</Heading>
+  <p>{t.building}</p>
+  {t.wanted.length > 0 && (
+    <Fragment>
+      <p class="small">Looking for</p>
+      <ul class="pills">{t.wanted.map((s) => <li>{s}</li>)}</ul>
+    </Fragment>
+  )}
+  <p><b>{seats}</b></p>
+
+  {t.members.length > 0 ? (
+    <ul class="people" aria-label="Team members">
+      {t.members.map((m) => (
+        <li>
+          <Person p={m} />
+          {t.you === "owner" && m.id !== user?._id && <Act to="remove" team={t.id} back={back} user={m.id} label="Remove" about={m.name} secondary />}
+        </li>
+      ))}
+    </ul>
+  ) : (
+    t.owner && <Person p={t.owner} />
+  )}
+
+  {t.requests.length > 0 && (
+    <section class="requests">
+      <p><b>Asking to join</b></p>
+      <ul class="people">
+        {t.requests.map((r) => (
+          <li>
+            <Person p={r} />
+            {r.note && <p class="note">{r.note}</p>}
+            <div class="row">
+              {t.live && t.spots > 0 && <Act to="accept" team={t.id} back={back} user={r.id} label="Accept" about={r.name} />}
+              <Act to="decline" team={t.id} back={back} user={r.id} label="Decline" about={r.name} secondary />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  {t.you === "owner" && (
+    <div class="row">
+      {t.open ? <Act to="close" team={t.id} back={back} label="Stop taking requests" secondary /> : <Act to="open" team={t.id} back={back} label="Take requests again" secondary />}
+      <details>
+        <summary>Delete team</summary>
+        <Act to="delete" team={t.id} back={back} label="Yes, delete it" secondary />
+      </details>
+    </div>
+  )}
+  {t.you === "member" && (
+    <details>
+      <summary>Leave team</summary>
+      <Act to="leave" team={t.id} back={back} label="Yes, leave" secondary />
+    </details>
+  )}
+  {t.you === "asked" && (
+    <div class="row">
+      <p>You have asked to join.</p>
+      <Act to="cancel" team={t.id} back={back} label="Withdraw request" secondary />
+    </div>
+  )}
+  {t.you === "declined" && <p>You were not taken on by this team.</p>}
+
+  {joinable &&
+    (!user ? (
+      <p><a class="button" href={`/auth/login?next=${next}`} rel="nofollow">Sign in to ask to join</a></p>
+    ) : !user.adultAt ? (
+      <p><a class="button" href={`/profile?next=${next}`}>Finish your profile to ask to join</a></p>
+    ) : (
+      <details>
+        <summary>Ask to join</summary>
+        <form class="form" method="post" action="/teams/act">
+          <input type="hidden" name="do" value="request" />
+          <input type="hidden" name="team" value={t.id} />
+          <input type="hidden" name="back" value={back} />
+          <label>A short note: what you can do (optional)<textarea name="note" maxlength="300" rows="3"></textarea></label>
+          <button class="button">Send request</button>
+        </form>
+      </details>
+    ))}
+
+  {repo && t.you !== "owner" && <p class="small"><a href={`${repo}/issues/new?template=report.yml&title=${encodeURIComponent("Team report")}&link=${encodeURIComponent(page)}`} target="_blank" rel="noopener noreferrer">Report this team</a></p>}
+</article>

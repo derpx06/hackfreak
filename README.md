@@ -16,6 +16,7 @@ The site is on http://localhost:4321 (`PORT=8080 docker compose ...` for another
 - Near me: your position, rounded to about a kilometre, or any city, within 25 to 500 km.
 - Filters that combine: mode, city, state, distance, registration and start dates, team size, entry fee, prize, theme, platform. Several values at once, and the address can be shared.
 - Save hackathons (kept in your browser), add a deadline to your calendar, share a page.
+- Find a team (when Google sign-in is set up): start a team on an event, ask to join one, accept or decline. Contact links show only between teammates.
 - A dark card grid with a closing-date radar and a city map, for phone and desktop, keyboard and screen reader friendly. Filtering works without JavaScript.
 
 ## Run it
@@ -30,6 +31,38 @@ npm run build && npm start   # http://localhost:4321 (set PORT=... if that is ta
 ```
 
 Needs Node 22.18 or newer.
+
+## Google sign-in and teams
+
+Off until `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `SITE_URL` are all set; without them there is no sign-in link and no team page.
+
+In [Google Cloud Console](https://console.cloud.google.com):
+
+1. Pick or create a project (top bar), then open **Google Auth Platform** (search for it).
+2. **Get started**: app name `HackFreak`, your support email, audience **External**, your contact email, accept the policy, **Create**.
+3. **Data Access** → **Add or remove scopes**: tick `openid` and `.../auth/userinfo.profile` only, **Update**, **Save**. The site never asks for email addresses.
+4. **Audience** → **Publish app**. While it stays in "Testing", only the test users you list there can be relied on.
+5. **Clients** → **Create client** → application type **Web application**. Under **Authorised redirect URIs** add, exactly:
+   - `http://localhost:4321/auth/callback` for your machine
+   - `https://YOUR-DOMAIN/auth/callback` for the live site
+6. **Create**, then copy the client ID and the client secret at once: the secret is shown only at this step.
+
+Put them in `.env` (never commit it), or in your host's environment:
+
+```sh
+GOOGLE_CLIENT_ID=....apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=...
+SITE_URL=http://localhost:4321   # the address people type, the same as in the redirect URI
+```
+
+Then `npm run build && npm start`, or `docker compose --profile app up -d --build`. Google may take a few minutes to accept a new redirect URI. Browse at the `SITE_URL` address itself (`localhost`, not `127.0.0.1`), or sign-in will not finish.
+
+What is stored: `users` (Google account id, name, picture, college, city, skills, one contact link, when they confirmed being 18+), `sessions` (a hash of the cookie, 30 days) and `teams`. "Delete my account" on the profile page removes a person's records.
+
+- Teams are for people who confirm they are 18 or older (India's DPDP Act needs a parent's consent below that).
+- Contact links are shown only to members of the same team. Links, emails and phone numbers typed into other fields are removed.
+- One team per person per event, and 20 new teams or requests per person per day.
+- A report arrives as a GitHub issue with the team's link. The part after `#team-` is its id; remove it with `db.teams.deleteOne({ _id: "<id>" })` in `mongosh`.
 
 ## Commands
 
@@ -96,7 +129,7 @@ Commit and push; the next update picks it up (or run the workflow by hand). With
 3. Redis (optional): any hosted Redis, for example Upstash. Without it the site caches in memory.
 4. In the repo's Settings → Secrets and variables → Actions add `MONGODB_URI` and `REDIS_URL`.
 5. Run the **update** workflow once by hand. From then on it runs itself twice a day. Without the secret, a manual run only rehearses on a throwaway database.
-6. On a Node host: `npm ci && npm run build && npm start`, from the repo root, with `MONGODB_URI`, `REDIS_URL`, `HOST=0.0.0.0`, `PORT`, `SITE_URL` (public address) and `REPO_URL`.
+6. On a Node host: `npm ci && npm run build && npm start`, from the repo root, with `MONGODB_URI`, `REDIS_URL`, `HOST=0.0.0.0`, `PORT`, `SITE_URL` (public address) and `REPO_URL`. For sign-in and teams, add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (see above).
 7. Visit counts (optional, no cookies): create a Cloudflare Web Analytics site and set `CF_BEACON_TOKEN`.
 8. Check 50 events by hand, then share the address.
 

@@ -1,0 +1,75 @@
+---
+import Said from "../components/Said.astro";
+import Layout from "../layouts/Layout.astro";
+import { authConfig, safePath } from "../../../src/auth.ts";
+import { database, readSite } from "../../../src/store.ts";
+import { deleteAccount, saveProfile } from "../../../src/teams.ts";
+
+if (!authConfig()) return new Response(null, { status: 404 });
+const user = Astro.locals.user;
+const next = safePath(Astro.url.searchParams.get("next"), "");
+const posted = Astro.request.method === "POST";
+// a form must not be sent on to Google, the content security policy stops that
+if (!user) return posted ? Astro.redirect("/teams?said=signin", 303) : Astro.redirect(`/auth/login?next=${encodeURIComponent(`/profile${Astro.url.search}`)}`);
+
+let errors: string[] = [];
+let typed: Record<string, unknown> | null = null;
+if (posted) {
+  const form = Object.fromEntries(await Astro.request.formData());
+  const db = await database();
+  if (form.do === "delete") {
+    if (form.sure !== "on") errors = ["Tick the box to confirm that you want everything deleted."];
+    else {
+      await deleteAccount(db, user._id);
+      Astro.cookies.delete("session", { path: "/" });
+      Astro.locals.user = undefined;
+      return Astro.redirect("/teams?said=bye", 303);
+    }
+  } else {
+    errors = await saveProfile(db, user._id, form);
+    if (!errors.length) return Astro.redirect(next || "/profile?said=saved", 303);
+    typed = form;
+  }
+  if (errors.length) Astro.response.status = 422;
+}
+const value = (name: "college" | "city" | "contact") => String(typed?.[name] ?? user[name] ?? "");
+const { status } = await readSite();
+---
+<Layout status={status} title="Your profile">
+  <div class="page-head">
+    <h1>Your profile</h1>
+    <p class="row"><a href="/my-teams">My teams</a> <a href="/teams">Find a team</a></p>
+  </div>
+  <Said />
+  {errors.length > 0 && <ul class="notice card" role="alert">{errors.map((e) => <li>{e}</li>)}</ul>}
+
+  <section class="card panel-card">
+    <div class="person">
+      {user.picture && <img src={user.picture} alt="" width="40" height="40" referrerpolicy="no-referrer" />}
+      <p><b>{user.name}</b><span>Name and picture come from your Google account.</span></p>
+    </div>
+    <form class="form" method="post">
+      <label>College<input class="narrow" name="college" maxlength="80" value={value("college")} autocomplete="organization" /></label>
+      <label>City<input class="narrow" name="city" maxlength="60" value={value("city")} autocomplete="address-level2" /></label>
+      <label>Skills, separated by commas<input class="narrow" name="skills" maxlength="200" value={String(typed?.skills ?? user.skills.join(", "))} /></label>
+      <label>One contact link (GitHub, LinkedIn, Discord and so on)
+        <input class="narrow" type="url" name="contact" required maxlength="200" pattern="https://.*" value={value("contact")} placeholder="https://github.com/you" />
+      </label>
+      <p class="small">Only people on the same team as you can see this link. Your college, city and skills are shown to signed-in adults on your team posts and requests.</p>
+      <label class="check"><input type="checkbox" name="adult" required checked={!!user.adultAt} />I am 18 or older</label>
+      <button class="button">Save profile</button>
+    </form>
+  </section>
+
+  <form method="post" action="/auth/logout" class="signout"><button class="plain">Sign out</button></form>
+
+  <details class="card panel-card danger">
+    <summary>Delete my account</summary>
+    <p>This removes your profile, the teams you started, your places on other teams and your requests. It cannot be undone.</p>
+    <form class="form" method="post">
+      <input type="hidden" name="do" value="delete" />
+      <label class="check"><input type="checkbox" name="sure" required />Yes, delete everything</label>
+      <button class="plain">Delete my account</button>
+    </form>
+  </details>
+</Layout>

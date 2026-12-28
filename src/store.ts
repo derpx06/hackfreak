@@ -1,6 +1,9 @@
-/** The only file that reads or writes data: MongoDB, the Redis cache and the hand-edited files. */
+/**
+ * Events, the Redis cache and the hand-edited files are read and written only here.
+ * People and teams (auth.ts, teams.ts) use the database connection made here.
+ */
 import { readFileSync } from "node:fs";
-import { MongoClient } from "mongodb";
+import { MongoClient, type Db } from "mongodb";
 import { createClient } from "redis";
 import { Hackathon, Listing, SourceStatus, type Details, type SourceConfig, type Status } from "./schema.ts";
 
@@ -33,7 +36,7 @@ function mongo() {
   if (!uri) throw new Error("MONGODB_URI is missing. Set it in .env (see .env.example).");
   const client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 });
   const db = client.db(process.env.MONGODB_DB || undefined);
-  return { client, events: db.collection<Doc>("events"), raw: db.collection<Doc>("raw"), history: db.collection<Doc>("history"), meta: db.collection<Doc>("meta") };
+  return { client, db, events: db.collection<Doc>("events"), raw: db.collection<Doc>("raw"), history: db.collection<Doc>("history"), meta: db.collection<Doc>("meta") };
 }
 
 /** Invalid documents (hand edits, old shapes) are dropped, not shown. */
@@ -198,6 +201,31 @@ export async function readDetails(links: Hackathon["links"]): Promise<{ source: 
   }
 }
 
+// ---- people and teams: never cached, and apart from the event reader, which drops its client on any failure ----
+
+let people: Promise<{ client: MongoClient; db: Db }> | null = null;
+
+export async function database(): Promise<Db> {
+  people ??= (async () => {
+    const { client, db } = mongo();
+    try {
+      await Promise.all([
+        db.collection("sessions").createIndex({ expires: 1 }, { expireAfterSeconds: 0 }),
+        // one team per person per event, held by the database so that two clicks at once cannot break it
+        db.collection("teams").createIndex({ event: 1, members: 1 }, { unique: true }),
+      ]);
+    } catch (e) {
+      await client.close().catch(() => {});
+      throw e;
+    }
+    return { client, db };
+  })().catch((e) => {
+    people = null;
+    throw e;
+  });
+  return (await people).db;
+}
+
 export async function closeCache() {
   memo = null;
   const c = await redisClient;
@@ -205,4 +233,6 @@ export async function closeCache() {
   c?.destroy();
   await reader?.client.close();
   reader = null;
+  await (await people)?.client.close();
+  people = null;
 }

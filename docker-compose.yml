@@ -11,6 +11,8 @@ x-app: &app
     CONTACT_URL: ${CONTACT_URL:-https://github.com/derpx06/hackfreak}
     REPO_URL: ${REPO_URL:-https://github.com/derpx06/hackfreak}
     SITE_URL: ${SITE_URL:-http://localhost:4321}
+    GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
   depends_on:
     mongo: { condition: service_healthy }
     redis: { condition: service_started }

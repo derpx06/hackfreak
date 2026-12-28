@@ -1,4 +1,6 @@
 import { defineMiddleware } from "astro:middleware";
+import { authConfig, sessionUser } from "../../src/auth.ts";
+import { database } from "../../src/store.ts";
 
 // no layout and no database behind it: either may be what broke
 const DOWN = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Back soon</title>
@@ -12,6 +14,23 @@ export const onRequest = defineMiddleware(async (context, next) => {
     if (asked) context.cookies.set("design", asked, { path: "/", sameSite: "lax" });
     context.locals.design = asked ?? context.cookies.get("design")?.value;
   }
+  const auth = authConfig();
+  const { method, headers } = context.request;
+  if (method !== "GET" && method !== "HEAD") {
+    // Astro's own check compares with "localhost" behind a proxy, so it is off (astro.config.mjs) and done here
+    const site = headers.get("sec-fetch-site");
+    const same = site ? site === "same-origin" || site === "none" : headers.get("origin") === (auth?.site ?? context.url.origin);
+    if (!same) return new Response("Cross-site form submissions are forbidden", { status: 403 });
+  }
+  const token = auth && context.cookies.get("session")?.value;
+  if (token) {
+    try {
+      context.locals.user = (await sessionUser(await database(), token)) ?? undefined;
+    } catch (e) {
+      // the list must stay up when the database is down, so they are simply not signed in for now
+      console.error(`session not read: ${(e as Error).message}`);
+    }
+  }
   let response: Response;
   try {
     response = await next();
@@ -22,6 +41,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
       headers: { "content-type": "text/html; charset=utf-8", "retry-after": "120" },
     });
   }
+  // a signed-in page is that person's alone: no shared cache may keep it
+  if (context.locals.user) response.headers.set("cache-control", "private, no-cache");
   response.headers.set("x-content-type-options", "nosniff");
   response.headers.set("permissions-policy", "geolocation=(self), camera=(), microphone=()");
   response.headers.set("referrer-policy", "strict-origin-when-cross-origin");

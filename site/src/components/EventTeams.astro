@@ -1,0 +1,61 @@
+---
+/** Finding a team, on an event's page. If the database cannot answer, the rest of the page still shows. */
+import Said from "./Said.astro";
+import TeamCard from "./TeamCard.astro";
+import { safePath } from "../../../src/auth.ts";
+import { database } from "../../../src/store.ts";
+import type { Hackathon } from "../../../src/schema.ts";
+import { cards, looking, room, theirs, type Card } from "../../../src/teams.ts";
+
+interface Props { event: Hackathon }
+const { event } = Astro.props;
+const user = Astro.locals.user;
+const back = safePath(Astro.url.pathname);
+
+let found: Card[] | null = null;
+let onOne = false;
+try {
+  const db = await database();
+  const mine = user ? await theirs(db, user._id, event.id) : [];
+  onOne = mine.some((t) => t.members.includes(user!._id));
+  const others = (await looking(db, [event])).filter((t) => !mine.some((m) => m._id === t._id));
+  found = await cards(db, [...mine, ...others], user, [event]);
+} catch (e) {
+  console.error(`teams not loaded: ${(e as Error).message}`);
+}
+const spots = room(event);
+---
+{found && (
+  <section id="teams">
+    <h2>Find a team</h2>
+    <Said />
+    {found.length ? (
+      <div class="teams">{found.map((t) => <TeamCard team={t} back={back} taken={onOne} />)}</div>
+    ) : (
+      <p>No team is looking for people here yet.</p>
+    )}
+
+    {!onOne &&
+      (!user ? (
+        <p class="start"><a class="button" href={`/auth/login?next=${encodeURIComponent(back)}`} rel="nofollow">Sign in to start a team</a></p>
+      ) : !user.adultAt ? (
+        <p class="start"><a class="button" href={`/profile?next=${encodeURIComponent(back)}`}>Finish your profile to start a team</a></p>
+      ) : (
+        <details class="start card">
+          <summary>Start a team</summary>
+          <form class="form" method="post" action="/teams/act">
+            <input type="hidden" name="do" value="create" />
+            <input type="hidden" name="event" value={event.id} />
+            <input type="hidden" name="back" value={back} />
+            <label>What you are building<textarea name="building" required minlength="10" maxlength="300" rows="3"></textarea></label>
+            <label>Skills wanted, separated by commas<input class="narrow" name="wanted" maxlength="200" placeholder="React, design, ML" /></label>
+            <label>Spots open
+              <select name="spots">{Array.from({ length: spots }, (_, i) => <option value={i + 1}>{i + 1}</option>)}</select>
+            </label>
+            <button class="button">Start the team</button>
+          </form>
+        </details>
+      ))}
+    <p class="small">For people 18 or older. You are meeting strangers: meet in public, and never send anyone money. Contact links show only after a team accepts you.</p>
+  </section>
+)}

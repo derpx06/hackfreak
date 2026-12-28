@@ -1,0 +1,12 @@
+---
+/** One button that changes a team. Works without JavaScript. */
+interface Props { to: string; team: string; back: string; label: string; user?: string; about?: string; secondary?: boolean }
+const { to, team, back, label, user, about, secondary } = Astro.props;
+---
+<form method="post" action="/teams/act">
+  <input type="hidden" name="do" value={to} />
+  <input type="hidden" name="team" value={team} />
+  <input type="hidden" name="back" value={back} />
+  {user && <input type="hidden" name="user" value={user} />}
+  <button class:list={[secondary ? "plain" : "button"]} aria-label={about && `${label} ${about}`}>{label}</button>
+</form>

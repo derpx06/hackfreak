@@ -1,0 +1,46 @@
+---
+import Said from "../../components/Said.astro";
+import TeamCard from "../../components/TeamCard.astro";
+import Layout from "../../layouts/Layout.astro";
+import { authConfig, safePath } from "../../../../src/auth.ts";
+import { database, readSite } from "../../../../src/store.ts";
+import { cards, looking } from "../../../../src/teams.ts";
+
+if (!authConfig()) return new Response(null, { status: 404 });
+const { events, status } = await readSite();
+const db = await database();
+const event = Astro.url.searchParams.get("event") ?? "";
+const skill = (Astro.url.searchParams.get("skill") ?? "").slice(0, 40);
+const all = await looking(db, events);
+const found = await cards(db, event || skill ? await looking(db, events, { event, skill }) : all, Astro.locals.user, events);
+const choices = [...new Map(all.map((t) => [t.event, t.eventTitle]))].sort((a, b) => a[1].localeCompare(b[1]));
+const query = new URLSearchParams(Object.entries({ event, skill }).filter(([, v]) => v)).toString();
+const back = safePath(`/teams${query && `?${query}`}`);
+---
+<Layout status={status} title="Find a team" description="Teams looking for people for open hackathons.">
+  <div class="page-head">
+    <h1>Find a team</h1>
+    <p>Teams looking for people. To start one, open a <a href="/">hackathon</a>.</p>
+  </div>
+  <Said />
+  <form class="finding" method="get" action="/teams">
+    <label>Hackathon
+      <select name="event">
+        <option value="">All hackathons</option>
+        {choices.map(([id, title]) => <option value={id} selected={id === event}>{title}</option>)}
+      </select>
+    </label>
+    <label>Skill or idea<input class="narrow" type="search" name="skill" value={skill} maxlength="40" /></label>
+    <button class="button">Show teams</button>
+  </form>
+  {found.length ? (
+    <div class="teams">{found.map((t) => <TeamCard team={t} back={back} level="h2" named />)}</div>
+  ) : (
+    <div class="quiet">
+      <img src="/mascot/confused.webp" alt="" width="180" height="180" />
+      <h2>{event || skill ? "No team matches" : "No teams yet"}</h2>
+      <p>Pick a hackathon and be the first to start one.</p>
+      <a class="button" href={event || skill ? "/teams" : "/"}>{event || skill ? "See all teams" : "See hackathons"}</a>
+    </div>
+  )}
+</Layout>

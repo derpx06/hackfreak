@@ -1,0 +1,8 @@
+---
+import { SAID } from "../../../src/teams.ts";
+
+// only our own words are ever shown; the address carries just the key
+const key = Astro.url.searchParams.get("said") ?? "";
+const text = Object.hasOwn(SAID, key) ? SAID[key as keyof typeof SAID] : null;
+---
+{text && <p class="notice card" role="status">{text}</p>}
