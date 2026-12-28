@@ -1,4 +1,6 @@
 /** Saving, sharing and the search shortcut. Saved events stay in this browser only. */
+import { countdown } from "../lib/countdown.ts";
+
 const KEY = "hackfreak:saved";
 
 function saved(): string[] {
@@ -63,6 +65,13 @@ document.addEventListener("keydown", (event) => {
     box.focus();
   }
 });
+
+// the time left on an event page, ticking
+const timers = [...document.querySelectorAll<HTMLElement>("[data-countdown]")];
+if (timers.length)
+  setInterval(() => {
+    for (const el of timers) el.textContent = countdown(el.dataset.countdown!);
+  }, 1000);
 
 paintSaved();
 addEventListener("pageshow", paintSaved); // coming back with the back button

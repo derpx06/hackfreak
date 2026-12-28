@@ -1,5 +1,7 @@
 ---
 import "@fontsource-variable/inter";
+import "@fontsource-variable/unbounded";
+import "@fontsource-variable/jetbrains-mono";
 import "../styles/site.css";
 import { readConfig, readSiteConfig } from "../../../src/store.ts";
 import type { Status } from "../../../src/schema.ts";
@@ -29,8 +31,7 @@ const beacon = process.env.CF_BEACON_TOKEN;
     <meta property="og:url" content={new URL(Astro.url.pathname, base).href} />
     <meta property="og:image" content={image ?? new URL("/og.png", base).href} />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#eceefa" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#111114" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#0a0a11" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!-- the designed tile shows until a poster has really loaded; a failed one is removed -->
     <script is:inline>
@@ -42,7 +43,7 @@ const beacon = process.env.CF_BEACON_TOKEN;
   <body>
     <a class="skip" href="#main">Skip to the list</a>
     <header class="wrap bar">
-      <a href="/" class="brand"><img src="/favicon.svg" alt="" width="24" height="24" />{site.name}</a>
+      <a href="/" class="brand"><img src="/favicon.svg" alt="" width="30" height="30" />{site.name}</a>
       <nav aria-label="Site">
         <a href="/?saved=" data-saved-link>Saved <b data-saved-count></b></a>
         <a href="/status">Status</a>
@@ -50,7 +51,7 @@ const beacon = process.env.CF_BEACON_TOKEN;
     </header>
     <main class="wrap" id="main"><slot /></main>
     <footer class="wrap">
-      <p>Always confirm dates on the official page.</p>
+      <p>Made for people who would rather build than sleep. Always confirm dates on the official page.</p>
       <p>Last updated {status ? moment(status.updatedAt) : "never"}. {platforms.length > 0 && <>Listings from {platforms.join(", ")}.</>}</p>
       <p>Includes data from <a href="https://hackathons.hackclub.com" rel="noopener noreferrer" target="_blank">Hack Club Hackathons</a>. City locations from <a href="https://www.geonames.org" rel="noopener noreferrer" target="_blank">GeoNames</a> (CC BY 4.0).</p>
       <p class="links">

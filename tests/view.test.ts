@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { calendar, closes, daysLeft, isNew, km, place, lastMinute, moment, view, readQuery, dateHeading } from "../site/src/lib/view.ts";
+import { calendar, closes, daysLeft, isNew, km, place, lastMinute, moment, view, readQuery, dateHeading, radar, cityDots, runs } from "../site/src/lib/view.ts";
 import { merge } from "../src/pipeline/merge.ts";
 import { listing, NOW } from "./helpers.ts";
 
@@ -105,4 +105,24 @@ it("heads a date in India time, with the year only when it differs", () => {
   expect(dateHeading("2026-12-31T06:00:00.000Z", now)[0]).toBe("31 Dec");
   expect(dateHeading("2027-01-05T06:00:00.000Z", now)[0]).toBe("5 Jan 2027");
   expect(dateHeading(null, now, "Deadline not announced")).toEqual(["Deadline not announced", ""]);
+});
+
+it("counts the days registrations close on, and filters to one of them", () => {
+  const events = merge(
+    [listing({ url: "https://a.org/1", title: "One", registrationDeadline: "2026-12-29T10:00:00.000Z" }), listing({ url: "https://a.org/2", title: "Two", registrationDeadline: "2026-12-29T20:00:00.000Z" })],
+    [], NOW,
+  ).events;
+  expect(radar(events, NOW, 3).map((d) => d.count)).toEqual([0, 1, 1]); // 20:00 UTC is already the 30th in India
+  expect(view(events, readQuery(new URLSearchParams("on=2026-12-30")), NOW).events.map((e) => e.title)).toEqual(["Two"]);
+  expect(readQuery(new URLSearchParams("on=tomorrow")).on).toBe("");
+});
+
+it("places city dots and says when an event runs", () => {
+  const events = merge([listing({ url: "https://a.org/1", city: "Delhi", country: "India", mode: "in-person", lat: 28.6, lng: 77.2 })], [], NOW).events;
+  const [dot] = cityDots(events);
+  expect(dot).toMatchObject({ city: "Delhi", count: 1 });
+  expect(dot!.x).toBeCloseTo(31.2, 1);
+  expect(runs({ startsAt: "2027-01-05T03:00:00.000Z", endsAt: "2027-01-06T12:00:00.000Z" })).toBe("5 to 6 Jan");
+  expect(runs({ startsAt: "2026-12-30T03:00:00.000Z", endsAt: "2027-01-02T12:00:00.000Z" })).toBe("30 Dec to 2 Jan");
+  expect(runs({ startsAt: null, endsAt: null })).toBeNull();
 });

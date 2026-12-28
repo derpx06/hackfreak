@@ -38,6 +38,9 @@ test("search as you type, open an event and find the outside register link", asy
   await expect(register).toHaveAttribute("target", "_blank");
   await expect(register).toHaveAttribute("rel", "noopener noreferrer");
   await expect(page.getByText("IST").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The run sheet" })).toBeVisible();
+  await expect(page.getByText("Two days of orbit maths.")).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("98765");
 });
 
 test("picks several filters at once without the dropdown closing", async ({ page }) => {
@@ -190,7 +193,7 @@ test("keeps outside text as text and survives a missing poster", async ({ page }
   // while a poster is slow, the designed card stays visible underneath it
   await page.route("**/missing.png", () => {});
   await page.goto("/?city=Delhi", { waitUntil: "domcontentloaded" });
-  await expect(page.locator(".poster img")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(page.locator(".poster img.front")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await page.unroute("**/missing.png");
   await page.goto("/?city=Delhi");
   await expect(page.locator(".poster img")).toHaveCount(0);
@@ -202,7 +205,7 @@ test("marks a poster that loads", async ({ page }) => {
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
   await page.route("**/ok.png", (route) => route.fulfill({ contentType: "image/png", body: png }));
   await page.goto("/?q=poster+jam");
-  await expect(page.locator(".poster img")).toHaveClass("ok");
+  await expect(page.locator(".poster img.front")).toHaveClass(/\bok\b/);
 });
 
 test("handles unknown addresses and serves health, sitemap and safety headers", async ({ page, request }) => {

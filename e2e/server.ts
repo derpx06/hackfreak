@@ -24,7 +24,7 @@ const sample = (i: number, over: object) => ({
   ...over,
 });
 const rows = [
-  sample(1, { title: "Code Orbit Online", mode: "online", city: null, country: null, organiser: "Orbit Club" }),
+  sample(1, { title: "Code Orbit Online", mode: "online", city: null, country: null, organiser: "Orbit Club", details: { about: "Two days of orbit maths.\n\nContact us\nAsha 98765 43210", prizes: ["Winner: ₹10,000"], participants: 120 } }),
   sample(2, { title: "Delhi Buildathon", city: "New Delhi", poster: "https://organiser.invalid/missing.png" }),
   sample(5, { title: "Poster Jam", poster: "https://organiser.example.org/ok.png", teamMin: 1, teamMax: 1, prize: "₹50,000 in listed cash prizes" }),
   sample(3, { title: "<img src=x onerror=alert(1)> Pwnathon" }),

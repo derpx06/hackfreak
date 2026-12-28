@@ -1,5 +1,6 @@
 /** Pure display logic: what to show, in what words. */
 import MiniSearch from "minisearch";
+export { countdown } from "./countdown.ts";
 import { isLive } from "../../../src/pipeline/normalise.ts";
 import type { Hackathon, SourceConfig } from "../../../src/schema.ts";
 
@@ -33,6 +34,7 @@ export type Query = {
   fee: string; // "free" | "paid" | ""
   prize: boolean;
   closes: number; // days, 0 = any
+  on: string; // registration closes on this day in India, "2026-12-30"
   starts: number; // days, 0 = any
   fresh: boolean; // added in the last three days
   open: boolean; // leave out events limited to a group such as high school
@@ -61,6 +63,7 @@ export function readQuery(p: URLSearchParams): Query {
     fee: oneOf(p.get("fee") ?? "", ["free", "paid"], ""),
     prize: p.get("prize") === "1",
     closes: oneOf(number("closes"), [3, 7, 30], 0),
+    on: /^\d{4}-\d{2}-\d{2}$/.test(p.get("on") ?? "") ? p.get("on")! : "",
     starts: oneOf(number("starts"), [7, 30, 90], 0),
     fresh: p.get("fresh") === "1",
     open: p.get("open") === "1",
@@ -136,6 +139,7 @@ export function view(all: Hackathon[], query: Query, now = new Date(), config: S
     fee: (e) => !query.fee || e.isFree === (query.fee === "free"),
     prize: (e) => !query.prize || e.prize !== null,
     closes: (e) => !query.closes || (daysLeft(e.registrationDeadline ? lastMinute(e.registrationDeadline) : null, now) ?? Infinity) <= query.closes,
+    on: (e) => !query.on || indiaDate(lastMinute(e.registrationDeadline)) === query.on,
     starts: (e) => !query.starts || inDays(e.startsAt, query.starts, now),
     fresh: (e) => !query.fresh || fresh.has(e.id),
     open: (e) => !query.open || e.audience === null,
@@ -182,7 +186,44 @@ export function view(all: Hackathon[], query: Query, now = new Date(), config: S
     unplaced: from ? open.filter((e) => e.mode !== "online" && e.lat === null).length : 0,
     savedOpen: query.saved ? scope.length : 0,
     open,
+    // what the pictures at the top are drawn from: everything the current India or Worldwide choice shows
+    scope: query.world ? open : open.filter(nearIndia),
   };
+}
+
+export const indiaDate = (iso: string | null) => (iso ? new Date(Date.parse(iso) + 5.5 * 3_600_000).toISOString().slice(0, 10) : null);
+
+/** How many registrations close on each of the next days, today first. */
+export function radar(events: Hackathon[], now = new Date(), days = 14): { date: string; count: number }[] {
+  const dates = events.map((e) => indiaDate(lastMinute(e.registrationDeadline)));
+  return Array.from({ length: days }, (_, i) => {
+    const date = indiaDate(new Date(now.getTime() + i * DAY).toISOString())!;
+    return { date, count: dates.filter((d) => d === date).length };
+  });
+}
+
+/**
+ * India's cities with something on, placed by latitude and longitude. No outline is drawn:
+ * borders are sensitive, and the dots already make the shape.
+ */
+export function cityDots(events: Hackathon[]): { city: string; count: number; x: number; y: number }[] {
+  const found = new Map<string, { city: string; count: number; x: number; y: number }>();
+  for (const e of events) {
+    if (e.country !== "India" || !e.city || e.lat === null || e.lng === null || e.mode === "online") continue;
+    // degrees to a 100 by 106 box, narrowed for how far north this is
+    const at = found.get(e.city) ?? { city: e.city, count: 0, x: ((e.lng - 68) / 29.5) * 100, y: ((36 - e.lat) / 29) * 106 };
+    at.count++;
+    found.set(e.city, at);
+  }
+  return [...found.values()].filter((c) => c.x >= 0 && c.x <= 100 && c.y >= 0 && c.y <= 106).sort((a, b) => b.count - a.count || a.city.localeCompare(b.city));
+}
+
+/** "5 Jan", "5 to 6 Jan" or "30 Dec to 2 Jan 2027": when the event itself runs. */
+export function runs(e: Pick<Hackathon, "startsAt" | "endsAt">): string | null {
+  const from = e.startsAt && shortFormat.format(new Date(e.startsAt));
+  const to = e.endsAt && shortFormat.format(new Date(e.endsAt));
+  if (from && to && from !== to) return from.split(" ")[1] === to.split(" ")[1] ? `${from.split(" ")[0]} to ${to}` : `${from} to ${to}`;
+  return from || (to ? `until ${to}` : null);
 }
 
 const IST = "Asia/Kolkata";

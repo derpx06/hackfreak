@@ -2,11 +2,12 @@
 import Filter from "../components/Filter.astro";
 import Icon from "../components/Icon.astro";
 import Options from "../components/Options.astro";
+import Radar from "../components/Radar.astro";
 import Radios from "../components/Radios.astro";
 import Ticket from "../components/Ticket.astro";
 import Layout from "../layouts/Layout.astro";
 import { readConfig, readSite } from "../../../src/store.ts";
-import { dateHeading, isNew, lastMinute, RADII, readQuery, view } from "../lib/view.ts";
+import { dateHeading, daysLeft, isNew, lastMinute, RADII, readQuery, view } from "../lib/view.ts";
 
 const { events: all, status } = await readSite();
 const config = readConfig();
@@ -16,7 +17,7 @@ const result = view(all, query, now, config);
 const { facets, distance } = result;
 if (result.place) query.near = result.place;
 
-const narrowed = query.q || query.mode.length || query.city.length || query.state.length || query.source.length || query.topic.length || query.team || query.fee || query.prize || query.closes || query.starts || query.fresh || query.open || query.near || query.saved;
+const narrowed = query.q || query.mode.length || query.city.length || query.state.length || query.source.length || query.topic.length || query.team || query.fee || query.prize || query.on || query.closes || query.starts || query.fresh || query.open || query.near || query.saved;
 
 // what the header promises: the places and platforms behind the list
 const platforms = new Set(result.open.flatMap((e) => e.links.map((l) => l.source))).size;
@@ -44,42 +45,52 @@ const quick = ([key, value, label]: [string, string, string]) => {
 };
 const chips = ([["mode", "online", "Online"], ["mode", "in-person", "In person"], ["closes", "7", "Closing this week"], ["fee", "free", "Free entry"], ["team", "1", "Solo friendly"], ["prize", "1", "With prizes"], ["fresh", "1", "Just added"]] as [string, string, string][]).map(quick);
 
-// the list reads like a calendar: one heading per date, whichever date it is sorted by
-const headingFor = (e: (typeof all)[number]) =>
-  query.sort === "near" ? null
-  : query.sort === "starts" ? dateHeading(e.startsAt, now, "Start date not announced")
-  : query.sort === "new" ? dateHeading(e.firstSeenAt, now)
-  : dateHeading(lastMinute(e.registrationDeadline), now, "Deadline not announced");
-const groups: { name: [string, string] | null; events: typeof result.events }[] = [];
+// under the deadline sort, say how urgent each stretch of the grid is
+const bucket = (deadline: string | null) => {
+  const left = daysLeft(lastMinute(deadline), now);
+  return left === null ? "No deadline announced" : left <= 3 ? "Last call" : left <= 7 ? "This week" : left <= 31 ? "This month" : "Plenty of time";
+};
+const groups: { name: string | null; events: typeof result.events }[] = [];
 for (const e of result.events) {
-  const name = headingFor(e);
-  if (groups.length && groups.at(-1)!.name?.[0] === name?.[0]) groups.at(-1)!.events.push(e);
+  const name = query.sort === "deadline" && !query.on ? bucket(e.registrationDeadline) : null;
+  if (groups.length && groups.at(-1)!.name === name) groups.at(-1)!.events.push(e);
   else groups.push({ name, events: [e] });
 }
+const closing = result.scope.filter((e) => (daysLeft(lastMinute(e.registrationDeadline), now) ?? Infinity) <= 7).length;
+const prized = result.scope.filter((e) => e.prize !== null).length;
 const sortLabel = { deadline: "by registration deadline", starts: "by start date", new: "newest first", near: "nearest first" }[query.sort as "deadline"];
-const picked = [query.mode, query.city, query.state, query.source, query.topic].reduce((n, l) => n + l.length, 0) + [query.team, query.fee, query.prize, query.closes, query.starts, query.fresh, query.open, query.near, query.world].filter(Boolean).length;
+const picked = [query.mode, query.city, query.state, query.source, query.topic].reduce((n, l) => n + l.length, 0) + [query.team, query.fee, query.prize, query.on, query.closes, query.starts, query.fresh, query.open, query.near, query.world].filter(Boolean).length;
 
 const heading = query.saved ? "Your saved hackathons" : result.total === 1 ? "hackathon" : "hackathons";
 const scope = query.saved ? "" : result.located ? ` within ${query.within} km` : query.world ? " open worldwide" : " open in India or online";
 ---
 <Layout status={status}>
   <div class="intro">
-    <h1>Hackathons</h1>
-    <p>{result.open.length} open from {platforms} platforms across {cities} cities, India first.</p>
-    <div class="finder">
-      <label class="searchbox">
-        <Icon name="search" />
-        <input type="search" id="q" name="q" form="filters" value={query.q} placeholder="Name, city or organiser" aria-label="Search by name, city or organiser" autocomplete="off" />
-        <kbd aria-hidden="true">/</kbd>
-      </label>
-      <button form="filters" class="go">Search</button>
-      <button type="button" class="near" data-near-me><Icon name="locate" />Near me</button>
+    <div class="pitch">
+      <h1>Stay up.<br />Ship weird.</h1>
+      <p><b>{result.open.length}</b> open hackathons from {platforms} platforms and {cities} cities, India first.</p>
+      <div class="finder">
+        <label class="searchbox">
+          <span class="prompt" aria-hidden="true">&gt;_</span>
+          <input type="search" id="q" name="q" form="filters" value={query.q} placeholder="Name, city or organiser" aria-label="Search by name, city or organiser" autocomplete="off" />
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+        <button form="filters" class="go">Search</button>
+        <button type="button" class="near" data-near-me><Icon name="locate" />Near me</button>
+      </div>
+      <p id="near-note" class="note" role="status" hidden></p>
+      <ul class="chips" id="chips">
+        {chips.map((c) => <li><a href={c.href} aria-current={c.on ? "true" : undefined}>{c.label}</a></li>)}
+      </ul>
     </div>
-    <p id="near-note" class="note" role="status" hidden></p>
-    <ul class="chips" id="chips">
-      {chips.map((c) => <li><a href={c.href} aria-current={c.on ? "true" : undefined}>{c.label}</a></li>)}
-    </ul>
+    <div class="freak" aria-hidden="true">
+      <img src="/mascot/happy.webp" alt="" width="800" height="800" />
+      <p class="sticker one"><b>{closing}</b> close this week</p>
+      <p class="sticker two"><b>{prized}</b> with prizes</p>
+    </div>
   </div>
+
+  {!narrowed && !query.world && result.page === 1 && <Radar events={result.scope} now={now} />}
 
   <div class="layout">
   <form method="get" action="/" id="filters" class="filterbar" role="search" aria-label="Filter hackathons">
@@ -151,8 +162,13 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
     )}
     {query.near && !result.located && <p class="hint"><b>No open hackathons are listed for that place, so distance is not being applied.</b></p>}
 
+    {query.on && (
+      <p class="hint">Showing registrations that close on {dateHeading(`${query.on}T06:00:00.000Z`, now).join(", ")}.</p>
+    )}
+
     {result.total === 0 && (
       <div class="quiet">
+        <img src={`/mascot/${query.saved && result.savedOpen === 0 ? "sleepy" : "confused"}.webp`} alt="" width="180" height="180" />
         {query.saved && result.savedOpen === 0 ? (
           <>
             <h2>Nothing saved yet</h2>
@@ -171,10 +187,10 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
     )}
 
     {groups.map((group, g) => (
-      <section class:list={["day", !group.name && "flat"]}>
-        {group.name && <h2 class="when-head">{group.name[0]} <span>{group.name[1]}</span></h2>}
+      <section class="day">
+        {group.name && <h2 class="when-head">{group.name}</h2>}
         <ul class="tickets">
-          {group.events.map((e, i) => <Ticket e={e} config={config} away={result.located ? distance.get(e.id) : undefined} fresh={isNew(e, result.open, now)} eager={g === 0 && i < 4} />)}
+          {group.events.map((e, i) => <Ticket e={e} config={config} away={result.located ? distance.get(e.id) : undefined} fresh={isNew(e, result.open, now)} eager={g === 0 && i < 3} />)}
         </ul>
       </section>
     ))}

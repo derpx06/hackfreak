@@ -16,7 +16,7 @@ The site is on http://localhost:4321 (`PORT=8080 docker compose ...` for another
 - Near me: your position, rounded to about a kilometre, or any city, within 25 to 500 km.
 - Filters that combine: mode, city, state, distance, registration and start dates, team size, entry fee, prize, theme, platform. Several values at once, and the address can be shared.
 - Save hackathons (kept in your browser), add a deadline to your calendar, share a page.
-- Light and dark, phone and desktop, keyboard and screen reader friendly. Filtering works without JavaScript.
+- A dark card grid with a closing-date radar and a city map, for phone and desktop, keyboard and screen reader friendly. Filtering works without JavaScript.
 
 ## Run it
 

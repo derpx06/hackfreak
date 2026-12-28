@@ -4,8 +4,8 @@ import Poster from "../../components/Poster.astro";
 import Ticket from "../../components/Ticket.astro";
 import Layout from "../../layouts/Layout.astro";
 import { isLive } from "../../../../src/pipeline/normalise.ts";
-import { readConfig, readSite } from "../../../../src/store.ts";
-import { closes, dateHeading, day, daysLeft, lastMinute, moment, MODE_NAMES, NONE, place, platformName, teamSize, time } from "../../lib/view.ts";
+import { readConfig, readDetails, readSite } from "../../../../src/store.ts";
+import { closes, countdown, day, daysLeft, lastMinute, moment, MODE_NAMES, NONE, place, platformName, runs, teamSize } from "../../lib/view.ts";
 
 const { events, status } = await readSite();
 const config = readConfig();
@@ -16,72 +16,101 @@ if (!e) Astro.response.status = 404;
 
 const deadline = lastMinute(e?.registrationDeadline ?? null);
 const left = daysLeft(deadline, now);
-const where = !e ? "" : e.mode === "online" ? "Online" : [...new Set([e.venue, ...[e.city, e.state, e.country].filter((v) => v && !e.venue?.toLowerCase().includes(v.toLowerCase()))].filter(Boolean))].join(", ").replace(/,(?=\p{L})/gu, ", ") || NONE;
-const facts: [string, string][] = e
+const where = !e ? "" : e.mode === "online" ? "Online, join from anywhere" : [...new Set([e.venue, ...[e.city, e.state, e.country].filter((v) => v && !e.venue?.toLowerCase().includes(v.toLowerCase()))].filter(Boolean))].join(", ").replace(/,(?=\p{L})/gu, ", ") || NONE;
+const map = e && e.mode !== "online" && (e.venue || e.city) ? `https://www.openstreetmap.org/search?query=${encodeURIComponent(where)}` : null;
+const platforms = e ? new Intl.ListFormat("en-GB").format(new Set(e.links.map((l) => platformName(l.source, config)))) : "";
+
+// each platform tells its own part of the story: take the fullest version of each
+const told = e ? await readDetails(e.links) : [];
+const longest = <T,>(pick: (d: (typeof told)[number]["details"]) => T[]) => told.map((t) => pick(t.details)).sort((a, b) => b.length - a.length)[0] ?? [];
+const story = [...told].sort((a, b) => (b.details.about?.length ?? 0) - (a.details.about?.length ?? 0)).find((t) => t.details.about);
+const themes = [...new Set(told.flatMap((t) => t.details.themes))];
+const eligibility = [...new Set(told.flatMap((t) => t.details.eligibility))];
+const prizes = longest((d) => d.prizes);
+const rounds = longest((d) => d.schedule);
+const joined = Math.max(0, ...told.map((t) => t.details.participants ?? 0));
+
+const paragraphs = story?.details.about!.split(/\n{2,}/).filter(Boolean) ?? [];
+// the first screenful stays open; the rest waits behind "Read more"
+let cut = 0;
+for (let shown = 0; cut < paragraphs.length && shown < 700; cut++) shown += paragraphs[cut]!.length;
+
+const span = (from: string | null, to: string | null) => (from && to && day(from) !== day(to) ? `${day(from)} to ${day(to)}` : day(from ?? to));
+const steps = e
   ? [
-      ["Starts", day(e.startsAt)],
-      ["Ends", day(e.endsAt)],
+      ...(deadline ? [{ name: "Registration closes", at: deadline, when: moment(deadline), key: true }] : []),
+      ...rounds.filter((r) => r.start || r.end).map((r) => ({ name: r.name, at: (r.start ?? r.end)!, when: span(r.start, r.end), key: false })),
+      // rounds already tell when it happens
+      ...(rounds.length ? [] : [e.startsAt && { name: "Hacking starts", at: e.startsAt, when: day(e.startsAt), key: false }, e.endsAt && { name: "It wraps up", at: e.endsAt, when: day(e.endsAt), key: false }].flatMap((s) => s || [])),
+    ].sort((a, b) => a.at.localeCompare(b.at))
+  : [];
+
+const stats: [string, string][] = e
+  ? [
+      ["Prize", e.prize?.replace(" in listed cash prizes", " cash") ?? NONE],
       ["Team size", teamSize(e) ?? NONE],
       ["Entry", e.isFree === null ? NONE : e.isFree ? "Free" : "Paid"],
-      ["Prize", e.prize ?? NONE],
-      ...(e.audience ? [["Who can join", e.audience] as [string, string]] : []),
+      ["Runs", runs(e) ?? NONE],
+      ...(joined ? [["Signed up", joined.toLocaleString("en-IN")] as [string, string]] : []),
     ]
   : [];
-const platforms = e ? [...new Set(e.links.map((l) => platformName(l.source, config)))].join(" and ") : "";
-const map = e && e.mode !== "online" && (e.venue || e.city) ? `https://www.openstreetmap.org/search?query=${encodeURIComponent(where)}` : null;
+const facts: [string, string][] = e
+  ? [
+      ["Organiser", e.organiser ?? NONE],
+      ["Mode", e.mode ? MODE_NAMES[e.mode] : NONE],
+      ["Place", where],
+      ["Starts", day(e.startsAt)],
+      ["Ends", day(e.endsAt)],
+      ...(e.audience ? [["Limited to", e.audience] as [string, string]] : []),
+    ]
+  : [];
 // same city first, then the same mode; the list is already in deadline order
 const similar = e
-  ? [...open.filter((x) => x.id !== e.id && x.city && x.city === e.city), ...open.filter((x) => x.id !== e.id && x.mode === e.mode && (x.country === e.country || x.mode === "online") && x.city !== e.city)].slice(0, 3)
+  ? [...open.filter((x) => x.id !== e.id && x.city && x.city === e.city), ...open.filter((x) => x.id !== e.id && x.mode === e.mode && (x.country === e.country || x.mode === "online") && x.city !== e.city)].slice(0, 4)
   : [];
 ---
 <Layout status={status} title={e?.title ?? "Event closed"} description={e ? `${e.description} ${closes(deadline)}.` : undefined} image={e?.poster}>
   <a class="back" href="/">All hackathons</a>
   {!e ? (
     <div class="quiet">
+      <img src="/mascot/dead.webp" alt="" width="180" height="180" />
       <h1>This event has closed or moved</h1>
       <p>Registration may have ended since you saw it.</p>
       <a class="button" href="/">See open hackathons</a>
     </div>
   ) : (
-    <article class="event">
-      <header class="event-head">
-        <h1>{e.title}</h1>
-        {e.organiser && <p class="by">By {e.organiser}</p>}
+    <article>
+      <header class="banner">
+        {e.poster && <img class="glow" src={e.poster} alt="" referrerpolicy="no-referrer" />}
+        <Poster src={e.poster} title={e.title} eager />
+        <div>
+          <h1>{e.title}</h1>
+          {e.organiser && <p class="by">By {e.organiser}</p>}
+          <ul class="pills">
+            {e.mode && <li>{MODE_NAMES[e.mode]}</li>}
+            <li>{place(e)}</li>
+            {themes.slice(0, 4).map((t) => <li>{t}</li>)}
+            <li>On {platforms}</li>
+          </ul>
+        </div>
       </header>
 
-      <div class="event-side">
-        <Poster src={e.poster} title={e.title} eager />
-        <p class="listed">Listed on {platforms}</p>
-      </div>
+      <dl class="stats">
+        {stats.map(([name, value]) => (
+          <div><dt>{name}</dt><dd>{value}</dd></div>
+        ))}
+      </dl>
 
-      <div class="event-body">
-        <div class="facts-line">
-          <p class="fact">
-            {deadline ? (
-              <span class="tile" aria-hidden="true">
-                <small>{dateHeading(deadline, new Date(0))[0].split(" ")[1]}</small>
-                <b>{dateHeading(deadline, new Date(0))[0].split(" ")[0]}</b>
-              </span>
-            ) : (
-              <span class="tile" aria-hidden="true"><Icon name="calendar" /></span>
-            )}
-            <span>
-              <b>{deadline ? `Register by ${day(deadline)}` : "Deadline not announced"}</b>
-              <small>{deadline ? `${time(deadline)} IST` : "Check the official page"}</small>
-            </span>
-          </p>
-          <p class="fact">
-            <span class="tile" aria-hidden="true"><Icon name="pin" /></span>
-            <span>
-              <b>{where}</b>
-              <small>{e.mode === "online" ? "Join from anywhere" : e.mode ? MODE_NAMES[e.mode] : "Mode not announced"}{map && <> · <a href={map} target="_blank" rel="noopener noreferrer">Map</a></>}</small>
-            </span>
-          </p>
-        </div>
-
-        <section class="card register-card">
-          <h2>Registration</h2>
-          <p class:list={["due", left !== null && left <= 3 && "urgent"]}>{closes(deadline)}</p>
+      <div class="event">
+        <aside class="card register-card" aria-label="Registration">
+          {deadline ? (
+            <>
+              <p class:list={["countdown", left !== null && left <= 3 && "urgent"]} data-countdown={deadline}>{countdown(deadline, now)}</p>
+              <p class="closes-at">{closes(deadline)}: {moment(deadline)}</p>
+            </>
+          ) : (
+            <p class="closes-at">Deadline not announced. Check the official page.</p>
+          )}
           <p class="register">
             {e.links.map((l, i) => (
               <a class:list={["button", i > 0 && "secondary"]} href={l.url} target="_blank" rel="noopener noreferrer">Register on {platformName(l.source, config)}</a>
@@ -92,27 +121,72 @@ const similar = e
             <button type="button" class="plain" data-share><Icon name="share" />Share</button>
             {deadline && <a class="plain" href={`/event/${e.id}.ics`}><Icon name="calendar" />Add to calendar</a>}
           </p>
-        </section>
+          <p class="place-line">
+            <Icon name="pin" />
+            <span>{where}{map && <> · <a href={map} target="_blank" rel="noopener noreferrer">Open map</a></>}</span>
+          </p>
+          <p class="small">Last checked {moment(e.lastSeenAt)}. First spotted {day(e.firstSeenAt)}.</p>
+        </aside>
 
-        <section class="about">
-          <h2>About</h2>
-          <p>{e.description}</p>
-        </section>
+        <div class="event-main">
+          {steps.length > 0 && (
+            <section>
+              <h2>The run sheet</h2>
+              <ol class="timeline">
+                {steps.map((s) => (
+                  <li class:list={[Date.parse(s.at) < now.getTime() && "past", s.key && "key"]}><b>{s.name}</b><span>{s.when}</span></li>
+                ))}
+              </ol>
+            </section>
+          )}
 
-        <section>
-          <h2>Details</h2>
-          <dl class="card facts">
-            {facts.map(([name, value]) => (
-              <div><dt>{name}</dt><dd>{value}</dd></div>
-            ))}
-          </dl>
-        </section>
+          {prizes.length > 0 && (
+            <section>
+              <h2>What you can win</h2>
+              <ul class="prizes">{prizes.map((p) => <li>{p}</li>)}</ul>
+            </section>
+          )}
+
+          <section>
+            <h2>About</h2>
+            {story ? (
+              <>
+                {paragraphs.slice(0, cut).map((p) => <p class="about-text">{p}</p>)}
+                {paragraphs.length > cut && (
+                  <details class="more-text">
+                    <summary>Read more</summary>
+                    {paragraphs.slice(cut).map((p) => <p class="about-text">{p}</p>)}
+                  </details>
+                )}
+                <p class="small">As written on {platformName(story.source, config)}. Contact details are left out. <a href={story.url} target="_blank" rel="noopener noreferrer">Read it there</a></p>
+              </>
+            ) : (
+              <p class="about-text">{e.description}</p>
+            )}
+          </section>
+
+          {eligibility.length > 0 && (
+            <section>
+              <h2>Who can join</h2>
+              <ul class="pills">{eligibility.map((x) => <li>{x}</li>)}</ul>
+            </section>
+          )}
+
+          <section>
+            <h2>The details</h2>
+            <dl class="card facts">
+              {facts.map(([name, value]) => (
+                <div><dt>{name}</dt><dd>{value}</dd></div>
+              ))}
+            </dl>
+          </section>
+        </div>
       </div>
     </article>
   )}
   {similar.length > 0 && (
     <section class="more">
-      <h2>{similar[0]!.city === e!.city && e!.city ? `Also in ${e!.city}` : "You might also like"}</h2>
+      <h2>{similar[0]!.city === e!.city && e!.city ? `Also in ${e!.city}` : "More to hack on"}</h2>
       <ul class="tickets">
         {similar.map((x) => <Ticket e={x} config={config} />)}
       </ul>
