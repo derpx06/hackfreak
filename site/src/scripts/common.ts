@@ -1,5 +1,6 @@
 /** Saving, sharing and the search shortcut. Saved events stay in this browser only. */
 import { countdown } from "../lib/countdown.ts";
+import { busy, done } from "./loader.ts";
 
 const KEY = "hackfreak:saved";
 
@@ -73,5 +74,34 @@ if (timers.length)
     for (const el of timers) el.textContent = countdown(el.dataset.countdown!);
   }, 1000);
 
+// another page is on its way; this sits on window so that anything that handles a click itself goes first
+addEventListener("click", (event) => {
+  const link = (event.target as HTMLElement).closest?.("a[href]") as HTMLAnchorElement | null;
+  if (!link || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  if (link.target || link.download || link.origin !== location.origin || link.pathname.endsWith(".ics")) return;
+  if (link.hash && link.pathname === location.pathname && link.search === location.search) return;
+  busy(link.pathname.startsWith("/event/") ? "Fetching the details" : "On the way", { delay: 120, full: true });
+});
+
+const offline = () => {
+  const note = document.querySelector<HTMLElement>(".offline");
+  if (note) note.hidden = navigator.onLine;
+};
+addEventListener("online", offline);
+addEventListener("offline", offline);
+offline();
+
+// Glitch and what he says lean after the mouse, each at its own depth
+const hero = document.querySelector<HTMLElement>(".intro");
+if (hero && matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)").matches)
+  hero.addEventListener("pointermove", (event) => {
+    hero.style.setProperty("--mx", ((event.clientX / innerWidth) * 2 - 1).toFixed(2));
+    hero.style.setProperty("--my", ((event.clientY / innerHeight) * 2 - 1).toFixed(2));
+  });
+
 paintSaved();
-addEventListener("pageshow", paintSaved); // coming back with the back button
+// coming back with the back button brings the page as it was left
+addEventListener("pageshow", () => {
+  done(true);
+  paintSaved();
+});

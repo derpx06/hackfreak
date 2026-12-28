@@ -1,12 +1,17 @@
 import { defineMiddleware } from "astro:middleware";
 
+// no layout and no database behind it: either may be what broke
+const DOWN = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Back soon</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;padding:1rem;text-align:center;background:#0d0824;color:#f7f5ff;font:1rem/1.6 system-ui,sans-serif}img{width:14rem;height:auto}a{padding:.75rem 1.25rem;border-radius:.75rem;background:#b6ff3b;color:#101800;font-weight:600;text-decoration:none}</style>
+<img src="/mascot/dead.webp" alt="" width="224" height="224"><h1>Back soon</h1><p>Glitch is rebooting. The event list cannot be loaded right now, so try again in a few minutes.</p><p><a href="">Try again</a></p>`;
+
 export const onRequest = defineMiddleware(async (_context, next) => {
   let response: Response;
   try {
     response = await next();
   } catch (e) {
     console.error(e);
-    response = new Response("<!doctype html><title>Back soon</title><p>The event list cannot be loaded right now. Please try again in a few minutes.</p>", {
+    response = new Response(DOWN, {
       status: 503,
       headers: { "content-type": "text/html; charset=utf-8", "retry-after": "120" },
     });

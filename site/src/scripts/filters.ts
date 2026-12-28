@@ -1,5 +1,6 @@
 /** Filters apply as you tick them, without closing the dropdown. Without this script the form still works. */
 import { paintSaved } from "./common.ts";
+import { busy, done as loaded } from "./loader.ts";
 
 const form = document.querySelector<HTMLFormElement>("#filters")!;
 let latest = 0;
@@ -35,9 +36,10 @@ opener.addEventListener("click", () => sheet(true));
 done.addEventListener("click", () => sheet(false));
 form.addEventListener("click", (event) => event.target === form && sheet(false)); // the dimmed backdrop
 
-async function apply(url: string, push = true) {
+async function apply(url: string, push = true, delay = 150) {
   const turn = ++latest;
   document.querySelector("#results")?.setAttribute("aria-busy", "true");
+  busy("Sniffing out hackathons", { delay });
   try {
     const response = await fetch(url);
     if (!response.ok) throw new Error(String(response.status));
@@ -63,6 +65,7 @@ async function apply(url: string, push = true) {
     // said out loud by screen readers; this element is never replaced
     document.getElementById("announce")!.textContent = document.querySelector("#results .count span")?.textContent ?? "";
     paintSaved();
+    loaded();
   } catch {
     location.assign(url); // fall back to an ordinary page load
   }
@@ -85,6 +88,7 @@ async function more() {
   const link = nextLink();
   if (!link || loading) return;
   loading = true;
+  link.classList.add("loading"); // a small Glitch runs inside the button
   const turn = latest;
   let failed = false;
   try {
@@ -101,7 +105,10 @@ async function more() {
     }
     const following = next.querySelector('#results .pages [rel="next"]');
     if (following) link.setAttribute("href", following.getAttribute("href")!);
-    else link.remove();
+    else {
+      link.remove();
+      results.querySelector(".end")?.removeAttribute("hidden");
+    }
     const total = results.querySelector(".count b")!.textContent;
     document.getElementById("announce")!.textContent = `Showing ${results.querySelectorAll(".tickets > li").length} of ${total}`;
     paintSaved();
@@ -110,6 +117,7 @@ async function more() {
     link.textContent = "Next"; // back to an ordinary link
     watcher.disconnect();
   } finally {
+    link.classList.remove("loading");
     loading = false;
     if (!failed) watch();
   }
@@ -158,7 +166,8 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
   clearTimeout(timer);
   if (form.classList.contains("open")) sheet(false);
-  apply(address()).then(() => document.getElementById("results")!.scrollIntoView({ block: "start" }));
+  // pressing Search is a request to be shown searching
+  apply(address(), true, 0).then(() => document.getElementById("results")!.scrollIntoView({ block: "start" }));
 });
 
 // narrow a long list of cities or states
@@ -179,6 +188,7 @@ document.addEventListener("click", (event) => {
   if (!button) return;
   const note = document.querySelector<HTMLElement>("#near-note")!;
   const failed = () => {
+    loaded(true);
     button.disabled = false;
     note.textContent = "Your location is not available. Pick a city under Distance instead.";
     note.hidden = false;
@@ -186,13 +196,14 @@ document.addEventListener("click", (event) => {
   if (!navigator.geolocation) return failed();
   button.disabled = true;
   note.hidden = true;
+  busy("Finding where you are", { kind: "search", delay: 0 });
   navigator.geolocation.getCurrentPosition(
     (position) => {
       button.disabled = false;
       const value = `${position.coords.latitude.toFixed(2)},${position.coords.longitude.toFixed(2)}`;
       form.querySelector<HTMLSelectElement>('select[name="near"]')!.add(new Option("My location", value, true, true));
       sortBy("near");
-      apply(address());
+      apply(address(), true, 0);
     },
     failed,
     { timeout: 10_000, maximumAge: 600_000 },

@@ -32,8 +32,9 @@ const name = (date: string) => dateHeading(`${date}T06:00:00.000Z`, now);
       <p>In-person and hybrid hackathons by city.</p>
       <div class="plot">
         <svg viewBox="-4 -4 108 114" aria-hidden="true">
+          <image href="/india.svg" x="-4" y="-4" width="108" height="114" />
           {dots.map((c, i) => (
-            <circle class:list={[i < 5 && "big"]} cx={c.x.toFixed(1)} cy={c.y.toFixed(1)} r={Math.min(6, 0.9 + Math.sqrt(c.count) * 0.95).toFixed(1)} />
+            <circle class:list={[i < 5 && "big"]} cx={c.x.toFixed(1)} cy={c.y.toFixed(1)} r={Math.min(3.4, 0.8 + Math.sqrt(c.count) * 0.55).toFixed(1)} />
           ))}
         </svg>
         <ul>

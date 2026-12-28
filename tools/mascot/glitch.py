@@ -4,6 +4,9 @@ The site ships only the rendered pictures. To redraw them (CPU only, a few minut
     blender -b -P tools/mascot/glitch.py -- <outdir> [samples] [pixels] [moods]
     magick <outdir>/glitch-<mood>.png -trim -resize 800x800 -background none -gravity center -extent 800x800 -quality 90 site/public/mascot/<mood>.webp
 
+The running strip is twelve frames, run0 to run11, rendered at 700 and set side by side at one shared crop:
+    magick montage run0.png[BOX] ... run11.png[BOX] -background none -tile 12x1 -geometry 360x+0+0 site/public/mascot/run.webp
+
 Z is up and the figure faces -Y, so the viewer's right is +X.
 """
 
@@ -363,6 +366,17 @@ def face_image(mood):
         paint(arc(520, 470, 96, 34, 15, 165, 28), low)
         tongue = oval(556, 528, 40, 52) * cover(500 - Y)
         paint(tongue, (1.0, 0.36, 0.6))
+    elif mood == "search":
+        eye(left, 300, 96, 120)
+        eye(right, 292, 150, 182)  # seen through the glass
+        paint(oval(490, 520, 34, 38), low)
+        paint(oval(490, 523, 18, 21), dark)
+    elif mood.startswith("run"):
+        for cx in (left, right):
+            paint(arc(cx, 342, 94, 80, 200, 340, 40), low)
+        mouth = oval(520, 452, 100, 100) * cover(452 - Y)
+        paint(mouth, low)
+        paint(oval(520, 532, 56, 34) * mouth, (1.0, 0.36, 0.6))
     else:  # sleepy
         for cx in (left, right):
             paint(arc(cx, 270, 92, 66, 25, 155, 34), low)
@@ -488,8 +502,8 @@ def capsule(a, b, radius, mat, parent):
 
 def hand(M, parent, at, direction, side, pose):
     """Built pointing +Z with the palm to -Y and the thumb towards the body, then turned to `direction`."""
-    spread = {"open": 1.0, "relaxed": 0.35, "grip": 0.1}[pose]
-    curl = {"open": 0.04, "relaxed": 0.3, "grip": 0.55}[pose]
+    spread = {"open": 1.0, "relaxed": 0.35, "grip": 0.1, "fist": 0.0}[pose]
+    curl = {"open": 0.04, "relaxed": 0.3, "grip": 0.55, "fist": 0.8}[pose]
     g = empty("hand", at, parent=parent)
     # an explicit frame: fingers along `direction`, palm kept towards the camera whatever the arm does
     z = Vector(direction).normalized()
@@ -500,14 +514,21 @@ def hand(M, parent, at, direction, side, pose):
     box((0.31, 0.16, 0.21), M["glove"], g, (0, 0, 0.09), r=0.075, segments=10)
     for i in (-1, 0, 1):
         base = V(i * 0.102, 0, 0.19)
-        knuckle = base + V(i * 0.38 * spread, -curl, 1).normalized() * 0.092
-        tip = knuckle + V(i * 0.46 * spread, -curl * 2.2, 1).normalized() * 0.074
+        if pose == "fist":  # folded right over into the palm
+            knuckle = base + V(0, -0.05, 0.06)
+            tip = knuckle + V(0, -0.075, -0.045)
+        else:
+            knuckle = base + V(i * 0.38 * spread, -curl, 1).normalized() * 0.092
+            tip = knuckle + V(i * 0.46 * spread, -curl * 2.2, 1).normalized() * 0.074
         capsule(base - V(0, 0, 0.02), knuckle, 0.049, M["glove"], g)
         ball(0.04, M["dark"], g, knuckle)
         capsule(knuckle, tip, 0.047, M["glove"], g)
     t0 = V(-side * 0.135, -0.015, 0.06)
     t1 = t0 + V(-side * (0.7 + 0.4 * spread), -curl * 0.7, 0.55).normalized() * 0.1
     t2 = t1 + V(-side * 0.25, -curl * 1.6, 1).normalized() * 0.062
+    if pose == "fist":  # the thumb lies across the folded fingers
+        t1 = t0 + V(-side * 0.01, -0.11, 0.07)
+        t2 = t1 + V(side * 0.075, -0.015, 0.03)
     capsule(t0, t1, 0.054, M["glove"], g)
     ball(0.043, M["dark"], g, t1)
     capsule(t1, t2, 0.049, M["glove"], g)
@@ -532,6 +553,41 @@ ARMS = {
         -1: ((-0.46, 0, 1.84), (-0.96, 0.02, 1.46), (-0.98, -0.18, 1.1), (0.08, -0.2, -1), "relaxed"),
         1: ((0.46, 0, 1.84), (0.96, 0.02, 1.46), (0.98, -0.18, 1.1), (-0.08, -0.2, -1), "relaxed"),
     },
+}
+
+
+def standing():
+    return [(side, V(side * 0.2, 0, 1.04), V(side * 0.28, -0.02, 0.76), V(side * 0.325, 0, 0.58), 0.0) for side in (-1, 1)]
+
+
+def running(phase):
+    """One frame of a run cycle, phase from 0 to 1: the arms, the legs and how high the body is."""
+    arms, legs = {}, []
+    for side in (-1, 1):
+        a = math.tau * phase + (0 if side > 0 else math.pi)
+        thigh = 1.05 * math.sin(a)
+        bend = 0.25 + 1.55 * max(0.0, math.cos(a))
+        hip = V(side * 0.22, 0, 1.1)
+        knee = hip + V(0, -math.sin(thigh), -math.cos(thigh)) * 0.3
+        ankle = knee + V(0, -math.sin(thigh - bend), -math.cos(thigh - bend)) * 0.28
+        legs.append((side, hip, knee, ankle, -(thigh - bend) * 0.55))
+        swing = -1.15 * math.sin(a)
+        shoulder = V(side * 0.46, 0, 1.86)
+        elbow = shoulder + V(side * 0.45, -math.sin(swing), -math.cos(swing)).normalized() * 0.52
+        fore = V(side * 0.1, -math.sin(swing + 1.7), -math.cos(swing + 1.7)).normalized()
+        wrist = elbow + fore * 0.46
+        arms[side] = (tuple(shoulder), tuple(elbow), tuple(wrist), tuple(fore), "fist")
+    return arms, legs, 0.16 * abs(math.sin(math.tau * phase))
+
+
+RUN_FRAMES = 12
+LEGS = {}
+BOB = {}
+for _i in range(RUN_FRAMES):
+    ARMS[f"run{_i}"], LEGS[f"run{_i}"], BOB[f"run{_i}"] = running(_i / RUN_FRAMES)
+ARMS["search"] = {
+    -1: ((-0.46, 0, 1.86), (-1.04, 0.04, 1.42), (-1.2, -0.12, 1.08), (-0.1, -0.1, -1), "relaxed"),
+    1: ((0.46, 0, 1.86), (1.34, -0.55, 1.5), (1.12, -1.34, 2.3), (-0.3, -0.1, 1.0), "grip"),
 }
 
 
@@ -577,12 +633,16 @@ def body(mood, M, root):
         torus(0.17, 0.032, M["dark"], root, (0, 0, 2.1 + i * 0.052))
     cylinder(0.16, 0.34, M["alu"], root, (0, 0, 2.22))
 
-    legs = [[(V(s * 0.2, 0, 1.04), 0.27), (V(s * 0.28, -0.02, 0.76), 0.215), (V(s * 0.325, 0, 0.58), 0.148)] for s in (-1, 1)]
+    pose = LEGS.get(mood) or standing()
+    legs = [[(hip, 0.27), (knee, 0.215), (ankle, 0.148)] for _, hip, knee, ankle, _ in pose]
     legs.append([(V(-0.2, 0.02, 1.05), 0.27), (V(0.2, 0.02, 1.05), 0.27)])
     blob("joggers", legs, M["jogger"], root, voxel=0.012, soften=10, creases=0.014, crease_size=0.19)
-    for s in (-1, 1):
-        ribbed(0.178, 0.2, M["rib"], root, (s * 0.33, 0, 0.58))
-        sneaker(M, root, (s * 0.4, -0.08, 0), s * 0.2)
+    for side, hip, knee, ankle, pitch in pose:
+        cuff = ribbed(0.178, 0.2, M["rib"], root, ankle)
+        cuff.rotation_euler = (knee - ankle).normalized().to_track_quat("Z", "Y").to_euler()
+        # the shoe hangs from the ankle, toe turned a little outward
+        at = ankle - Matrix.Rotation(pitch, 3, "X") @ V(0, 0.1, 0.59) + V(side * 0.07, 0, 0)
+        sneaker(M, root, at, side * (0.2 if mood not in LEGS else 0.04), pitch)
     return hoodie
 
 
@@ -606,8 +666,8 @@ def sole(mat, parent, z, height, grow, r):
     return bevel(mesh_object("sole", bm, mat, parent), r, 4)
 
 
-def sneaker(M, root, loc, yaw):
-    g = empty("shoe", loc, (0, 0, yaw), root)
+def sneaker(M, root, loc, yaw, pitch=0.0):
+    g = empty("shoe", loc, (pitch, 0, yaw), root)
     g.scale = (1.14, 1.1, 1.3)  # chunky, and taller to make up for the squashed legs
     sole(M["rubber"], g, 0.032, 0.064, 0.0, 0.026)
     sole(M["lime"], g, 0.112, 0.1, 0.012, 0.042)
@@ -617,6 +677,7 @@ def sneaker(M, root, loc, yaw):
     dg = bpy.context.evaluated_depsgraph_get()
 
     def top(x, y):
+        # in the shoe's own space, so it works however the shoe is tipped
         hit, co, _, _ = upper.evaluated_get(dg).ray_cast(V(x, y, 3), V(0, 0, -1))
         return V(x, y, (co.z if hit else 0.42) + 0.008)
 
@@ -647,7 +708,29 @@ def laptop(M, root):
         text(body_, w * 0.4, M[fg], s, (0, -0.006, 0), depth=0.002)
 
 
+def magnifier(M, root):
+    lens, fist = V(0.46, -1.42, 2.96), V(0.98, -1.34, 2.04)
+    along = (lens - fist).normalized()
+    glass = material("glass", 0xBFE9FF, 0.02, coat=1.0)
+    glass.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.14
+    face = (math.pi / 2, 0, 0)
+    torus(0.46, 0.055, M["steel"], root, lens, face)
+    torus(0.46, 0.03, M["violet"], root, lens - V(0, 0.05, 0), face)
+    cylinder(0.445, 0.02, glass, root, lens, face, r=0.008)
+    start = lens - along * 0.5
+    capsule(start, fist - along * 0.2, 0.062, M["leather"], root)
+    capsule(start + along * 0.04, start - along * 0.08, 0.08, M["alu"], root)
+    across = along.cross(V(0, 1, 0)).normalized()
+    ball(0.17, M["glove"], root, fist, (1.0, 0.85, 1.05))
+    for k in (-1, 0, 1):  # three fingers wrapped round the handle
+        at = fist + along * k * 0.1
+        capsule(at + across * 0.12 - V(0, 0.09, 0), at - across * 0.12 - V(0, 0.11, 0), 0.052, M["glove"], root)
+    capsule(fist + across * 0.15, fist + along * 0.2 - V(0, 0.08, 0), 0.06, M["glove"], root)
+
+
 def props(mood, M, root):
+    if mood == "search":
+        magnifier(M, root)
     if mood == "happy":
         laptop(M, root)
     if mood == "confused":
@@ -745,25 +828,43 @@ def build(mood):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     M = materials()
     studio()
-    root = empty("glitch", rot=(0, 0, math.radians(-15)))
+    run = mood.startswith("run")
+    # a runner is seen from the side, heading right, still looking at us
+    root = empty("glitch", rot=(0, 0, math.radians(55 if run else -15)))
     torso = empty("body", parent=None)
-    body(mood, M, torso)
+    icon = mood == "head"  # the face alone, for the header and the browser tab
+    if icon:
+        cam = bpy.context.scene.camera
+        cam.data.lens = 128
+        cam.rotation_euler = (V(0, 0, 2.95) - cam.location).to_track_quat("-Z", "Y").to_euler()
+        bpy.data.objects.remove(bpy.data.objects["floor"])
+    else:
+        body(mood, M, torso)
     # parent the body after it is built: seams are placed by casting rays at it in world space
     for o in list(bpy.context.scene.collection.objects):
         if o.parent is None and o.type in ("MESH", "CURVE", "FONT", "EMPTY") and o != root and o.name != "floor":
             o.parent = root
     torso.scale = (0.9, 0.9, 0.76)
-    tilt = {"happy": -8, "confused": 11, "dead": -12, "sleepy": 9}[mood]
-    h = empty("head", (0, 0, 2.72), (math.radians(4 if mood == "sleepy" else 0), math.radians(-tilt), 0), root)
-    head(mood, M, h)
-    headphones(mood, M, h)
+    lean, bob = (math.radians(11), BOB[mood]) if run else (0.0, 0.0)
+    torso.rotation_euler.x = lean
+    torso.location.z = bob
+    tilt = {"happy": -8, "confused": 11, "dead": -12, "sleepy": 9, "search": 7}.get(mood, -3)
+    if run:  # the big head lags a little behind the body
+        step = 2 * math.tau * int(mood[3:]) / RUN_FRAMES
+        tilt, bob = -3 + 4 * math.sin(step), 0.13 * abs(math.sin(step / 2 - 0.5))
+    at = Matrix.Rotation(lean, 3, "X") @ V(0, 0, 2.72) + V(0, 0, bob)
+    h = empty("head", at, (math.radians(4 if mood == "sleepy" else 0), math.radians(-tilt), math.radians(-34) if run else 0), root)
+    head("happy" if icon else mood, M, h)
+    headphones("happy" if icon else mood, M, h)
     h.scale = (1.08, 1.08, 1.08)
-    # props were placed around the taller figure; bring them down with it
     before = set(bpy.context.scene.collection.objects)
-    props(mood, M, root)
-    for o in set(bpy.context.scene.collection.objects) - before:
-        if o.parent == root:
-            o.location.z += 0 if o.name.startswith("laptop") else -0.36
+    if not icon:
+        props(mood, M, root)
+    # "?" and "Z" were placed around a taller figure; bring them down with it
+    if mood in ("confused", "sleepy"):
+        for o in set(bpy.context.scene.collection.objects) - before:
+            if o.parent == root:
+                o.location.z -= 0.36
 
 
 for mood in MOODS:

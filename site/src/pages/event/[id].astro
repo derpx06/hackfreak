@@ -88,7 +88,7 @@ const similar = e
           {e.organiser && <p class="by">By {e.organiser}</p>}
           <ul class="pills">
             {e.mode && <li>{MODE_NAMES[e.mode]}</li>}
-            <li>{place(e)}</li>
+            {place(e) !== (e.mode && MODE_NAMES[e.mode]) && <li>{place(e)}</li>}
             {themes.slice(0, 4).map((t) => <li>{t}</li>)}
             <li>On {platforms}</li>
           </ul>
@@ -186,7 +186,7 @@ const similar = e
   )}
   {similar.length > 0 && (
     <section class="more">
-      <h2>{similar[0]!.city === e!.city && e!.city ? `Also in ${e!.city}` : "More to hack on"}</h2>
+      <h2 class="more-head"><img src="/mascot/search.webp" alt="" width="88" height="88" loading="lazy" />{similar[0]!.city === e!.city && e!.city ? `Also in ${e!.city}` : "More to hack on"}</h2>
       <ul class="tickets">
         {similar.map((x) => <Ticket e={x} config={config} />)}
       </ul>

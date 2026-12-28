@@ -129,8 +129,10 @@ test("shows India and online by default, everything with Worldwide", async ({ pa
 test("loads the rest of a long list on scroll", async ({ page }) => {
   await page.goto("/");
   await expect(titles(page)).toHaveCount(24);
+  await expect(page.locator(".end")).toBeHidden();
   await page.getByRole("link", { name: "Show more" }).scrollIntoViewIfNeeded();
   await expect(titles(page)).toHaveCount(40);
+  await expect(page.locator(".end")).toBeVisible();
   const names = await titles(page).allTextContents();
   expect(new Set(names).size).toBe(40);
   const headings = await page.locator("#results .when-head").allTextContents();
@@ -249,6 +251,7 @@ test("finds me even if the list was redrawn while the browser was asking", async
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Near me" }).click();
+  await expect(page.locator(".looker")).toBeVisible();
   await page.getByRole("searchbox", { name: "Search by name, city or organiser" }).fill("sprint");
   await expect(page).toHaveURL(/q=sprint/);
   await expect(page).toHaveURL(/near=18\.52/);
@@ -273,4 +276,40 @@ test("keeps the header on one line on the narrowest phones", async ({ page }) =>
   const brand = await page.getByRole("link", { name: "HackFreak" }).boundingBox();
   expect(brand!.height).toBeLessThan(50);
   await noSideScroll(page);
+});
+
+test("Glitch runs while the list or the next page is on its way", async ({ page }) => {
+  await page.goto("/");
+  const loader = page.locator(".loader");
+  await expect(loader).toBeHidden();
+  await page.route(/q=orbit/, async (route) => {
+    await new Promise((done) => setTimeout(done, 1200));
+    await route.continue();
+  });
+  await page.getByRole("searchbox").fill("orbit");
+  await expect(loader).toContainText("Sniffing out hackathons");
+  await expect(page.locator(".runner")).toBeVisible();
+  await expect(titles(page)).toHaveText(["Code Orbit Online"]);
+  await expect(loader).toBeHidden();
+
+  // leaving covers the page; the click is stopped here, after the site has seen it, so that it can be looked at
+  await page.evaluate(() => addEventListener("click", (e) => e.preventDefault()));
+  await page.getByRole("link", { name: "Code Orbit Online" }).click();
+  await expect(loader).toHaveAttribute("data-full", "");
+  await expect(loader).toContainText("Fetching the details");
+});
+
+test("every state has its Glitch, and going offline is said out loud", async ({ page, context, request }) => {
+  for (const name of ["happy", "confused", "dead", "sleepy", "search", "run", "head"]) expect((await request.get(`/mascot/${name}.webp`)).status(), name).toBe(200);
+  for (const [path, mood] of [["/?q=nothingatall", "confused"], ["/?saved=", "sleepy"], ["/nothing/here", "dead"], ["/event/nope", "dead"]] as const) {
+    await page.goto(path);
+    await expect(page.locator(".quiet img")).toHaveAttribute("src", `/mascot/${mood}.webp`);
+    await noSideScroll(page);
+  }
+  await page.goto("/");
+  await expect(page.locator(".offline")).toBeHidden();
+  await context.setOffline(true);
+  await expect(page.locator(".offline")).toBeVisible();
+  await context.setOffline(false);
+  await expect(page.locator(".offline")).toBeHidden();
 });

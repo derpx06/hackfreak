@@ -65,9 +65,9 @@ const heading = query.saved ? "Your saved hackathons" : result.total === 1 ? "ha
 const scope = query.saved ? "" : result.located ? ` within ${query.within} km` : query.world ? " open worldwide" : " open in India or online";
 ---
 <Layout status={status}>
-  <div class="intro">
+  <div class:list={["intro", (narrowed || query.world) && "compact"]}>
     <div class="pitch">
-      <h1>Stay up.<br />Ship weird.</h1>
+      <h1><span>Stay up. </span><span>Ship weird.</span></h1>
       <p><b>{result.open.length}</b> open hackathons from {platforms} platforms and {cities} cities, India first.</p>
       <div class="finder">
         <label class="searchbox">
@@ -84,7 +84,7 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
       </ul>
     </div>
     <div class="freak" aria-hidden="true">
-      <img src="/mascot/happy.webp" alt="" width="800" height="800" />
+      <img src="/mascot/happy.webp" alt="" width="800" height="800" fetchpriority="high" />
       <p class="sticker one"><b>{closing}</b> close this week</p>
       <p class="sticker two"><b>{prized}</b> with prizes</p>
     </div>
@@ -201,6 +201,9 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
         <span>Page {result.page} of {result.pages}</span>
         {result.page < result.pages && <a href={link((p) => p.set("page", String(result.page + 1)))} rel="next">Next</a>}
       </nav>
+    )}
+    {result.total > 6 && (
+      <p class="end" hidden={result.page < result.pages}><img src="/mascot/sleepy.webp" alt="" width="120" height="120" loading="lazy" />That is every one of them. Go build.</p>
     )}
   </div>
   </div>
