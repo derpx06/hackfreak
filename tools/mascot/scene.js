@@ -10,8 +10,7 @@ renderer.setPixelRatio(2);
 renderer.setSize(SIZE, SIZE);
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.toneMappingExposure = 1.0;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = false; // cast shadows left jagged edges on the hoodie
 const env = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 
 const vinyl = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.28, ...o });
@@ -50,8 +49,7 @@ function headphones(parent, { radius, y, cup, band, accent }) {
   mesh(parent, new THREE.TorusGeometry(radius, 0.085, 24, 96, Math.PI), vinyl(band), [0, y, 0]);
   for (const side of [-1, 1]) {
     mesh(parent, new THREE.CylinderGeometry(cup, cup, 0.3, 64), vinyl(band), [side * radius, y, 0], [0, 0, Math.PI / 2]);
-    mesh(parent, new THREE.TorusGeometry(cup * 0.82, 0.09, 24, 64), matte(band), [side * (radius - 0.13), y, 0], [0, Math.PI / 2, 0]);
-    mesh(parent, new THREE.TorusGeometry(cup * 0.55, 0.035, 16, 64), glow(accent), [side * (radius + 0.16), y, 0], [0, Math.PI / 2, 0]);
+    mesh(parent, new THREE.TorusGeometry(cup * 0.55, 0.035, 16, 64), glow(accent, 1.3), [side * (radius + 0.155), y, 0], [0, Math.PI / 2, 0]);
   }
 }
 
@@ -79,30 +77,22 @@ function faceTexture(mood) {
     c.fillRect(0, 0, w, h);
     const [left, right] = EYES[mood];
     const mouth = MOUTHS[mood];
-    const draw = (dx, color) => {
-      pixels(c, left, 172 + dx, 118, 44, color);
-      pixels(c, right, 588 + dx, 118, 44, color);
-      pixels(c, mouth, w / 2 - mouth[0].length * 20 + dx, 520, 40, color);
-    };
-    // the glitch: the same face in two wrong colours, slightly off
-    c.globalAlpha = 0.6;
-    draw(-13, "#ff3d9a");
-    draw(13, "#29d9ff");
-    c.globalAlpha = 1;
     c.shadowColor = "#b6ff3b";
-    c.shadowBlur = 40;
-    draw(0, "#c8ff5e");
+    c.shadowBlur = 30;
+    pixels(c, left, 172, 118, 44, "#b6ff3b");
+    pixels(c, right, 588, 118, 44, "#b6ff3b");
+    pixels(c, mouth, w / 2 - mouth[0].length * 20, 520, 40, "#b6ff3b");
     c.shadowBlur = 0;
     if (mood === "happy" || mood === "confused") {
       c.fillStyle = "#fff";
-      c.fillRect(264, 214, 40, 40);
-      c.fillStyle = "rgba(255,90,160,.75)";
-      for (const x of [110, 850]) c.fillRect(x, 455, 76, 30);
+      c.fillRect(260, 206, 40, 40);
+      c.fillStyle = "rgba(255,95,162,.7)";
+      for (const x of [130, 894]) {
+        c.beginPath();
+        c.ellipse(x, 470, 52, 24, 0, 0, Math.PI * 2);
+        c.fill();
+      }
     }
-    c.fillStyle = "rgba(0,0,0,.24)";
-    for (let y = 0; y < h; y += 9) c.fillRect(0, y, w, 3);
-    // two torn scanlines
-    for (const [y, dx] of [[372, 26], [690, -34]]) c.drawImage(c.canvas, 0, y, w, 22, dx, y, w, 22);
   });
 }
 
@@ -121,87 +111,101 @@ function label(text, bg, fg, w = 512, h = 384) {
 }
 const decal = (parent, w, h, map, pos, rot = [0, 0, 0]) => mesh(parent, new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map, transparent: true, roughness: 0.5 }), pos, rot);
 
-const LIME = 0xb6ff3b, VIOLET = 0x8a6bff, SHELL = 0xeee9dd, DARK = 0x22212b, HOODIE = 0x45416a, PINK = 0xff5fa2;
+const LIME = 0xb6ff3b, VIOLET = 0x8a6bff, SHELL = 0xeee9dd, DARK = 0x22212b, HOODIE = 0x45416a, TRIM = 0x57527f, PINK = 0xff5fa2;
 
-// shoulder, elbow, hand for the left and right arm
+// each arm: shoulder, the bend, the wrist; a fourth point places the hand by itself
 const ARMS = {
-  happy: [[[-0.5, -0.12, 0], [-0.92, -0.55, -0.05], [-0.74, -0.96, 0.45]], [[0.5, -0.12, 0], [1.3, -0.34, 0.3], [1.72, 0.12, 0.62]]],
-  confused: [[[-0.5, -0.12, 0], [-1.05, -0.5, 0.2], [-1.42, -0.18, 0.5]], [[0.5, -0.12, 0], [1.05, -0.5, 0.2], [1.42, -0.18, 0.5]]],
-  dead: [[[-0.5, -0.12, 0], [-0.82, -0.52, 0.05], [-0.86, -0.98, 0.18]], [[0.5, -0.12, 0], [0.82, -0.52, 0.05], [0.86, -0.98, 0.18]]],
-  sleepy: [[[-0.5, -0.12, 0], [-0.9, -0.55, 0.15], [-0.42, -0.78, 0.66]], [[0.5, -0.12, 0], [0.9, -0.55, 0.15], [0.42, -0.78, 0.66]]],
+  happy: [[[-0.46, -0.16, 0], [-1.08, -0.5, -0.2], [-1.0, -1.05, 0.2], [-0.99, -1.02, 0.4]], [[0.46, -0.16, 0], [1.38, -0.62, 0.25], [1.66, 0.02, 0.5]]],
+  confused: [[[-0.46, -0.16, 0], [-1.08, -0.72, 0.15], [-1.38, -0.24, 0.45]], [[0.46, -0.16, 0], [1.08, -0.72, 0.15], [1.38, -0.24, 0.45]]],
+  dead: [[[-0.46, -0.16, 0], [-0.92, -0.4, 0], [-0.9, -0.92, 0.12]], [[0.46, -0.16, 0], [0.92, -0.4, 0], [0.9, -0.92, 0.12]]],
+  sleepy: [[[-0.46, -0.16, 0], [-0.88, -0.42, 0.05], [-0.8, -0.9, 0.28]], [[0.46, -0.16, 0], [0.88, -0.42, 0.05], [0.8, -0.9, 0.28]]],
 };
+const vec = (p) => new THREE.Vector3(...p);
+const UP = new THREE.Vector3(0, 1, 0);
+
+/** A sleeve on a smooth curve, closed at both ends, with its cuff and mitten turned the way the arm points. */
+function arm(parent, side, [shoulder, bend, wrist, at]) {
+  const curve = new THREE.QuadraticBezierCurve3(vec(shoulder), vec(bend), vec(wrist));
+  const along = curve.getTangent(1);
+  mesh(parent, new THREE.TubeGeometry(curve, 64, 0.155, 32), matte(HOODIE));
+  for (const end of [shoulder, wrist]) mesh(parent, sphere(0.155, 32, 32), matte(HOODIE), end);
+  mesh(parent, new THREE.TorusGeometry(0.135, 0.055, 20, 48), matte(TRIM), wrist).quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), along);
+  const hand = new THREE.Group();
+  hand.position.copy(at ? vec(at) : vec(wrist).addScaledVector(along, 0.19));
+  hand.quaternion.setFromUnitVectors(UP, at ? UP : along);
+  parent.add(hand);
+  mesh(hand, sphere(0.19, 48, 48), vinyl(SHELL), [0, 0, 0], [0, 0, 0], [1, 1.12, 0.82]);
+  mesh(hand, capsule(0.065, 0.09), vinyl(SHELL), [-side * 0.17, -0.02, 0.03], [0, 0, side * 0.8]);
+}
 
 /** A little hacker whose head is an old monitor. */
 function glitch(mood = "happy") {
   const g = new THREE.Group();
   const head = new THREE.Group();
-  head.position.set(0, mood === "sleepy" ? 0.95 : 1.05, mood === "sleepy" ? 0.08 : 0);
-  head.rotation.set(mood === "sleepy" ? 0.13 : 0, 0, { happy: -0.08, confused: 0.17, dead: -0.2, sleepy: 0.11 }[mood]);
+  head.position.set(0, 1.27, 0);
+  head.rotation.z = { happy: -0.07, confused: 0.13, dead: -0.14, sleepy: 0.08 }[mood];
   g.add(head);
-  mesh(head, new RoundedBoxGeometry(2.4, 1.92, 1.6, 8, 0.46), vinyl(SHELL));
-  mesh(head, new RoundedBoxGeometry(2.02, 1.54, 0.14, 8, 0.32), vinyl(DARK), [0, 0.06, 0.77]);
-  mesh(head, new THREE.PlaneGeometry(1.8, 1.34), new THREE.MeshPhysicalMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: faceTexture(mood), emissiveIntensity: 1.05, roughness: 0.1, clearcoat: 1 }), [0, 0.06, 0.85]);
-  // knobs and a power light under the screen
-  for (const [x, c] of [[0.52, PINK], [0.72, VIOLET]]) mesh(head, new THREE.CylinderGeometry(0.065, 0.065, 0.07, 32), vinyl(c), [x, -0.83, 0.8], [Math.PI / 2, 0, 0]);
-  mesh(head, sphere(0.035, 24, 24), glow(LIME, 1.6), [-0.78, -0.83, 0.8]);
-  for (let i = 0; i < 4; i++) mesh(head, new RoundedBoxGeometry(0.09, 0.06, 0.8, 2, 0.02), vinyl(0x9d978a), [-0.24 + i * 0.16, 0.95, -0.05]);
+  mesh(head, new RoundedBoxGeometry(2.4, 1.92, 1.6, 10, 0.38), vinyl(SHELL));
+  mesh(head, new RoundedBoxGeometry(2.02, 1.58, 0.14, 8, 0.06), vinyl(DARK), [0, 0, 0.77]);
+  mesh(head, new THREE.PlaneGeometry(1.84, 1.24), new THREE.MeshPhysicalMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: faceTexture(mood), emissiveIntensity: 1.0, roughness: 0.25, clearcoat: 0.4 }), [0, 0.09, 0.842]);
+  // knobs and a power light on the strip under the screen
+  for (const [x, c] of [[0.58, PINK], [0.76, VIOLET]]) mesh(head, new THREE.CylinderGeometry(0.06, 0.06, 0.06, 32), vinyl(c), [x, -0.66, 0.85], [Math.PI / 2, 0, 0]);
+  mesh(head, sphere(0.035, 24, 24), glow(LIME, 1.4), [-0.76, -0.66, 0.845]);
   headphones(head, { radius: 1.36, y: -0.02, cup: 0.5, band: DARK, accent: LIME });
-  const tip = mood === "dead" ? [1.22, 1.46, 0] : [0.9, 1.72, 0];
-  mesh(head, tube([[0.45, 0.93, 0], [0.56, 1.42, 0], [tip[0] - 0.05, tip[1] - 0.05, 0]], 0.045), vinyl(DARK));
-  mesh(head, sphere(0.16, 48, 48), mood === "dead" ? vinyl(0x6b6875) : glow(LIME, 1.5), tip);
-  // pixels coming loose from one corner
-  const loose = [[-1.34, 1.02, 0.3, 0.2, LIME], [-1.6, 1.24, 0.1, 0.13, VIOLET], [-1.34, 1.42, 0.2, 0.09, PINK], [-1.78, 0.98, 0.3, 0.08, LIME], [-1.62, 1.62, 0, 0.06, LIME]];
-  for (const [x, y, z, size, color] of loose) mesh(head, new RoundedBoxGeometry(size, size, size, 2, size * 0.18), vinyl(color, { emissive: color, emissiveIntensity: 0.35 }), [x, y, z], [0.3, 0.5, x]);
+  // the antenna grows out of the headband, so the two never cross
+  const root = [0.68, 1.16, 0];
+  const tip = mood === "dead" ? [1.36, 1.42, 0] : [1.0, 1.72, 0];
+  mesh(head, new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(vec(root), vec([0.82, mood === "dead" ? 1.72 : 1.55, 0]), vec(tip)), 48, 0.042, 20), vinyl(DARK));
+  mesh(head, sphere(0.15, 48, 48), mood === "dead" ? vinyl(0x6b6875) : glow(LIME, 1.3), tip);
+  // three pixels coming loose from one corner
+  for (const [x, y, size, color] of [[-1.3, 1.08, 0.2, LIME], [-1.52, 1.32, 0.13, VIOLET], [-1.68, 1.52, 0.08, LIME]]) mesh(head, new RoundedBoxGeometry(size, size, size, 2, size * 0.16), vinyl(color, { emissive: color, emissiveIntensity: 0.3 }), [x, y, 0.2], [0, 0, 0.5]);
 
-  // hoodie
+  // hoodie: neck, torso, collar
+  mesh(g, new THREE.CylinderGeometry(0.24, 0.24, 0.4, 48), matte(DARK), [0, 0.2, 0]);
   mesh(g, capsule(0.55, 0.3), matte(HOODIE), [0, -0.42, 0], [0, 0, 0], [1.12, 1, 0.92]);
-  mesh(g, new THREE.TorusGeometry(0.46, 0.17, 24, 64), matte(0x57527f), [0, 0.06, 0], [Math.PI / 2, 0, 0]);
-  mesh(g, new RoundedBoxGeometry(0.8, 0.36, 0.2, 6, 0.09), matte(0x3a3659), [0, -0.66, 0.44], [0.08, 0, 0]);
-  decal(g, 0.34, 0.2, label(">_", "#14131c", "#b6ff3b", 512, 300), [0, -0.27, 0.53]);
+  mesh(g, new THREE.TorusGeometry(0.34, 0.13, 32, 64), matte(TRIM), [0, 0.04, 0], [Math.PI / 2, 0, 0], [1.12, 0.92, 1]);
+  decal(g, 0.38, 0.23, label(">_", "#14131c", "#b6ff3b", 512, 300), [0, -0.36, 0.525]);
   for (const s of [-1, 1]) {
-    mesh(g, tube([[s * 0.16, -0.05, 0.56], [s * 0.23, -0.27, 0.6], [s * 0.24, -0.46, 0.6]], 0.026), vinyl(LIME));
-    mesh(g, sphere(0.045, 24, 24), vinyl(LIME), [s * 0.24, -0.48, 0.6]);
+    mesh(g, tube([[s * 0.2, 0.08, 0.36], [s * 0.26, -0.14, 0.51], [s * 0.27, -0.36, 0.52]], 0.022), vinyl(LIME));
+    mesh(g, sphere(0.04, 24, 24), vinyl(LIME), [s * 0.27, -0.38, 0.525]);
     // legs and high-tops
-    mesh(g, capsule(0.21, 0.26), matte(DARK), [s * 0.31, -1.08, 0]);
+    mesh(g, capsule(0.2, 0.3), matte(DARK), [s * 0.3, -1.08, 0]);
     const shoe = new THREE.Group();
-    shoe.position.set(s * 0.36, -1.45, 0.14);
-    shoe.rotation.y = s * 0.24;
+    shoe.position.set(s * 0.33, -1.47, 0.1);
+    shoe.rotation.y = s * 0.16;
     g.add(shoe);
-    mesh(shoe, new RoundedBoxGeometry(0.46, 0.3, 0.7, 6, 0.14), vinyl(SHELL), [0, 0, 0]);
-    mesh(shoe, new RoundedBoxGeometry(0.5, 0.13, 0.76, 4, 0.06), vinyl(LIME), [0, -0.17, 0]);
-    mesh(shoe, new RoundedBoxGeometry(0.4, 0.22, 0.34, 4, 0.1), vinyl(VIOLET), [0, 0.14, -0.12]);
-    for (let i = 0; i < 2; i++) mesh(shoe, new RoundedBoxGeometry(0.26, 0.035, 0.05, 2, 0.015), vinyl(DARK), [0, 0.155, 0.12 + i * 0.1]);
+    mesh(shoe, new THREE.CylinderGeometry(0.21, 0.23, 0.2, 48), vinyl(VIOLET), [0, 0.13, -0.1]);
+    mesh(shoe, new RoundedBoxGeometry(0.46, 0.24, 0.68, 8, 0.095), vinyl(SHELL), [0, -0.01, 0]);
+    mesh(shoe, new RoundedBoxGeometry(0.5, 0.11, 0.73, 6, 0.05), vinyl(LIME), [0, -0.15, 0]);
   }
-  ARMS[mood].forEach((arm, i) => {
-    const s = i ? 1 : -1;
-    mesh(g, tube(arm, 0.165), matte(HOODIE));
-    const [x, y, z] = arm[2];
-    mesh(g, sphere(0.175, 32, 32), matte(HOODIE), arm[0]);
-    mesh(g, new THREE.TorusGeometry(0.15, 0.055, 16, 40), matte(0x57527f), [x, y, z], [Math.PI / 2, 0, -s * (y > -0.3 ? 0.5 : 0)]);
-    const up = y > -0.3 ? 1 : -1;
-    mesh(g, sphere(0.2, 48, 48), vinyl(SHELL), [x + s * 0.03, y + up * 0.15, z], [0, 0, 0], [1, 1.1, 0.75]);
-    mesh(g, capsule(0.065, 0.09), vinyl(SHELL), [x - s * 0.18, y + up * 0.14, z + 0.03], [0, 0, s * up * 0.8]);
-  });
+  ARMS[mood].forEach((points, i) => arm(g, i ? 1 : -1, points));
 
   if (mood === "happy") {
-    // a laptop tucked under the arm, stickered
+    // a stickered laptop, held from below
     const laptop = new THREE.Group();
-    laptop.position.set(-1.08, -0.62, 0.34);
-    laptop.rotation.set(0, -0.25, 0.3);
+    laptop.position.set(-1.04, -0.64, 0.42);
+    laptop.rotation.set(0, -0.16, 0.14);
     g.add(laptop);
-    mesh(laptop, new RoundedBoxGeometry(0.92, 0.66, 0.1, 4, 0.045), vinyl(0xb9b6c6, { metalness: 0.5 }));
-    decal(laptop, 0.3, 0.2, label("HF", "#b6ff3b", "#101800"), [-0.14, 0.1, 0.056], [0, 0, -0.14]);
-    decal(laptop, 0.2, 0.15, label("</>", "#8a6bff", "#ffffff"), [0.2, 0.02, 0.056], [0, 0, 0.18]);
+    mesh(laptop, new RoundedBoxGeometry(0.9, 0.64, 0.09, 4, 0.04), vinyl(0xb9b6c6, { metalness: 0.5 }));
+    decal(laptop, 0.3, 0.2, label("HF", "#b6ff3b", "#101800"), [-0.14, 0.08, 0.05], [0, 0, -0.14]);
+    decal(laptop, 0.2, 0.15, label("</>", "#8a6bff", "#ffffff"), [0.2, 0.02, 0.05], [0, 0, 0.18]);
     // waving
-    for (const r of [0.34, 0.48]) mesh(g, new THREE.TorusGeometry(r, 0.022, 12, 40, 0.9), glow(LIME, 1.2), [1.78, 0.3, 0.62], [0, 0, 0.1]);
+    for (const r of [0.34, 0.48]) mesh(g, new THREE.TorusGeometry(r, 0.022, 12, 40, 0.8), glow(LIME, 1.1), [1.82, 0.26, 0.5], [0, 0, -0.1]);
   }
-  const line = (points, color, r = 0.055) => mesh(g, tube(points, r), vinyl(color, { emissive: color, emissiveIntensity: 0.3 }));
+  const line = (points, color, r = 0.055) => {
+    mesh(g, tube(points, r), vinyl(color, { emissive: color, emissiveIntensity: 0.3 }));
+    for (const end of [points[0], points.at(-1)]) mesh(g, sphere(r, 24, 24), vinyl(color, { emissive: color, emissiveIntensity: 0.3 }), end);
+  };
   if (mood === "confused") {
-    line([[1.45, 1.85, 0.3], [1.55, 2.14, 0.3], [1.82, 2.14, 0.3], [1.9, 1.9, 0.3], [1.7, 1.72, 0.3], [1.68, 1.52, 0.3]], LIME, 0.065);
-    mesh(g, sphere(0.085, 32, 32), glow(LIME, 1), [1.68, 1.28, 0.3]);
+    line([[1.72, 2.02, 0.3], [1.82, 2.3, 0.3], [2.08, 2.3, 0.3], [2.16, 2.06, 0.3], [1.96, 1.9, 0.3], [1.94, 1.72, 0.3]], LIME, 0.065);
+    mesh(g, sphere(0.085, 32, 32), glow(LIME, 1), [1.94, 1.48, 0.3]);
   }
   if (mood === "sleepy")
-    for (const [x, y, k] of [[1.4, 1.75, 0.2], [1.75, 2.15, 0.3]]) line([[x, y + k, 0.3], [x + k, y + k, 0.3], [x, y, 0.3], [x + k, y, 0.3]], VIOLET, k * 0.16);
+    for (const [x, y, k] of [[1.62, 1.86, 0.2], [1.95, 2.28, 0.3]]) {
+      // straight strokes, so the letter is a Z and not an S
+      const corners = [[x, y + k, 0.3], [x + k, y + k, 0.3], [x, y, 0.3], [x + k, y, 0.3]];
+      for (let i = 0; i < 3; i++) line([corners[i], vec(corners[i]).lerp(vec(corners[i + 1]), 0.5).toArray(), corners[i + 1]], VIOLET, k * 0.15);
+    }
 
   // a soft patch of floor
   const floor = screenTexture((c, w, h) => {
@@ -225,13 +229,9 @@ window.render = (mood) => {
   scene.add(group);
   const key = new THREE.DirectionalLight(0xfff2e6, 2.2);
   key.position.set(3.5, 5, 5);
-  key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
-  key.shadow.radius = 8;
-  key.shadow.bias = -0.0004;
-  const back = new THREE.DirectionalLight(rim, 3.4);
+  const back = new THREE.DirectionalLight(rim, 1.8);
   back.position.set(-5, 1.5, -3);
-  const back2 = new THREE.DirectionalLight(VIOLET, 3.4);
+  const back2 = new THREE.DirectionalLight(VIOLET, 2.6);
   back2.position.set(5, 0.5, -3);
   scene.add(key, back, back2);
   const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 100);
