@@ -1,5 +1,5 @@
 ---
-import GoogleButton from "./GoogleButton.astro";
+import SignIn from "./SignIn.astro";
 import Act from "./Act.astro";
 import Person from "./Person.astro";
 import { readSiteConfig } from "../../../src/store.ts";
@@ -22,6 +22,8 @@ const page = new URL(`/event/${encodeURIComponent(t.event)}#team-${t.id}`, proce
 const seats = !t.live ? "This event has closed" : t.spots < 1 ? "Team is full" : !t.open ? "Not taking requests" : `${t.spots} ${t.spots === 1 ? "spot" : "spots"} open`;
 const joinable = t.live && t.open && t.spots > 0 && !taken && !t.you;
 const next = encodeURIComponent(back);
+// a name leads to a profile only where the viewer may open it
+const reachable = t.you === "owner" || t.you === "member" || t.you === "invited" || (t.live && t.open && t.spots > 0);
 ---
 <article class="team card" id={`team-${t.id}`}>
   {named && <p class="team-event">{t.live ? <a href={`/event/${t.event}`}>{t.eventTitle}</a> : t.eventTitle}</p>}
@@ -39,13 +41,13 @@ const next = encodeURIComponent(back);
     <ul class="people" aria-label="Team members">
       {t.members.map((m) => (
         <li>
-          <Person p={m} />
+          <Person p={m} open />
           {t.you === "owner" && m.id !== user?._id && <Act to="remove" team={t.id} back={back} user={m.id} label="Remove" about={m.name} secondary />}
         </li>
       ))}
     </ul>
   ) : (
-    t.owner && <Person p={t.owner} />
+    t.owner && <Person p={t.owner} open={reachable} />
   )}
 
   {t.requests.length > 0 && (
@@ -54,12 +56,26 @@ const next = encodeURIComponent(back);
       <ul class="people">
         {t.requests.map((r) => (
           <li>
-            <Person p={r} />
+            <Person p={r} open />
             {r.note && <p class="note">{r.note}</p>}
             <div class="row">
               {t.live && t.spots > 0 && <Act to="accept" team={t.id} back={back} user={r.id} label="Accept" about={r.name} />}
               <Act to="decline" team={t.id} back={back} user={r.id} label="Decline" about={r.name} secondary />
             </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  {t.invited.length > 0 && (
+    <section class="requests">
+      <p><b>Invited, not yet answered</b></p>
+      <ul class="people">
+        {t.invited.map((r) => (
+          <li>
+            <Person p={r} open />
+            <Act to="uninvite" team={t.id} back={back} user={r.id} label="Withdraw invite" about={r.name} secondary />
           </li>
         ))}
       </ul>
@@ -88,10 +104,20 @@ const next = encodeURIComponent(back);
     </div>
   )}
   {t.you === "declined" && <p>You were not taken on by this team.</p>}
+  {t.you === "invited" && (
+    <div class="ask">
+      <p><b>You are invited to this team.</b></p>
+      {t.invite && <p class="note">{t.invite}</p>}
+      <div class="row">
+        <Act to="join" team={t.id} back={back} label="Join team" />
+        <Act to="refuse" team={t.id} back={back} label="Decline invite" secondary />
+      </div>
+    </div>
+  )}
 
   {joinable &&
     (!user ? (
-      <p><GoogleButton next={back} then="to ask to join" /></p>
+      <p><SignIn next={back} then="to ask to join" /></p>
     ) : !user.adultAt ? (
       <p><a class="button" href={`/profile?next=${next}`}>Finish your profile to ask to join</a></p>
     ) : (

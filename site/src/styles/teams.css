@@ -39,7 +39,7 @@
 .form .small { margin: 0; }
 
 .finding { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-top: 1.25rem; padding: 1rem; border: 1px solid var(--line); border-radius: 1.125rem; background: var(--card); box-shadow: var(--shadow); }
-.finding label { flex: 1 1 14rem; }
+.finding label { flex: 1 1 11rem; }
 .finding .narrow { margin: 0; }
 .notice { margin: 1rem 0; padding: .875rem 1.125rem; border-radius: 1rem; background: var(--soft); font-weight: 600; list-style-position: inside; animation: rise-in .45s var(--spring); }
 @keyframes rise-in { from { opacity: 0; translate: 0 -.5rem; } }
@@ -54,3 +54,154 @@ details.start:not([open]) { padding-bottom: .5rem; }
 
 /* the profile is one narrow column */
 main:has(> .danger) { max-width: 40rem; }
+
+/* the four views of teammates */
+.tabs { display: flex; gap: .25rem; max-width: 100%; margin-top: .75rem; padding: .25rem; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+.tabs a { flex: none; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 .875rem; border-radius: .625rem; color: var(--muted); font-weight: 600; text-decoration: none; transition: background-color .18s, color .18s; }
+.tabs a:hover { background: var(--soft); color: var(--ink); }
+.tabs a[aria-current="page"] { background: var(--ink); color: var(--bg); }
+
+.providers { display: flex; flex-wrap: wrap; justify-content: center; gap: .625rem; margin-bottom: 1rem; }
+.signin-card { max-width: 32rem; margin: 2.5rem auto 0; }
+.quiet .providers .long, .signin-card .providers .long, .account .long { position: static; }
+.quiet p.small { font-size: .8125rem; }
+
+/* people */
+.folk { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1rem; margin-top: 1rem; }
+.who { position: relative; display: flex; flex-direction: column; gap: .625rem; min-width: 0; padding: 1.125rem; border: 1px solid var(--line); border-radius: 1.125rem; background: var(--card); box-shadow: var(--shadow); transition: border-color .2s, box-shadow .28s, translate .28s var(--ease); }
+.who:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); box-shadow: var(--lift); translate: 0 -2px; }
+.who:has(a:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.who header { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+.who header div { min-width: 0; }
+.who header p { color: var(--muted); font-size: .8125rem; }
+.who :is(h2, h3) { overflow-wrap: anywhere; font-size: 1.125rem; }
+/* the whole card opens the profile */
+.who :is(h2, h3) a { text-decoration: none; }
+.who :is(h2, h3) a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.who :is(h2, h3) a:focus-visible { outline: 0; }
+.who .about { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; font-size: .875rem; }
+.who .pills, .profile-head .pills { margin: 0; }
+.roles li { border-color: transparent; background: var(--soft); color: var(--accent); font-weight: 600; }
+.knows { display: flex; align-items: flex-start; gap: .5rem; min-width: 0; color: var(--muted); font-size: .8125rem; }
+.knows .icon { margin-top: .2rem; }
+.wants { margin-top: auto; padding-top: .625rem; border-top: 1px solid var(--line); font-size: .8125rem; font-weight: 600; }
+.why { display: grid; gap: .125rem; margin: 0; padding: 0; color: var(--good); font-size: .8125rem; font-weight: 600; list-style: none; }
+.why li { display: flex; align-items: flex-start; gap: .375rem; }
+.why .icon { margin-top: .2rem; }
+.counted { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: 1.25rem; color: var(--muted); }
+.counted b { color: var(--ink); }
+.off { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.seeking { margin-top: 1.75rem; }
+.seeking h3 { font-size: 1.125rem; }
+.seeking .row { margin-top: 1rem; }
+.seeking > p { margin-top: .625rem; color: var(--muted); }
+
+/* one person */
+.avatar.large { width: 5.5rem; height: 5.5rem; font-size: 2rem; }
+.profile { display: grid; gap: 1.5rem; margin-top: 1.5rem; }
+.profile > * { min-width: 0; }
+.profile-head { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; }
+.profile-head h1 { overflow-wrap: anywhere; font-size: clamp(1.75rem, 5vw, 2.5rem); font-weight: 800; }
+.profile-head p { color: var(--muted); }
+.profile-head .pills { margin-top: .625rem; }
+.profile-main { display: grid; align-content: start; gap: 1.75rem; }
+.profile-main h2 { margin-bottom: .625rem; font-size: 1.25rem; }
+.profile-main .small { margin-top: .5rem; color: var(--muted); }
+.profile-side { display: grid; align-content: start; gap: .875rem; }
+.wanted { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.wanted li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; }
+.wanted span { color: var(--muted); font-size: .875rem; }
+.repos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .75rem; margin: .875rem 0 0; padding: 0; list-style: none; }
+.repos li { display: grid; align-content: start; gap: .375rem; min-width: 0; padding: .875rem 1rem; border: 1px solid var(--line); border-radius: .875rem; background: var(--card); overflow-wrap: anywhere; font-size: .875rem; }
+.repos a { font-weight: 700; }
+.repos .meta { display: flex; gap: .75rem; color: var(--muted); font-size: .8125rem; }
+.linkedin { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; overflow-wrap: anywhere; font-weight: 600; }
+.reach { align-content: start; }
+.reach .form textarea { width: 100%; }
+.reach summary { min-height: 2.75rem; font-weight: 600; cursor: pointer; }
+.ask { display: grid; gap: .625rem; }
+.note { overflow-wrap: anywhere; }
+.safety summary { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--muted); font-size: .875rem; font-weight: 600; cursor: pointer; }
+.safety-body { display: grid; gap: 1.25rem; padding: .875rem 0; font-size: .875rem; }
+.safety-body p { margin-bottom: .5rem; }
+.safety-body textarea { width: 100%; }
+
+/* profile form */
+.form fieldset { display: grid; gap: .625rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.form legend { margin-bottom: .5rem; padding: 0; font-weight: 700; }
+.form fieldset .small { color: var(--muted); }
+.choices { display: flex; flex-wrap: wrap; gap: .375rem; }
+.form .choices label { position: relative; display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 .875rem; border: 1px solid var(--line); border-radius: 2rem; font-size: .875rem; font-weight: 600; cursor: pointer; transition: background-color .18s, border-color .18s, color .18s, scale .12s; }
+.form .choices label:hover { border-color: var(--accent); }
+.form .choices label:active { scale: .96; }
+.form .choices label:has(:checked) { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.form .choices label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.choices input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.form .switch input { appearance: none; position: relative; flex: none; width: 2.75rem; height: 1.625rem; border-radius: 1rem; background: var(--muted); cursor: pointer; transition: background-color .2s; }
+.form .switch input::before { content: ""; position: absolute; top: .1875rem; left: .1875rem; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--card); transition: translate .25s var(--spring); }
+.form .switch input:checked { background: var(--accent); }
+.form .switch input:checked::before { translate: 1.125rem 0; }
+.accounts { margin-top: 1rem; }
+.accounts h2 { font-size: 1.25rem; }
+.account { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.account p { display: grid; min-width: 0; }
+.account p span { color: var(--muted); font-size: .875rem; }
+
+/* messages: a list, and the chat beside it where there is room */
+.mail { display: grid; gap: 1.25rem; margin-top: 1rem; }
+.mail > * { min-width: 0; }
+.pick { display: none; }
+.inbox { display: grid; align-content: start; gap: 1.25rem; min-width: 0; }
+.inbox h2 { margin-bottom: .625rem; font-size: 1.125rem; }
+.asks, .chats { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.asks li { display: grid; gap: .625rem; padding: 1rem; border: 1px solid var(--line); border-radius: 1.125rem; background: var(--card); }
+.asks .note, .ask .note { padding: .625rem .875rem; border-radius: .25rem 1rem 1rem 1rem; background: var(--bg); }
+.chats a { display: flex; align-items: center; gap: .75rem; min-width: 0; min-height: 4rem; padding: .625rem .75rem; border: 1px solid transparent; border-radius: 1rem; color: var(--ink); text-decoration: none; transition: background-color .18s; }
+.chats a:hover { background: var(--soft); }
+.chats a[aria-current="page"] { border-color: var(--line); background: var(--card); }
+.chats .line { display: grid; flex: 1; min-width: 0; }
+.chats .last { overflow: hidden; color: var(--muted); font-size: .875rem; text-overflow: ellipsis; white-space: nowrap; }
+.chats .aside { display: grid; justify-items: end; gap: .25rem; color: var(--muted); font-size: .75rem; white-space: nowrap; }
+.unread { display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 .3rem; border-radius: 1rem; background: var(--accent); color: var(--accent-ink); }
+
+.talk { display: flex; flex-direction: column; min-width: 0; height: calc(100dvh - 5.5rem); min-height: 26rem; border: 1px solid var(--line); border-radius: 1.125rem; background: var(--card); }
+.talk > header { display: flex; align-items: center; gap: .625rem; padding: .625rem .875rem; border-bottom: 1px solid var(--line); }
+.talk > header p { display: grid; min-width: 0; line-height: 1.3; }
+.talk > header p span { color: var(--muted); font-size: .8125rem; }
+.back-to { display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; flex: none; border-radius: .625rem; color: var(--ink); }
+.back-to:hover { background: var(--soft); }
+.talk .notice { margin: .625rem .875rem 0; }
+.scroller { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1rem .875rem; }
+.hello { display: grid; justify-items: center; gap: .625rem; padding-top: 2rem; color: var(--muted); }
+.thread { display: flex; flex-direction: column; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.thread li { display: grid; max-width: min(85%, 30rem); animation: rise-in .3s var(--ease); }
+.thread p { padding: .5rem .875rem; border-radius: 1.125rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+.thread time { padding: .125rem .5rem 0; color: var(--muted); font-size: .6875rem; }
+.thread .theirs { align-self: flex-start; }
+.thread .theirs p { border-bottom-left-radius: .25rem; background: var(--soft); }
+.thread .mine { align-self: flex-end; justify-items: end; }
+.thread .mine p { border-bottom-right-radius: .25rem; background: var(--accent); color: var(--accent-ink); }
+.composer { display: flex; align-items: flex-end; gap: .5rem; padding: .625rem .875rem; border-top: 1px solid var(--line); }
+.composer textarea { flex: 1; max-height: 8rem; padding-block: .625rem; resize: none; font-size: 1rem; }
+.composer button { flex: none; width: 2.75rem; padding: 0; }
+.composer .icon { width: 1.25rem; height: 1.25rem; }
+.talk .safety { padding: 0 .875rem; }
+.talk .safety[open] { max-height: 55%; overflow-y: auto; border-top: 1px solid var(--line); }
+
+@media (min-width: 56rem) {
+  .profile { grid-template-columns: minmax(0, 1fr) 21rem; grid-template-rows: auto auto 1fr; column-gap: 2rem; }
+  .profile-head, .profile > .notice { grid-column: 1; }
+  .profile-main { grid-column: 1; }
+  .profile-side { grid-column: 2; grid-row: 1 / span 3; position: sticky; top: 5rem; align-self: start; }
+  .mail { grid-template-columns: 20rem minmax(0, 1fr); align-items: start; }
+  .pick { display: grid; justify-items: center; align-content: center; gap: .75rem; min-height: 20rem; color: var(--muted); }
+  .back-to { display: none; }
+}
+/* a chat fills the window and scrolls inside itself: the page under it stays put */
+body:has(.talking) :is(.foot, .foot-crew) { display: none; }
+.talking { margin-block: .5rem; }
+.talking .inbox { max-height: calc(100dvh - 5.5rem); overflow-y: auto; }
+/* on a phone the chat is the page */
+@media (max-width: 55.99rem) {
+  .talking .inbox { display: none; }
+}

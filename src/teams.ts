@@ -5,12 +5,26 @@ import { z } from "zod";
 import { clean, isLive } from "./pipeline/normalise.ts";
 import type { Hackathon } from "./schema.ts";
 
-export const DAILY_LIMIT = 20; // teams started plus requests sent, per person per India day
+export const DAILY_LIMIT = 20; // teams started, requests, invites and hellos sent, per person per India day
 export const MAX_SPOTS = 9; // when the event does not say its team size
 export const MAX_WAITING = 30; // unanswered requests one team can hold
 
+export const ROLES = ["Frontend", "Backend", "ML/AI", "Design", "Mobile", "Product/Pitch", "Hardware"] as const;
+
+/** What GitHub shows anyone about the account, as of the last sign-in or sync. No email, no token. */
+export type GitHub = {
+  id: number;
+  login: string;
+  avatar: string | null;
+  bio: string | null;
+  repoCount: number;
+  languages: string[];
+  repos: { name: string; description: string | null; language: string | null; stars: number; url: string }[];
+  syncedAt: string;
+};
+
 export type User = {
-  _id: string; // Google's id for the account
+  _id: string; // Google's id for the account, or "gh-..." for one that started on GitHub
   name: string;
   picture: string | null;
   college: string | null;
@@ -18,7 +32,17 @@ export type User = {
   skills: string[];
   contact: string | null;
   adultAt: string | null; // when they confirmed being 18 or older
+  google?: string; // Google's id, once linked or signed in with
+  github?: GitHub;
+  roles?: string[];
+  about?: string | null;
+  linkedin?: string | null;
+  open?: boolean; // looking for a team, for any hackathon
+  lookingFor?: string[]; // and for these ones
+  updatedAt?: string;
+  banned?: boolean;
   used?: { day: string; n: number };
+  sent?: { day: string; n: number };
 };
 export type Team = {
   _id: string;
@@ -32,11 +56,21 @@ export type Team = {
   members: string[]; // the owner first
   requests: { user: string; note: string; at: string }[];
   declined: string[]; // turned down or removed: they cannot ask this team again
+  invites?: { user: string; note: string; at: string }[]; // asked by the owner, waiting for their yes
+  refused?: string[]; // said no to an invite: they are not asked again
   createdAt: string;
 };
 
 export const users = (db: Db) => db.collection<User>("users");
 export const teams = (db: Db) => db.collection<Team>("teams");
+export const blocks = (db: Db) => db.collection<{ _id: string; by: string; user: string; at: string }>("blocks");
+
+/** Everyone this person has blocked or been blocked by: they do not see each other anywhere. */
+export async function blockedWith(db: Db, id: string): Promise<Set<string>> {
+  if (!id) return new Set();
+  const found = await blocks(db).find({ $or: [{ by: id }, { user: id }] }).toArray();
+  return new Set(found.map((b) => (b.by === id ? b.user : b.by)));
+}
 
 // ---- forms ----
 
@@ -46,22 +80,48 @@ const text = (max: number) =>
 // room above the form's 200: saved skills are shown again joined with ", "
 const skills = z.string().max(400).default("").transform((v) => [...new Set(v.split(",").flatMap((s) => clean(s, 30) ?? []))].slice(0, 10));
 
+/** A personal LinkedIn page and nothing else, tidied to one shape. */
+export function linkedinUrl(value: string): string | null {
+  const address = /^https?:/i.test(value) ? value : `https://${value}`;
+  if (!URL.canParse(address)) return null;
+  const url = new URL(address);
+  const name = /^\/in\/([\p{L}\p{N}_%-]{2,100})\/?$/u.exec(url.pathname)?.[1];
+  return /^([a-z]{2,3}\.)?linkedin\.com$/.test(url.hostname) && !url.username && !url.password && name ? `https://www.linkedin.com/in/${name}` : null;
+}
+
+const contactUrl = z
+  .url({ protocol: /^https$/, hostname: z.regexes.domain })
+  .max(200)
+  .refine((v) => URL.canParse(v) && !new URL(v).username && !new URL(v).password)
+  .transform((v) => new URL(v).href);
+
 const ProfileForm = z.object({
   college: text(80),
   city: text(60),
+  about: text(300),
   skills,
-  contact: z
-    .url({ protocol: /^https$/, hostname: z.regexes.domain })
+  roles: z.array(z.enum(ROLES)).default([]),
+  linkedin: z
+    .string()
+    .trim()
     .max(200)
-    .refine((v) => URL.canParse(v) && !new URL(v).username && !new URL(v).password)
-    .transform((v) => new URL(v).href),
+    .default("")
+    .refine((v) => !v || linkedinUrl(v) !== null)
+    .transform((v) => (v ? linkedinUrl(v) : null)),
+  contact: z.union([z.literal("").transform(() => null), contactUrl]).default(null),
+  open: z.literal("on").optional().transform((v) => !!v),
+  lookingFor: z.array(z.string().max(100)).max(20).default([]),
   adult: z.literal("on"),
 });
 const PROFILE_ERRORS: Record<string, string> = {
   college: "College: 80 characters at most.",
   city: "City: 60 characters at most.",
+  about: "About you: 300 characters at most.",
   skills: "Skills: a shorter list, please.",
+  roles: "Roles: pick from the list.",
+  linkedin: "LinkedIn: your profile's address, like linkedin.com/in/your-name",
   contact: "Contact link: a full web address starting with https://",
+  lookingFor: "Too many hackathons picked.",
   adult: "Teams are only for people who are 18 or older. Tick the box to confirm.",
 };
 
@@ -70,8 +130,8 @@ export async function saveProfile(db: Db, id: string, form: Record<string, unkno
   const input = ProfileForm.safeParse(form);
   if (!input.success) return [...new Set(input.error.issues.map((i) => PROFILE_ERRORS[String(i.path[0])]!))];
   const { adult, ...profile } = input.data;
-  // one write: a confirmed age is never saved without the contact link beside it. $literal keeps "$..." as text
-  const typed = Object.fromEntries(Object.entries(profile).map(([name, value]) => [name, { $literal: value }]));
+  // one write: a confirmed age is never saved without the rest beside it. $literal keeps "$..." as text
+  const typed = Object.fromEntries(Object.entries({ ...profile, updatedAt: now.toISOString() }).map(([name, value]) => [name, { $literal: value }]));
   await users(db).updateOne({ _id: id }, [{ $set: { ...typed, adultAt: { $ifNull: ["$adultAt", now.toISOString()] } } }]);
   return [];
 }
@@ -106,22 +166,49 @@ export const SAID = {
   gone: "That team is no longer there.",
   saved: "Profile saved.",
   bye: "Your account and everything in it is deleted.",
+  linked: "Connected.",
+  unlinked: "GitHub removed. Nothing from it is kept.",
+  taken_account: "That account already has its own HackTribe profile. Sign in with it, or delete that profile first.",
+  otheraccount: "A different account is already connected.",
+  onlyway: "GitHub is your only way to sign in, so it stays. Connect Google first.",
+  invited: "Invite sent.",
+  uninvited: "Invite withdrawn.",
+  joined: "You are on the team. Say hello to them under Messages.",
+  refused: "Invite declined.",
+  alreadyasked: "They have already asked to join: accept them under My teams.",
+  noroom: "Start a team with an open spot first, on a hackathon's page.",
+  hi: "Sent. You can chat once they accept.",
+  waiting: "You have already sent one. Wait for their answer.",
+  connected: "You are connected. Say hello.",
+  unhi: "Withdrawn.",
+  no: "Declined.",
+  nope: "They declined earlier, so you cannot ask again.",
+  nochat: "You can message each other once one of you accepts.",
+  sent: "Sent.",
+  empty: "Write something first: up to 1,000 characters.",
+  blocked: "Blocked. Neither of you will see the other again.",
+  unblocked: "Unblocked.",
+  reported: "Reported and blocked. Thank you.",
+  reason: "Say what happened, in 5 to 500 characters.",
+  looking: "You are now listed for this hackathon.",
+  notlooking: "You are no longer listed for this hackathon.",
+  manyevents: "That is ten hackathons already. Remove one on your profile.",
 } as const;
 export type Said = keyof typeof SAID;
 
 /** How many more people a team for this event may look for. */
 export const room = (event: Pick<Hackathon, "teamMax">) => (event.teamMax ? event.teamMax - 1 : MAX_SPOTS);
 
-/** One atomic count per person, so that parallel requests cannot slip past the limit. */
+/** One atomic count per person and day, so that parallel requests cannot slip past a limit. */
 // ponytail: deleting the account resets the count; signing in with Google again is friction enough for now
-async function spend(db: Db, id: string, now: Date): Promise<boolean> {
+export async function spend(db: Db, id: string, now: Date, field: "used" | "sent" = "used", limit = DAILY_LIMIT): Promise<boolean> {
   const day = new Date(now.getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10);
   const after = await users(db).findOneAndUpdate(
     { _id: id },
-    [{ $set: { used: { $cond: [{ $eq: ["$used.day", day] }, { day, n: { $add: ["$used.n", 1] } }, { day, n: 1 }] } } }],
+    [{ $set: { [field]: { $cond: [{ $eq: [`$${field}.day`, day] }, { day, n: { $add: [`$${field}.n`, 1] } }, { day, n: 1 }] } } }],
     { returnDocument: "after" },
   );
-  return !!after?.used && after.used.n <= DAILY_LIMIT;
+  return !!after?.[field] && after[field].n <= limit;
 }
 
 const duplicate = (e: unknown) => (e as { code?: number }).code === 11000;
@@ -161,9 +248,40 @@ export async function act(db: Db, me: User, form: Record<string, unknown>, event
   const team = await all.findOne({ _id: id });
   if (!team) return "gone";
 
+  // the only way onto a team: room, the event's team size and one team per person, all in one write
+  const admit = async (user: string, waiting: "requests.user" | "invites.user"): Promise<Said> => {
+    const event = live(team.event);
+    if (!event) return "closed";
+    try {
+      const done = await all.updateOne(
+        { _id: id, spots: { $gt: 0 }, [waiting]: user, ...(event.teamMax && { [`members.${event.teamMax - 1}`]: { $exists: false } }) },
+        { $push: { members: user }, $pull: { requests: { user }, invites: { user }, declined: user }, $inc: { spots: -1 } },
+      );
+      if (!done.modifiedCount) return "full";
+    } catch (e) {
+      if (!duplicate(e)) throw e;
+      return "taken";
+    }
+    await withdraw(team.event, user);
+    await all.updateMany({ event: team.event }, { $pull: { invites: { user } } });
+    return "accepted";
+  };
+
+  if (what === "join") {
+    if (!me.adultAt) return "profile";
+    if ((await blockedWith(db, me._id)).has(team.owner)) return "gone";
+    const said = await admit(me._id, "invites.user");
+    return said === "accepted" ? "joined" : said === "taken" ? "already" : said;
+  }
+  if (what === "refuse") {
+    await all.updateOne({ _id: id, "invites.user": me._id }, { $pull: { invites: { user: me._id } }, $addToSet: { refused: me._id } });
+    return "refused";
+  }
+
   if (what === "request") {
     if (!me.adultAt) return "profile";
     if (!live(team.event)) return "closed";
+    if ((await blockedWith(db, me._id)).has(team.owner)) return "full";
     const note = text(300).safeParse(form.note ?? "");
     if (!note.success) return "invalid";
     if (await onTeam(team.event)) return "already";
@@ -188,21 +306,13 @@ export async function act(db: Db, me: User, form: Record<string, unknown>, event
   if (team.owner !== me._id) return "gone";
   const them = field("user");
   if (what === "accept") {
-    const event = live(team.event);
-    if (!event) return "closed";
-    try {
-      const done = await all.updateOne(
-        { _id: id, spots: { $gt: 0 }, "requests.user": them, ...(event.teamMax && { [`members.${event.teamMax - 1}`]: { $exists: false } }) },
-        { $push: { members: them }, $pull: { requests: { user: them } }, $inc: { spots: -1 } },
-      );
-      if (!done.modifiedCount) return "full";
-    } catch (e) {
-      if (!duplicate(e)) throw e;
-      await all.updateOne({ _id: id }, { $pull: { requests: { user: them } } });
-      return "taken";
-    }
-    await withdraw(team.event, them);
-    return "accepted";
+    const said = await admit(them, "requests.user");
+    if (said === "taken") await all.updateOne({ _id: id }, { $pull: { requests: { user: them } } });
+    return said;
+  }
+  if (what === "uninvite") {
+    await all.updateOne({ _id: id }, { $pull: { invites: { user: them } } });
+    return "uninvited";
   }
   if (what === "decline") {
     await all.updateOne({ _id: id, "requests.user": them }, { $pull: { requests: { user: them } }, $addToSet: { declined: them } });
@@ -227,63 +337,77 @@ export async function act(db: Db, me: User, form: Record<string, unknown>, event
 export async function deleteAccount(db: Db, id: string) {
   await teams(db).deleteMany({ owner: id });
   await teams(db).updateMany({ members: id }, { $pull: { members: id }, $inc: { spots: 1 } });
-  await teams(db).updateMany({ $or: [{ "requests.user": id }, { declined: id }] }, { $pull: { requests: { user: id }, declined: id } });
+  await teams(db).updateMany({}, { $pull: { requests: { user: id }, invites: { user: id }, declined: id, refused: id } });
+  await db.collection("links").deleteMany({ users: id });
+  await db.collection("messages").deleteMany({ $or: [{ from: id }, { to: id }] });
+  // blocks others made against them stay: signing up again must not undo those. Reports stay too.
+  await blocks(db).deleteMany({ by: id });
   await db.collection("sessions").deleteMany({ user: id });
   await users(db).deleteOne({ _id: id });
 }
 
 // ---- reading ----
 
-/** Teams with room, newest first. Those of closed or vanished events drop out. */
-export async function looking(db: Db, events: Hackathon[], filter: { event?: string; skill?: string } = {}, now = new Date()): Promise<Team[]> {
+/** Teams with room, newest first. Those of closed or vanished events, and of anyone blocked, drop out. */
+export async function looking(db: Db, events: Hackathon[], filter: { event?: string; skill?: string } = {}, now = new Date(), viewer = ""): Promise<Team[]> {
   const live = events.filter((e) => isLive(e, now) && (!filter.event || e.id === filter.event)).map((e) => e.id);
+  const blocked = [...(await blockedWith(db, viewer))];
   // ponytail: the newest 500 are loaded and filtered here; page in the database when there are more
-  const found = await teams(db).find({ open: true, spots: { $gt: 0 }, event: { $in: live } }, { sort: { createdAt: -1 }, limit: 500 }).toArray();
+  const found = await teams(db).find({ open: true, spots: { $gt: 0 }, event: { $in: live }, owner: { $nin: blocked } }, { sort: { createdAt: -1 }, limit: 500 }).toArray();
   const skill = filter.skill?.trim().toLowerCase();
   return skill ? found.filter((t) => [...t.wanted, t.building].some((s) => s.toLowerCase().includes(skill))) : found;
 }
 
-/** The teams someone is on, has asked to join or was turned down by, for one event or all. */
+/** The teams someone is on, has asked to join, was invited to or was turned down by, for one event or all. */
 export const theirs = (db: Db, id: string, event?: string) =>
-  teams(db).find({ $or: [{ members: id }, { "requests.user": id }, { declined: id }], ...(event && { event }) }, { sort: { createdAt: -1 } }).toArray();
+  teams(db).find({ $or: [{ members: id }, { "requests.user": id }, { "invites.user": id }, { declined: id }], ...(event && { event }) }, { sort: { createdAt: -1 } }).toArray();
 
-export type Person = Pick<User, "name" | "picture" | "college" | "city" | "skills" | "contact"> & { id: string };
+export type Person = Pick<User, "name" | "picture" | "college" | "city" | "skills" | "contact"> & { id: string; roles: string[]; github: GitHub | null };
+
+export const person = (u: User, contact: string | null = null): Person => ({
+  id: u._id, name: u.name, picture: u.picture ?? u.github?.avatar ?? null, college: u.college, city: u.city, skills: u.skills, roles: u.roles ?? [], github: u.github ?? null, contact,
+});
+
 export type Card = Pick<Team, "event" | "eventTitle" | "building" | "wanted" | "spots" | "open"> & {
   id: string;
   live: boolean;
-  you: "owner" | "member" | "asked" | "declined" | null;
+  you: "owner" | "member" | "asked" | "invited" | "declined" | null;
+  /** the note that came with your invite */
+  invite: string;
   owner: Person | null;
   members: Person[];
   requests: (Person & { note: string })[];
+  invited: Person[];
 };
 
 /**
  * What one viewer may see; pages render nothing else. Names are for people who confirmed their age,
- * members for their own team, requests for its owner, and contact links pass only between members.
+ * members for their own team, requests and invites for its owner, and contact links pass only between members.
  */
 export async function cards(db: Db, found: Team[], viewer: User | null | undefined, events: Hackathon[], now = new Date()): Promise<Card[]> {
   const me = viewer?._id ?? "";
   const adult = !!viewer?.adultAt;
-  const needed = found.flatMap((t) => (adult ? [t.owner, ...(t.members.includes(me) ? t.members : []), ...(t.owner === me ? t.requests.map((r) => r.user) : [])] : []));
-  const people = new Map((needed.length ? await users(db).find({ _id: { $in: [...new Set(needed)] } }).toArray() : []).map((u) => [u._id, u]));
+  const needed = found.flatMap((t) => (adult ? [t.owner, ...(t.members.includes(me) ? t.members : []), ...(t.owner === me ? [...t.requests, ...(t.invites ?? [])].map((r) => r.user) : [])] : []));
+  const [blocked, list] = await Promise.all([blockedWith(db, me), needed.length ? users(db).find({ _id: { $in: [...new Set(needed)] }, banned: { $ne: true } }).toArray() : []]);
+  const people = new Map(list.filter((u) => !blocked.has(u._id)).map((u) => [u._id, u]));
   const live = new Set(events.filter((e) => isLive(e, now)).map((e) => e.id));
 
   return found.map((t) => {
     const inside = adult && t.members.includes(me);
-    const person = (id: string): Person[] => {
+    const show = (id: string): Person[] => {
       const u = people.get(id);
-      if (!u) return [];
-      const contact = inside && id !== me && t.members.includes(id) ? u.contact : null;
-      return [{ id, name: u.name, picture: u.picture, college: u.college, city: u.city, skills: u.skills, contact }];
+      return u ? [person(u, inside && id !== me && t.members.includes(id) ? u.contact : null)] : [];
     };
-    const you = t.owner === me ? "owner" : t.members.includes(me) ? "member" : t.requests.some((r) => r.user === me) ? "asked" : t.declined.includes(me) ? "declined" : null;
+    const invite = t.invites?.find((i) => i.user === me);
+    const you = t.owner === me ? "owner" : t.members.includes(me) ? "member" : invite ? "invited" : t.requests.some((r) => r.user === me) ? "asked" : t.declined.includes(me) ? "declined" : null;
     return {
       id: t._id, event: t.event, eventTitle: t.eventTitle, building: t.building, wanted: t.wanted, spots: t.spots, open: t.open,
-      live: live.has(t.event), you,
+      live: live.has(t.event), you, invite: invite?.note ?? "",
       // contact links are listed once, among the members
-      owner: person(t.owner).map((p) => ({ ...p, contact: null }))[0] ?? null,
-      members: inside ? t.members.flatMap(person) : [],
-      requests: you === "owner" ? t.requests.flatMap((r) => person(r.user).map((p) => ({ ...p, note: r.note }))) : [],
+      owner: show(t.owner).map((p) => ({ ...p, contact: null }))[0] ?? null,
+      members: inside ? t.members.flatMap(show) : [],
+      requests: you === "owner" ? t.requests.flatMap((r) => show(r.user).map((p) => ({ ...p, note: r.note }))) : [],
+      invited: you === "owner" ? (t.invites ?? []).flatMap((i) => show(i.user)) : [],
     };
   });
 }

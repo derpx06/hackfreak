@@ -4,11 +4,13 @@ import "@fontsource-variable/bricolage-grotesque";
 import "../styles/site.css";
 import teams from "../styles/teams.css?url";
 import Crew from "../components/Crew.astro";
+import GitHubButton from "../components/GitHubButton.astro";
 import GoogleButton from "../components/GoogleButton.astro";
 import Icon from "../components/Icon.astro";
 import Mark from "../components/Mark.astro";
 import { authConfig } from "../../../src/auth.ts";
-import { readConfig, readSiteConfig } from "../../../src/store.ts";
+import { inboxCount } from "../../../src/people.ts";
+import { database, readConfig, readSiteConfig } from "../../../src/store.ts";
 import type { Status } from "../../../src/schema.ts";
 import { moment } from "../lib/view.ts";
 
@@ -22,6 +24,20 @@ const repo = process.env.REPO_URL || site.repoUrl;
 const platforms = Object.entries(config).filter(([name, c]) => c.enabled && status?.sources[name]?.kept).map(([, c]) => c.name);
 const beacon = process.env.CF_BEACON_TOKEN;
 const auth = authConfig();
+const user = auth ? Astro.locals.user : undefined;
+let news = 0;
+if (user) {
+  try {
+    news = await inboxCount(await database(), user);
+  } catch (e) {
+    console.error(`inbox not counted: ${(e as Error).message}`);
+  }
+}
+const here = (...starts: string[]) => (starts.some((s) => Astro.url.pathname.startsWith(s)) ? "page" : undefined);
+// one provider gets its own button here; two share one "Sign in" that leads to both
+const only = auth && (!auth.google ? "github" : !auth.github ? "google" : null);
+const next = Astro.url.pathname === "/signin" ? "/people" : Astro.url.pathname + Astro.url.search;
+const face = user && (user.picture ?? user.github?.avatar);
 ---
 <!doctype html>
 <html lang="en">
@@ -60,12 +76,20 @@ const auth = authConfig();
     <header class="wrap bar">
       <a href="/" class="brand"><Mark size={28} />{site.name}</a>
       <nav aria-label="Site">
-        <a href="/?saved=" data-saved-link aria-current={Astro.url.searchParams.has("saved") ? "page" : undefined}>Saved <b data-saved-count></b></a>
-        {auth && <a href="/teams" aria-current={Astro.url.pathname.startsWith("/teams") ? "page" : undefined}>Teams</a>}
-        <a href="/status" aria-current={Astro.url.pathname === "/status" ? "page" : undefined}>Status</a>
-        {auth && Astro.locals.user && <a href="/my-teams">My teams</a>}
+        <a href="/?saved=" data-saved-link class="nav-saved" aria-current={Astro.url.searchParams.has("saved") ? "page" : undefined}><Icon name="save" /><span>Saved</span> <b data-saved-count></b></a>
+        {auth && <a href="/people" class="nav-people" aria-current={here("/people", "/teams", "/my-teams")}><Icon name="team" /><span>Teammates</span></a>}
+        {user && <a href="/messages" class="nav-messages" aria-current={here("/messages")}><Icon name="chat" /><span>Messages</span> {news > 0 && <b>{news}<i class="sr"> new</i></b>}</a>}
+        <a href="/status" class="nav-status" aria-current={here("/status")}>Status</a>
         <button type="button" class="theme" aria-label="Dark theme" aria-pressed="false" title="Light or dark"><Icon name="sun" /><Icon name="moon" /></button>
-        {auth ? !Astro.locals.user && <GoogleButton next={Astro.url.pathname + Astro.url.search} /> : import.meta.env.DEV && <GoogleButton />}
+        {user ? (
+          <a href="/profile" class="me" aria-current={here("/profile")} aria-label="Your profile" title="Your profile"><span aria-hidden="true">{[...user.name][0]?.toUpperCase()}{face && <img src={face} alt="" width="32" height="32" referrerpolicy="no-referrer" />}</span></a>
+        ) : only === "google" ? (
+          <GoogleButton next={next} />
+        ) : only === "github" ? (
+          <GitHubButton next={next} />
+        ) : (auth || import.meta.env.DEV) && Astro.url.pathname !== "/signin" && (
+          <a href={`/signin?next=${encodeURIComponent(next)}`} class="sign" rel="nofollow">Sign in</a>
+        )}
       </nav>
     </header>
     <main class="wrap" id="main"><slot /></main>

@@ -1,0 +1,40 @@
+---
+import Crew from "../../components/Crew.astro";
+import Inbox from "../../components/Inbox.astro";
+import Said from "../../components/Said.astro";
+import Layout from "../../layouts/Layout.astro";
+import { authConfig } from "../../../../src/auth.ts";
+import { chats, waiting } from "../../../../src/people.ts";
+import { database, readSite } from "../../../../src/store.ts";
+
+if (!authConfig()) return new Response(null, { status: 404 });
+const user = Astro.locals.user;
+if (!user) return Astro.redirect("/signin?next=/messages");
+if (!user.adultAt) return Astro.redirect("/profile?next=/messages");
+const { status } = await readSite();
+const db = await database();
+const [asked, open] = await Promise.all([waiting(db, user), chats(db, user)]);
+const empty = !asked.hellos.length && !asked.invites.length && !open.length;
+---
+<Layout status={status} title="Messages">
+  <div class="page-head">
+    <h1>Messages</h1>
+  </div>
+  <Said />
+  {empty ? (
+    <div class="quiet">
+      <Crew state="sleep" size={190} />
+      <h2>No messages yet</h2>
+      <p>Say hi to someone who is looking for a team. You can chat once they accept.</p>
+      <a class="button" href="/people">Find teammates</a>
+    </div>
+  ) : (
+    <div class="mail">
+      <Inbox asked={asked} chats={open} />
+      <div class="pick">
+        <Crew size={170} />
+        <p>Pick a chat.</p>
+      </div>
+    </div>
+  )}
+</Layout>

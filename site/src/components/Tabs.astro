@@ -1,0 +1,8 @@
+---
+/** The four places to do with teammates, so the header needs only one of them. */
+const user = Astro.locals.user;
+const tabs = [["/people", "People"], ["/teams", "Teams"], ...(user ? [["/my-teams", "My teams"], ["/profile", "Profile"]] : [])] as [string, string][];
+---
+<nav class="tabs" aria-label="Teammates">
+  {tabs.map(([href, name]) => <a href={href} aria-current={Astro.url.pathname === href ? "page" : undefined}>{name}</a>)}
+</nav>

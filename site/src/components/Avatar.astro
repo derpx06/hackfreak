@@ -1,0 +1,7 @@
+---
+/** Their picture over a steady colour per name; the first letter shows if there is no picture. */
+interface Props { name: string; src: string | null; size?: "large" | "small" }
+const { name, src, size } = Astro.props;
+const hue = [...name].reduce((n, c) => (n * 31 + c.codePointAt(0)!) % 360, 0);
+---
+<span class:list={["avatar", size]} style={`--h:${hue}`} aria-hidden="true">{[...name][0]?.toUpperCase()}{src && <img src={src} alt="" width="40" height="40" referrerpolicy="no-referrer" loading="lazy" />}</span>

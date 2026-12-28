@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "check:live": "node --env-file-if-exists=.env src/check-live.ts",
     "check:links": "node --env-file-if-exists=.env src/check-links.ts",
+    "reports": "node --env-file-if-exists=.env src/reports.ts",
     "build": "astro build --root site",
     "dev": "astro dev --root site",
     "start": "node --env-file-if-exists=.env site/dist/server/entry.mjs",

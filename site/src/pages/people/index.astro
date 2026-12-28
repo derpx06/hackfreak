@@ -1,0 +1,96 @@
+---
+import Crew from "../../components/Crew.astro";
+import GitHubButton from "../../components/GitHubButton.astro";
+import GoogleButton from "../../components/GoogleButton.astro";
+import PersonCard from "../../components/PersonCard.astro";
+import Said from "../../components/Said.astro";
+import Tabs from "../../components/Tabs.astro";
+import Layout from "../../layouts/Layout.astro";
+import { authConfig } from "../../../../src/auth.ts";
+import { isLive } from "../../../../src/pipeline/normalise.ts";
+import { listed, people } from "../../../../src/people.ts";
+import { database, readSite } from "../../../../src/store.ts";
+import { ROLES } from "../../../../src/teams.ts";
+
+const auth = authConfig();
+if (!auth) return new Response(null, { status: 404 });
+const user = Astro.locals.user;
+const { events, status } = await readSite();
+const now = new Date();
+const live = new Set(events.filter((e) => isLive(e, now)).map((e) => e.id));
+const ask = (name: string) => (Astro.url.searchParams.get(name) ?? "").slice(0, 100);
+const filter = { event: ask("event"), role: ask("role"), skill: ask("skill"), place: ask("place") };
+const filtered = Object.values(filter).some(Boolean);
+
+const all = user?.adultAt ? await people(await database(), user, events) : [];
+const found = filtered && user?.adultAt ? await people(await database(), user, events, filter) : all;
+// only hackathons somebody has picked, plus the one being asked about
+const picked = new Set([...all.flatMap((p) => p.user.lookingFor ?? []), filter.event]);
+const choices = events.filter((e) => picked.has(e.id) && live.has(e.id)).sort((a, b) => a.title.localeCompare(b.title));
+---
+<Layout status={status} title="Find teammates" description="Students looking for a hackathon team.">
+  <div class="page-head">
+    <h1>Find teammates</h1>
+    <p>Students looking for a team, best fit for you first.</p>
+  </div>
+  <Tabs />
+  <Said />
+  {!user ? (
+    <div class="quiet">
+      <Crew state="happy" size={190} />
+      <h2>Sign in to see who is looking</h2>
+      <p>Profiles are shown only to signed-in students who are 18 or older.</p>
+      <div class="providers">
+        {auth.google && <GoogleButton next="/people" />}
+        {auth.github && <GitHubButton next="/people" />}
+      </div>
+    </div>
+  ) : !user.adultAt ? (
+    <div class="quiet">
+      <Crew size={190} />
+      <h2>Finish your profile first</h2>
+      <p>Tell others what you do, and confirm that you are 18 or older.</p>
+      <a class="button" href="/profile?next=/people">Finish your profile</a>
+    </div>
+  ) : (
+    <Fragment>
+      {!listed(user, live) && (
+        <p class="notice card off">
+          <span>You are not on this list, so others cannot find you.</span>
+          <a class="button" href="/profile#looking">Show me to others</a>
+        </p>
+      )}
+      <form class="finding" method="get" action="/people">
+        <label>Hackathon
+          <select name="event">
+            <option value="">Any hackathon</option>
+            {choices.map((e) => <option value={e.id} selected={e.id === filter.event}>{e.title}</option>)}
+          </select>
+        </label>
+        <label>Role
+          <select name="role">
+            <option value="">Any role</option>
+            {ROLES.map((r) => <option selected={r === filter.role}>{r}</option>)}
+          </select>
+        </label>
+        <label>Skill<input class="narrow" type="search" name="skill" value={filter.skill} maxlength="40" placeholder="Python" /></label>
+        <label>College or city<input class="narrow" type="search" name="place" value={filter.place} maxlength="60" placeholder="Pune" /></label>
+        <button class="button">Show people</button>
+      </form>
+      {found.length ? (
+        <Fragment>
+          <p class="counted"><b>{found.length}</b> {found.length === 1 ? "person" : "people"} {filtered && <a href="/people">Clear filters</a>}</p>
+          <div class="folk">{found.slice(0, 60).map((f) => <PersonCard found={f} />)}</div>
+          {found.length > 60 && <p class="small">Showing the best 60. Use the filters to narrow it down.</p>}
+        </Fragment>
+      ) : (
+        <div class="quiet">
+          <Crew state="lost" size={190} />
+          <h2>{filtered ? "Nobody matches" : "Nobody is looking yet"}</h2>
+          <p>{filtered ? "Try fewer filters." : "Be the first: switch yourself on and share the page with your class."}</p>
+          <a class="button" href={filtered ? "/people" : "/profile#looking"}>{filtered ? "See everyone" : "Show me to others"}</a>
+        </div>
+      )}
+    </Fragment>
+  )}
+</Layout>

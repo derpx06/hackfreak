@@ -1,9 +1,11 @@
 ---
 /** Finding a team, on an event's page. If the database cannot answer, the rest of the page still shows. */
-import GoogleButton from "./GoogleButton.astro";
+import PersonCard from "./PersonCard.astro";
 import Said from "./Said.astro";
+import SignIn from "./SignIn.astro";
 import TeamCard from "./TeamCard.astro";
 import { safePath } from "../../../src/auth.ts";
+import { people, type Found } from "../../../src/people.ts";
 import { database } from "../../../src/store.ts";
 import type { Hackathon } from "../../../src/schema.ts";
 import { cards, looking, room, theirs, type Card } from "../../../src/teams.ts";
@@ -15,16 +17,20 @@ const back = safePath(Astro.url.pathname);
 
 let found: Card[] | null = null;
 let onOne = false;
+let folk: Found[] = [];
 try {
   const db = await database();
   const mine = user ? await theirs(db, user._id, event.id) : [];
   onOne = mine.some((t) => t.members.includes(user!._id));
-  const others = (await looking(db, [event])).filter((t) => !mine.some((m) => m._id === t._id));
+  const others = (await looking(db, [event], {}, new Date(), user?._id)).filter((t) => !mine.some((m) => m._id === t._id));
   found = await cards(db, [...mine, ...others], user, [event]);
+  // people who picked this one come first; those open to anything follow
+  if (user?.adultAt) folk = await people(db, user, [event], { event: event.id });
 } catch (e) {
   console.error(`teams not loaded: ${(e as Error).message}`);
 }
 const spots = room(event);
+const here = !!user?.lookingFor?.includes(event.id);
 ---
 {found && (
   <section id="teams">
@@ -38,7 +44,7 @@ const spots = room(event);
 
     {!onOne &&
       (!user ? (
-        <p class="start"><GoogleButton next={back} then="to start a team" /></p>
+        <p class="start"><SignIn next={back} then="to start a team" /></p>
       ) : !user.adultAt ? (
         <p class="start"><a class="button" href={`/profile?next=${encodeURIComponent(back)}`}>Finish your profile to start a team</a></p>
       ) : (
@@ -57,6 +63,26 @@ const spots = room(event);
           </form>
         </details>
       ))}
-    <p class="small">For people 18 or older. You are meeting strangers: meet in public, and never send anyone money. Contact links show only after a team accepts you.</p>
+    {user?.adultAt && (
+      <div class="seeking">
+        <h3>People looking for a team</h3>
+        {folk.length ? (
+          <div class="folk">{folk.slice(0, 4).map((f) => <PersonCard found={f} level="h3" />)}</div>
+        ) : (
+          <p>Nobody has put their hand up for this one yet.</p>
+        )}
+        <div class="row">
+          <form method="post" action="/people/act">
+            <input type="hidden" name="do" value={here ? "unlook" : "look"} />
+            <input type="hidden" name="event" value={event.id} />
+            <input type="hidden" name="back" value={back} />
+            <button class={here ? "plain" : "button"}>{here ? "Stop listing me here" : "I'm looking for a team here"}</button>
+          </form>
+          {folk.length > 4 && <a href={`/people?event=${event.id}`}>See all {folk.length}</a>}
+        </div>
+      </div>
+    )}
+
+    <p class="small">For people 18 or older. You are meeting strangers: meet in public, and never send anyone money. You can chat or see contact links only after a yes.</p>
   </section>
 )}

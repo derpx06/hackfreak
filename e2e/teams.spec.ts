@@ -1,34 +1,16 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-
-const noSideScroll = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-
-async function accessible(page: Page) {
-  const found = (await new AxeBuilder({ page }).analyze()).violations.map((v) => `${page.url()}: ${v.id} ${v.nodes[0]?.target.join(" ")}`);
-  expect(found).toEqual([]);
-  const size = page.viewportSize()!;
-  await page.setViewportSize({ width: 320, height: 640 });
-  await noSideScroll(page);
-  await page.setViewportSize(size);
-}
+import { accessible, noSideScroll, signedIn } from "./helpers.ts";
 
 /** A new browser, signed in through the fake Google, with the profile filled in. */
 async function student(browser: Browser, who: string, javaScriptEnabled = true) {
-  const { viewport, baseURL } = test.info().project.use;
-  const context = await browser.newContext({ javaScriptEnabled, viewport: viewport!, baseURL: baseURL! });
-  const page = await context.newPage();
-  await page.goto("/?q=orbit");
-  await page.getByRole("link", { name: "Sign in with Google", exact: true }).click();
-  await page.getByLabel("Who").fill(who);
-  await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByRole("heading", { name: "Your profile" })).toBeVisible();
+  const page = await signedIn(browser, who, "Google", javaScriptEnabled);
   await page.getByLabel("College").fill("PICT");
   await page.getByLabel("Skills, separated by commas").fill("React, ML");
-  await page.getByLabel(/One contact link/).fill(`https://github.com/${who}`);
+  await page.getByLabel(/Contact link for teammates/).fill(`https://github.com/${who}`);
   await page.getByLabel("I am 18 or older").check();
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(page).toHaveURL(/\/\?q=orbit$/); // back where they were before signing in
-  await expect(page.getByRole("link", { name: "My teams" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Your profile" })).toBeVisible();
   return page;
 }
 
@@ -39,6 +21,7 @@ const openEvent = async (page: Page) => {
 };
 
 test("two students find each other: create, ask, accept, then contacts show", async ({ browser, page: stranger }, info) => {
+  test.slow(); // two browsers, many pages and an accessibility check on most of them
   const [asha, ravi] = [`asha-${info.project.name}`, `ravi-${info.project.name}`];
   const idea = `A campus map for ${info.project.name}`;
 
@@ -117,7 +100,7 @@ test("two students find each other: create, ask, accept, then contacts show", as
   await owner.getByLabel("Yes, delete everything").check();
   await owner.getByRole("button", { name: "Delete my account" }).click();
   await expect(owner.getByRole("status")).toContainText("is deleted");
-  await expect(owner.getByRole("link", { name: "Sign in with Google", exact: true })).toBeVisible();
+  await expect(owner.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
   await stranger.reload();
   await expect(seen).toHaveCount(0);
 
@@ -138,7 +121,7 @@ test("signing out ends the session, and only this site can post", async ({ brows
 
   await page.goto("/profile");
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("link", { name: "Sign in with Google", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
   // the old cookie is dead on the server, not only forgotten by the browser
   const after = await request.get("/my-teams", { headers: { cookie: `session=${cookie!.value}` }, maxRedirects: 0 });
   expect(after.status()).toBe(302);
@@ -150,13 +133,13 @@ test("a sign-in that was not started here is refused", async ({ page }) => {
   await expect(page.getByRole("status")).toContainText("Sign in did not finish");
 });
 
-test("without Google settings there is no sign-in and no teams", async ({ page }) => {
+test("without sign-in settings there is no sign-in and no teams", async ({ page }) => {
   await page.goto("http://127.0.0.1:4331/?q=orbit");
   await expect(page.getByRole("link", { name: /Sign in/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Sign in/ })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Teams" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Teammates" })).toHaveCount(0);
   await page.getByRole("link", { name: "Code Orbit Online" }).click();
   await expect(page.getByRole("heading", { name: "Find a team" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Find a team" })).toHaveCount(0);
-  for (const path of ["/teams", "/my-teams", "/profile", "/auth/login", "/auth/callback"]) expect((await page.goto(`http://127.0.0.1:4331${path}`))!.status(), path).toBe(404);
+  for (const path of ["/teams", "/my-teams", "/profile", "/people", "/people/x", "/messages", "/messages/x", "/signin", "/auth/login", "/auth/callback", "/auth/github/callback"]) expect((await page.goto(`http://127.0.0.1:4331${path}`))!.status(), path).toBe(404);
 });

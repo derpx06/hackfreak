@@ -1,0 +1,74 @@
+---
+/** Waiting hellos and invites first, then the chats. */
+import Avatar from "./Avatar.astro";
+import type { Chat, waiting } from "../../../src/people.ts";
+import { stamp } from "../lib/chat.ts";
+
+interface Props { asked: Awaited<ReturnType<typeof waiting>>; chats: Chat[]; current?: string }
+const { asked, chats, current } = Astro.props;
+const me = Astro.locals.user!;
+const profile = (id: string) => `/people/${encodeURIComponent(id)}`;
+---
+<div class="inbox">
+  {(asked.hellos.length > 0 || asked.invites.length > 0) && (
+    <section>
+      <h2>Waiting for you</h2>
+      <ul class="asks">
+        {asked.hellos.map((l) => (
+          <li class="card">
+            <p><b><a href={profile(l.from)}>{l.them.name}</a></b> said hi</p>
+            {l.note && <p class="note">{l.note}</p>}
+            <div class="row">
+              {(["yes", "no"] as const).map((what) => (
+                <form method="post" action="/people/act">
+                  <input type="hidden" name="do" value={what} />
+                  <input type="hidden" name="user" value={l.from} />
+                  <input type="hidden" name="back" value="/messages" />
+                  <button class={what === "yes" ? "button" : "plain"} aria-label={`${what === "yes" ? "Accept" : "Decline"} ${l.them.name}`}>{what === "yes" ? "Accept" : "Decline"}</button>
+                </form>
+              ))}
+            </div>
+          </li>
+        ))}
+        {asked.invites.map((t) => (
+          <li class="card">
+            <p><b><a href={profile(t.owner)}>{t.them.name}</a></b> invited you to their team for {t.eventTitle}</p>
+            {t.note && <p class="note">{t.note}</p>}
+            <div class="row">
+              {(["join", "refuse"] as const).map((what) => (
+                <form method="post" action="/teams/act">
+                  <input type="hidden" name="do" value={what} />
+                  <input type="hidden" name="team" value={t._id} />
+                  <input type="hidden" name="back" value="/messages" />
+                  <button class={what === "join" ? "button" : "plain"}>{what === "join" ? "Join team" : "Decline invite"}</button>
+                </form>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+  {chats.length > 0 && (
+    <section>
+      <h2>Chats</h2>
+      <ul class="chats">
+        {chats.map((c) => (
+          <li>
+            <a href={`/messages/${encodeURIComponent(c.them._id)}#end`} aria-current={c.them._id === current ? "page" : undefined}>
+              <Avatar name={c.them.name} src={c.them.picture ?? c.them.github?.avatar ?? null} />
+              <span class="line">
+                <b>{c.them.name}</b>
+                <span class="last">{c.last ? `${c.last.from === me._id ? "You: " : ""}${c.last.text}` : "Say hello"}</span>
+              </span>
+              <span class="aside">
+                {c.last && <time datetime={c.last.at}>{stamp(c.last.at)}</time>}
+                {c.unread > 0 && <b class="unread">{c.unread}<i class="sr"> unread</i></b>}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+</div>

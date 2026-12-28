@@ -1,0 +1,91 @@
+---
+/** What you can do about one person right now: say hi, answer, message, invite. Works without JavaScript. */
+import type { Hackathon } from "../../../src/schema.ts";
+import type { Link } from "../../../src/people.ts";
+import type { Team, User } from "../../../src/teams.ts";
+
+interface Props { them: User; link: Link | null; chat: boolean; teams: Team[]; invites: Team[]; events: Map<string, Hackathon>; back: string }
+const { them, link, chat, teams, invites, events, back } = Astro.props;
+const me = Astro.locals.user!;
+const hidden = (over: Record<string, string>) => Object.entries({ user: them._id, back, ...over });
+// your teams that can still take them
+const open = teams.filter((t) => events.has(t.event) && t.spots > 0 && !t.members.includes(them._id) && !t.refused?.includes(them._id) && !t.invites?.some((i) => i.user === them._id) && !t.requests.some((r) => r.user === them._id));
+const invited = teams.filter((t) => t.invites?.some((i) => i.user === them._id));
+---
+<div class="card panel-card reach">
+  {invites.map((t) => (
+    <div class="ask">
+      <p><b>You are invited to their team</b> for {t.eventTitle}.</p>
+      {t.invites!.find((i) => i.user === me._id)!.note && <p class="note">{t.invites!.find((i) => i.user === me._id)!.note}</p>}
+      <div class="row">
+        {(["join", "refuse"] as const).map((what) => (
+          <form method="post" action="/teams/act">
+            <input type="hidden" name="do" value={what} />
+            <input type="hidden" name="team" value={t._id} />
+            <input type="hidden" name="back" value={back} />
+            <button class={what === "join" ? "button" : "plain"}>{what === "join" ? "Join team" : "Decline invite"}</button>
+          </form>
+        ))}
+      </div>
+    </div>
+  ))}
+
+  {chat ? (
+    <a class="button" href={`/messages/${encodeURIComponent(them._id)}`}>Message {them.name}</a>
+  ) : link?.status === "pending" && link.to === me._id ? (
+    <div class="ask">
+      <p><b>{them.name} said hi</b></p>
+      {link.note && <p class="note">{link.note}</p>}
+      <div class="row">
+        {(["yes", "no"] as const).map((what) => (
+          <form method="post" action="/people/act">
+            {hidden({ do: what }).map(([n, v]) => <input type="hidden" name={n} value={v} />)}
+            <button class={what === "yes" ? "button" : "plain"}>{what === "yes" ? "Accept and chat" : "Decline"}</button>
+          </form>
+        ))}
+      </div>
+    </div>
+  ) : link?.status === "pending" ? (
+    <div class="ask">
+      <p>You said hi. You can chat once they accept.</p>
+      <form method="post" action="/people/act">
+        {hidden({ do: "unhi" }).map(([n, v]) => <input type="hidden" name={n} value={v} />)}
+        <button class="plain">Withdraw</button>
+      </form>
+    </div>
+  ) : link?.status === "declined" && link.from === me._id ? (
+    <p>They declined, so you cannot ask again.</p>
+  ) : (
+    <form class="form" method="post" action="/people/act">
+      {hidden({ do: "hi" }).map(([n, v]) => <input type="hidden" name={n} value={v} />)}
+      <label>Say hi to {them.name}<textarea name="note" rows="3" maxlength="300" placeholder="What you want to build, and what you can do"></textarea></label>
+      <button class="button">Send</button>
+      <p class="small">You can chat once they accept.</p>
+    </form>
+  )}
+
+  {invited.map((t) => (
+    <form class="row" method="post" action="/teams/act">
+      <input type="hidden" name="do" value="uninvite" />
+      <input type="hidden" name="team" value={t._id} />
+      <input type="hidden" name="user" value={them._id} />
+      <input type="hidden" name="back" value={back} />
+      <span>Invited to your team for {t.eventTitle}.</span>
+      <button class="plain">Withdraw invite</button>
+    </form>
+  ))}
+
+  {open.length > 0 && (
+    <details>
+      <summary>Invite to your team</summary>
+      <form class="form" method="post" action="/people/act">
+        {hidden({ do: "invite" }).map(([n, v]) => <input type="hidden" name={n} value={v} />)}
+        <label>Team
+          <select name="team">{open.map((t) => <option value={t._id}>{t.eventTitle}</option>)}</select>
+        </label>
+        <label>A short note (optional)<textarea name="note" rows="2" maxlength="300"></textarea></label>
+        <button class="button">Send invite</button>
+      </form>
+    </details>
+  )}
+</div>

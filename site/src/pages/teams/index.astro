@@ -1,6 +1,7 @@
 ---
 import Crew from "../../components/Crew.astro";
 import Said from "../../components/Said.astro";
+import Tabs from "../../components/Tabs.astro";
 import TeamCard from "../../components/TeamCard.astro";
 import Layout from "../../layouts/Layout.astro";
 import { authConfig, safePath } from "../../../../src/auth.ts";
@@ -12,8 +13,9 @@ const { events, status } = await readSite();
 const db = await database();
 const event = Astro.url.searchParams.get("event") ?? "";
 const skill = (Astro.url.searchParams.get("skill") ?? "").slice(0, 40);
-const all = await looking(db, events);
-const found = await cards(db, event || skill ? await looking(db, events, { event, skill }) : all, Astro.locals.user, events);
+const viewer = Astro.locals.user?._id ?? "";
+const all = await looking(db, events, {}, new Date(), viewer);
+const found = await cards(db, event || skill ? await looking(db, events, { event, skill }, new Date(), viewer) : all, Astro.locals.user, events);
 const choices = [...new Map(all.map((t) => [t.event, t.eventTitle]))].sort((a, b) => a[1].localeCompare(b[1]));
 const query = new URLSearchParams(Object.entries({ event, skill }).filter(([, v]) => v)).toString();
 const back = safePath(`/teams${query && `?${query}`}`);
@@ -23,6 +25,7 @@ const back = safePath(`/teams${query && `?${query}`}`);
     <h1>Find a team</h1>
     <p>Teams looking for people. To start one, open a <a href="/">hackathon</a>.</p>
   </div>
+  <Tabs />
   <Said />
   <form class="finding" method="get" action="/teams">
     <label>Hackathon

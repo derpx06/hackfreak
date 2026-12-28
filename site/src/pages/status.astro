@@ -28,3 +28,12 @@ const WORDS = { ok: "Working", held: "Showing older data", failed: "Not reachabl
   </table>
   </div>
 </Layout>
+
+<style>
+  /* words stay whole; on a narrow screen the table gets tighter, and scrolls if it still cannot fit */
+  .health th, .health td { overflow-wrap: normal; word-break: normal; }
+  .health td:nth-child(3) { font-variant-numeric: tabular-nums; }
+  @media (max-width: 30rem) {
+    .health th, .health td { padding: .625rem .5rem; font-size: .8125rem; }
+  }
+</style>

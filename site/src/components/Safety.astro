@@ -1,0 +1,25 @@
+---
+/** Block and report, on every profile and chat. */
+interface Props { id: string; name: string; back: string }
+const { id, name, back } = Astro.props;
+---
+<details class="safety">
+  <summary>Block or report</summary>
+  <div class="safety-body">
+    <form method="post" action="/people/act">
+      <input type="hidden" name="do" value="block" />
+      <input type="hidden" name="user" value={id} />
+      <input type="hidden" name="back" value={back} />
+      <p>Blocking hides you from each other and ends the chat.</p>
+      <button class="plain">Block {name}</button>
+    </form>
+    <form class="form" method="post" action="/people/act">
+      <input type="hidden" name="do" value="report" />
+      <input type="hidden" name="user" value={id} />
+      <input type="hidden" name="back" value={back} />
+      <label>What happened?<textarea name="reason" rows="3" required minlength="5" maxlength="500"></textarea></label>
+      <p class="small">The person who runs the site reads this, with your last 30 messages together. It also blocks them.</p>
+      <button class="plain">Report and block</button>
+    </form>
+  </div>
+</details>

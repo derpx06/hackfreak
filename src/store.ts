@@ -213,6 +213,11 @@ export async function database(): Promise<Db> {
         db.collection("sessions").createIndex({ expires: 1 }, { expireAfterSeconds: 0 }),
         // one team per person per event, held by the database so that two clicks at once cannot break it
         db.collection("teams").createIndex({ event: 1, members: 1 }, { unique: true }),
+        // one account per Google or GitHub identity
+        db.collection("users").createIndex({ google: 1 }, { unique: true, partialFilterExpression: { google: { $type: "string" } } }),
+        db.collection("users").createIndex({ "github.id": 1 }, { unique: true, partialFilterExpression: { "github.id": { $type: "number" } } }),
+        db.collection("messages").createIndex({ chat: 1, at: 1 }),
+        db.collection("messages").createIndex({ to: 1, read: 1 }),
       ]);
     } catch (e) {
       await client.close().catch(() => {});

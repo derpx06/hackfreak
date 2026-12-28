@@ -1,0 +1,125 @@
+---
+import Avatar from "../../components/Avatar.astro";
+import Crew from "../../components/Crew.astro";
+import Icon from "../../components/Icon.astro";
+import Reach from "../../components/Reach.astro";
+import Said from "../../components/Said.astro";
+import Safety from "../../components/Safety.astro";
+import Tabs from "../../components/Tabs.astro";
+import Layout from "../../layouts/Layout.astro";
+import { authConfig } from "../../../../src/auth.ts";
+import { isLive } from "../../../../src/pipeline/normalise.ts";
+import { canChat, links, pair, visible } from "../../../../src/people.ts";
+import { database, readSite } from "../../../../src/store.ts";
+import { teams } from "../../../../src/teams.ts";
+import { day } from "../../lib/view.ts";
+
+if (!authConfig()) return new Response(null, { status: 404 });
+const me = Astro.locals.user;
+const back = `/people/${encodeURIComponent(Astro.params.id ?? "")}`;
+if (!me) return Astro.redirect(`/signin?next=${encodeURIComponent(back)}`);
+if (!me.adultAt) return Astro.redirect(`/profile?next=${encodeURIComponent(back)}`);
+
+const { events, status } = await readSite();
+const now = new Date();
+const db = await database();
+const them = await visible(db, me, Astro.params.id ?? "", events, now);
+if (!them) Astro.response.status = 404;
+
+const self = them?._id === me._id;
+const live = new Map(events.filter((e) => isLive(e, now)).map((e) => [e.id, e]));
+const link = them && !self ? await links(db).findOne({ _id: pair(me._id, them._id) }) : null;
+const chat = them && !self ? await canChat(db, me, them._id) : null;
+const shared = them && !self ? await teams(db).find({ $or: [{ members: { $all: [me._id, them._id] } }, { owner: me._id }, { owner: them._id, "invites.user": me._id }] }).toArray() : [];
+const teammate = shared.some((t) => t.members.includes(me._id) && t.members.includes(them!._id));
+const wants = (them?.lookingFor ?? []).flatMap((id) => live.get(id) ?? []);
+const gh = them?.github;
+const from = them ? [them.college, them.city].filter(Boolean).join(", ") : "";
+const name = them?.name ?? "";
+---
+<Layout status={status} title={them ? name : "Profile not available"}>
+  <Tabs />
+  {!them ? (
+    <div class="quiet">
+      <Crew state="lost" size={190} />
+      <h1>This profile is not available</h1>
+      <p>They may have stopped looking for a team, or closed their account.</p>
+      <a class="button" href="/people">See who is looking</a>
+    </div>
+  ) : (
+    <article class="profile">
+      <header class="profile-head">
+        <Avatar name={name} src={them.picture ?? gh?.avatar ?? null} size="large" />
+        <div>
+          <h1>{name}</h1>
+          {from && <p>{from}</p>}
+          {them.roles && them.roles.length > 0 && <ul class="pills roles" aria-label="Roles">{them.roles.map((r) => <li>{r}</li>)}</ul>}
+        </div>
+      </header>
+      <Said />
+
+      <aside class="profile-side">
+        {self ? (
+          <div class="card panel-card">
+            <p>This is how other students see you.</p>
+            <a class="button" href="/profile">Edit your profile</a>
+          </div>
+        ) : (
+          <Fragment>
+            <Reach them={them} link={link} chat={!!chat} teams={shared.filter((t) => t.owner === me._id)} invites={shared.filter((t) => t.owner === them._id && t.invites?.some((i) => i.user === me._id))} events={live} back={back} />
+            {teammate && them.contact && <a class="button secondary" href={them.contact} target="_blank" rel="noopener noreferrer nofollow">Contact {name} on {new URL(them.contact).hostname.replace(/^www\./, "")}</a>}
+          </Fragment>
+        )}
+      </aside>
+
+      <div class="profile-main">
+        {(them.about ?? gh?.bio) && <p class="about-text">{them.about ?? gh!.bio}</p>}
+
+        <section>
+          <h2>Looking for a team</h2>
+          {wants.length ? (
+            <ul class="wanted">{wants.map((e) => <li><a href={`/event/${e.id}`}>{e.title}</a>{e.registrationDeadline && <span>Register by {day(e.registrationDeadline)}</span>}</li>)}</ul>
+          ) : (
+            <p>{them.open ? "Open to any hackathon." : "Not listed right now."}</p>
+          )}
+          {wants.length > 0 && them.open && <p class="small">Also open to others.</p>}
+        </section>
+
+        {them.skills.length > 0 && (
+          <section>
+            <h2>Skills</h2>
+            <ul class="pills">{them.skills.map((s) => <li>{s}</li>)}</ul>
+          </section>
+        )}
+
+        {gh && (
+          <section>
+            <h2>On GitHub</h2>
+            <p><a href={`https://github.com/${gh.login}`} target="_blank" rel="noopener noreferrer nofollow">@{gh.login}</a>, {gh.repoCount} public {gh.repoCount === 1 ? "repository" : "repositories"}{gh.languages.length > 0 && `, mostly ${new Intl.ListFormat("en-GB").format(gh.languages.slice(0, 3))}`}</p>
+            {gh.repos.length > 0 && (
+              <ul class="repos">
+                {gh.repos.map((r) => (
+                  <li class="card">
+                    <a href={r.url} target="_blank" rel="noopener noreferrer nofollow">{r.name}</a>
+                    {r.description && <p>{r.description}</p>}
+                    <p class="meta">{r.language && <span>{r.language}</span>}{r.stars > 0 && <span>{r.stars} {r.stars === 1 ? "star" : "stars"}</span>}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p class="small">As of {day(gh.syncedAt)}.</p>
+          </section>
+        )}
+
+        {them.linkedin && (
+          <section>
+            <h2>On LinkedIn</h2>
+            <p><a class="linkedin" href={them.linkedin} target="_blank" rel="noopener noreferrer nofollow"><Icon name="link" />{them.linkedin.replace("https://www.", "")}</a></p>
+            <p class="small">The link is as they typed it. It is not checked.</p>
+          </section>
+        )}
+        {!self && <Safety id={them._id} name={name} back={back} />}
+      </div>
+    </article>
+  )}
+</Layout>

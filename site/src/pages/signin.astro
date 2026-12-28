@@ -1,0 +1,29 @@
+---
+import Crew from "../components/Crew.astro";
+import GitHubButton from "../components/GitHubButton.astro";
+import GoogleButton from "../components/GoogleButton.astro";
+import Said from "../components/Said.astro";
+import Layout from "../layouts/Layout.astro";
+import { authConfig, safePath } from "../../../src/auth.ts";
+import { readSite } from "../../../src/store.ts";
+
+const auth = authConfig();
+// with no keys there is still a preview while developing, so the buttons can be seen
+if (!auth && !import.meta.env.DEV) return new Response(null, { status: 404 });
+const next = safePath(Astro.url.searchParams.get("next"), "/people");
+if (Astro.locals.user) return Astro.redirect(next);
+const { status } = await readSite();
+---
+<Layout status={status} title="Sign in" description="Sign in to find hackathon teammates.">
+  <div class="quiet signin-card">
+    <Crew state="happy" size={180} />
+    <h1>Find your people</h1>
+    <p>Sign in to see who is looking for a team, say hi, and chat once they say yes.</p>
+    <Said />
+    <div class="providers">
+      {(!auth || auth.google) && <GoogleButton next={auth ? next : undefined} />}
+      {(!auth || auth.github) && <GitHubButton next={auth ? next : undefined} />}
+    </div>
+    <p class="small">We read your public name and picture. From GitHub also your public repositories. Never your email, and nothing is posted for you. Already have an account? Use the same button as before.</p>
+  </div>
+</Layout>

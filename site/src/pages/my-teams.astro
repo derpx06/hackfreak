@@ -1,5 +1,6 @@
 ---
 import Said from "../components/Said.astro";
+import Tabs from "../components/Tabs.astro";
 import TeamCard from "../components/TeamCard.astro";
 import Layout from "../layouts/Layout.astro";
 import { authConfig } from "../../../src/auth.ts";
@@ -8,11 +9,13 @@ import { cards, theirs } from "../../../src/teams.ts";
 
 if (!authConfig()) return new Response(null, { status: 404 });
 const user = Astro.locals.user;
-if (!user) return Astro.redirect("/auth/login?next=/my-teams");
+if (!user) return Astro.redirect("/signin?next=/my-teams");
 const { events, status } = await readSite();
 const db = await database();
 const all = await cards(db, await theirs(db, user._id), user, events);
+const invited = all.filter((t) => t.you === "invited");
 const groups = [
+  ...(invited.length ? ([["Invitations", invited, ""]] as const) : []),
   ["Teams you are on", all.filter((t) => t.you === "owner" || t.you === "member"), "You are not on a team yet."],
   ["Your requests", all.filter((t) => t.you === "asked" || t.you === "declined"), "No requests waiting."],
 ] as const;
@@ -20,8 +23,8 @@ const groups = [
 <Layout status={status} title="My teams">
   <div class="page-head">
     <h1>My teams</h1>
-    <p class="row"><a href="/profile">Your profile</a> <a href="/teams">Find a team</a></p>
   </div>
+  <Tabs />
   <Said />
   {groups.map(([name, teams, none]) => (
     <section class="group">

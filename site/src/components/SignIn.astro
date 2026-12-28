@@ -1,0 +1,10 @@
+---
+/** "Sign in to do this": the one provider's own button, or a link to the page with both. */
+import { authConfig } from "../../../src/auth.ts";
+
+interface Props { next: string; then: string }
+const { next, then } = Astro.props;
+const auth = authConfig();
+const only = !auth?.google ? "github" : !auth.github ? "google" : null;
+---
+<a class="button" href={only ? `/auth/login?with=${only}&next=${encodeURIComponent(next)}` : `/signin?next=${encodeURIComponent(next)}`} rel="nofollow">Sign in {then}</a>

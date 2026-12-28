@@ -88,6 +88,14 @@ a.skip:focus { left: 1rem; top: 1rem; z-index: 40; padding: .5rem 1rem; border-r
 .google svg { width: 1.125rem; height: 1.125rem; flex: none; }
 .bar nav .google { margin-left: .375rem; }
 
+/* GitHub's button, in GitHub's colours */
+.github, .bar nav a.github { display: inline-flex; align-items: center; justify-content: center; gap: .625rem; min-height: 2.75rem; padding: 0 .875rem; border: 1px solid light-dark(#24292f, #f0f6fc); border-radius: .625rem; background: light-dark(#24292f, #f0f6fc); color: light-dark(#fff, #1f2328); font-size: .875rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.github:hover, .bar nav a.github:hover { border-color: light-dark(#32383f, #fff); background: light-dark(#32383f, #fff); color: light-dark(#fff, #1f2328); box-shadow: var(--lift); }
+.github:active { scale: .97; }
+.github svg { width: 1.125rem; height: 1.125rem; flex: none; }
+.bar nav .github { margin-left: .375rem; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 /* controls */
 input, select, button, textarea { font: inherit; color: inherit; }
 button, .button, .plain, .pages a { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 2.75rem; padding: 0 1.125rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--card); color: var(--ink); font-weight: 600; text-decoration: none; cursor: pointer; transition: background-color .18s, border-color .18s, color .18s, box-shadow .18s, scale .12s var(--ease); }
@@ -112,11 +120,17 @@ header.bar { position: sticky; z-index: 9; top: 0; max-width: none; padding-inli
 .brand:hover .mark .a { translate: 0 -2px; }
 .brand:hover .mark .b { translate: -2px 1px; }
 .brand:hover .mark .c { translate: 2px 1px; }
-.bar nav { display: flex; flex-wrap: wrap; gap: .125rem; }
+.bar nav { display: flex; flex-wrap: wrap; align-items: center; gap: .125rem; }
 .bar nav a { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.75rem; padding: 0 .75rem; border-radius: 2rem; color: var(--muted); font-weight: 500; text-decoration: none; transition: background-color .18s, color .18s; }
 .bar nav a:hover { color: var(--ink); background: var(--soft); }
 .bar nav a[aria-current="page"] { color: var(--ink); background: var(--soft); font-weight: 600; }
 .bar nav b:not(:empty), .badge:not(:empty) { display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 .3rem; border-radius: 1rem; background: var(--accent); color: var(--accent-ink); font-size: .75rem; font-variant-numeric: tabular-nums; }
+/* the icons stand in for the words on a phone */
+.bar nav a .icon { display: none; width: 1.25rem; height: 1.25rem; }
+.bar nav a.sign { margin-left: .375rem; border: 1px solid var(--line); border-radius: .625rem; background: var(--card); color: var(--ink); font-weight: 600; }
+.bar nav a.me { justify-content: center; width: 2.75rem; padding: 0; }
+.me span { position: relative; display: grid; place-items: center; width: 2rem; height: 2rem; overflow: hidden; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font: 700 .875rem var(--display); }
+.me img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .pop { animation: pop .45s var(--spring); }
 @keyframes pop { 40% { scale: 1.45; } }
 
@@ -513,7 +527,8 @@ input[name="world"]:checked::after { translate: 1rem 0; }
 .foot { border-top: 1px solid light-dark(transparent, var(--line)); }
 .top { position: fixed; z-index: 8; right: 1.25rem; bottom: 1.25rem; display: none; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid var(--line); border-radius: 50%; background: var(--card); box-shadow: var(--lift); color: var(--ink); }
 @supports (animation-timeline: scroll()) {
-  .top { display: grid; animation: appear linear both; animation-timeline: scroll(); animation-range: 60vh 90vh; }
+  /* hidden to start with: a page too short to scroll never runs the animation */
+  .top { display: grid; visibility: hidden; animation: appear linear both; animation-timeline: scroll(); animation-range: 60vh 90vh; }
   @keyframes appear { from { visibility: hidden; opacity: 0; translate: 0 1rem; } to { visibility: visible; opacity: 1; translate: 0 0; } }
 }
 .toast { position: fixed; z-index: 30; bottom: 1.5rem; left: 50%; translate: -50% 0; max-width: calc(100vw - 2rem); padding: .75rem 1.25rem; border-radius: 2rem; background: var(--ink); box-shadow: var(--lift); color: var(--bg); font-weight: 600; width: max-content; text-align: center; animation: toast .4s var(--spring); }
@@ -567,9 +582,24 @@ input[name="world"]:checked::after { translate: 1rem 0; }
 
 /* on a phone the header keeps to one line; the source health page stays linked in the footer */
 @media (max-width: 39.99rem) {
-  .bar nav a { padding: 0 .5rem; font-size: .875rem; }
-  .bar nav a[href="/status"] { display: none; }
+  header.bar { padding-inline: .75rem; }
+  .brand { gap: .375rem; font-size: 1.125rem; }
+  .bar nav { flex-wrap: nowrap; gap: 0; }
+  .bar nav a { justify-content: center; gap: .125rem; min-width: 2.625rem; padding: 0 .375rem; font-size: .875rem; }
+  .bar nav a.nav-status { display: none; }
+  .bar nav a .icon { display: block; }
+  .bar nav a:is(.nav-saved, .nav-people, .nav-messages) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .theme { width: 2.625rem; }
+  .bar nav a.me { width: 2.625rem; }
+  .bar nav a.sign, .bar nav .google, .bar nav .github { margin-left: .125rem; padding: 0 .625rem; }
   .google .long { position: absolute; left: -100rem; }
+}
+
+/* the narrowest phones: the header still keeps to one line */
+@media (max-width: 22.99rem) {
+  .brand { font-size: 1.0625rem; }
+  .bar nav a, .bar nav a.me, .theme { min-width: 2.25rem; width: 2.25rem; }
+  .bar nav a.sign { width: auto; }
 }
 
 /* small movements: each one answers something the reader did */

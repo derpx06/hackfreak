@@ -1,0 +1,69 @@
+---
+import Avatar from "../../components/Avatar.astro";
+import Crew from "../../components/Crew.astro";
+import Icon from "../../components/Icon.astro";
+import Inbox from "../../components/Inbox.astro";
+import Said from "../../components/Said.astro";
+import Safety from "../../components/Safety.astro";
+import Layout from "../../layouts/Layout.astro";
+import { authConfig } from "../../../../src/auth.ts";
+import { chats, MAX_MESSAGE, thread, waiting } from "../../../../src/people.ts";
+import { database, readSite } from "../../../../src/store.ts";
+import { stamp } from "../../lib/chat.ts";
+
+if (!authConfig()) return new Response(null, { status: 404 });
+const user = Astro.locals.user;
+const back = `/messages/${encodeURIComponent(Astro.params.id ?? "")}`;
+if (!user) return Astro.redirect(`/signin?next=${encodeURIComponent(back)}`);
+const db = await database();
+const talk = await thread(db, user, Astro.params.id ?? "");
+// not a chat of yours (or not any more): nothing about it is shown
+if (!talk) return Astro.redirect("/messages?said=nochat");
+const { status } = await readSite();
+const [asked, open] = await Promise.all([waiting(db, user), chats(db, user)]);
+const { them } = talk;
+---
+<Layout status={status} title={`Chat with ${them.name}`}>
+  <h1 class="sr">Chat with {them.name}</h1>
+  <div class="mail talking">
+    <Inbox asked={asked} chats={open} current={them._id} />
+    <section class="talk card" aria-label="Conversation">
+      <header>
+        <a class="back-to" href="/messages" aria-label="All messages"><Icon name="back" /></a>
+        <Avatar name={them.name} src={them.picture ?? them.github?.avatar ?? null} />
+        <p><b><a href={`/people/${encodeURIComponent(them._id)}`}>{them.name}</a></b>{them.college && <span>{them.college}</span>}</p>
+      </header>
+      <Said />
+      <div class="scroller" data-scroller>
+        {talk.messages.length === 0 && (
+          <div class="hello" data-hello>
+            <Crew state="happy" size={130} />
+            <p>You can talk now. Say hello.</p>
+          </div>
+        )}
+        <ol class="thread" data-thread aria-live="polite" aria-label="Messages">
+          {talk.messages.map((m) => (
+            <li class={m.from === user._id ? "mine" : "theirs"} data-id={m._id}>
+              <span class="sr">{m.from === user._id ? "You" : them.name}: </span>
+              <p>{m.text}</p>
+              <time datetime={m.at}>{stamp(m.at)}</time>
+            </li>
+          ))}
+        </ol>
+        <span id="end"></span>
+      </div>
+      <form class="composer" method="post" action="/people/act" data-composer>
+        <input type="hidden" name="do" value="send" />
+        <input type="hidden" name="user" value={them._id} />
+        <input type="hidden" name="back" value={back} />
+        <textarea name="text" rows="1" required maxlength={MAX_MESSAGE} aria-label={`Message ${them.name}`} placeholder="Write a message"></textarea>
+        <button class="button" aria-label="Send"><Icon name="send" /></button>
+      </form>
+      <Safety id={them._id} name={them.name} back={back} />
+    </section>
+  </div>
+</Layout>
+
+<script>
+  import "../../scripts/chat.ts";
+</script>

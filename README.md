@@ -16,7 +16,9 @@ The site is on http://localhost:4321 (`PORT=8080 docker compose ...` for another
 - Near me: your position, rounded to about a kilometre, or any city, within 25 to 500 km.
 - Filters that combine: mode, city, state, distance, registration and start dates, team size, entry fee, prize, theme, platform. Several values at once, and the address can be shared.
 - Save hackathons (kept in your browser), add a deadline to your calendar, share a page.
-- Find a team (when Google sign-in is set up): start a team on an event, ask to join one, accept or decline. Contact links show only between teammates.
+- Find teammates (when sign-in is set up): sign in with Google or GitHub, sync your public projects, add LinkedIn, and switch on "Looking for a team" for any hackathon or chosen ones. Browse people by hackathon, role, skill, college or city, best fit first with the reason shown.
+- Say hi, or invite someone to your team. Chat opens only after they say yes. Block and report on every profile and chat.
+- Teams: start one on an event, ask to join, accept or decline.
 - A grid or list of events with a spotlight on what closes soonest, search and filters, in light and dark, for phone and desktop, keyboard and screen reader friendly. Filtering works without JavaScript.
 
 ## Run it
@@ -32,9 +34,13 @@ npm run build && npm start   # http://localhost:4321 (set PORT=... if that is ta
 
 Needs Node 22.18 or newer.
 
-## Google sign-in and teams
+## Sign-in, teammates and chat
 
-Off until `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `SITE_URL` are all set; without them there is no sign-in link and no team page.
+Off until `SITE_URL` and the two keys of at least one provider are set; without them there is no sign-in and nothing about people.
+
+To try it all without any keys, on made-up events with a pretend sign-in: `npm run build && node e2e/server.ts`, then open http://127.0.0.1:4329 (needs `mongod`, or downloads it; nothing is kept).
+
+### Google
 
 In [Google Cloud Console](https://console.cloud.google.com):
 
@@ -47,22 +53,38 @@ In [Google Cloud Console](https://console.cloud.google.com):
    - `https://YOUR-DOMAIN/auth/callback` for the live site
 6. **Create**, then copy the client ID and the client secret at once: the secret is shown only at this step.
 
-Put them in `.env` (never commit it), or in your host's environment:
+### GitHub
+
+1. On GitHub: your picture → **Settings** → **Developer settings** → **OAuth apps** → **New OAuth App**.
+2. Application name `HackTribe`, Homepage URL your site's address.
+3. **Authorization callback URL**: `http://localhost:4321/auth/github/callback`. **Add callback URL** for the live one, `https://YOUR-DOMAIN/auth/github/callback`. Leave device flow off.
+4. **Register application**, copy the Client ID, then **Generate a new client secret** and copy it at once.
+
+The site asks GitHub for no permissions beyond public data, reads the profile and repositories once, and throws the token away.
+
+### Then
+
+Put the keys in `.env` (never commit it), or in your host's environment:
 
 ```sh
 GOOGLE_CLIENT_ID=....apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=...
-SITE_URL=http://localhost:4321   # the address people type, the same as in the redirect URI
+GITHUB_CLIENT_ID=...
+GITHUB_CLIENT_SECRET=...
+SITE_URL=http://localhost:4321   # the address people type, the same as in the callback URLs
 ```
 
 Then `npm run build && npm start`, or `docker compose --profile app up -d --build`. Google may take a few minutes to accept a new redirect URI. Browse at the `SITE_URL` address itself (`localhost`, not `127.0.0.1`), or sign-in will not finish.
 
-What is stored: `users` (Google account id, name, picture, college, city, skills, one contact link, when they confirmed being 18+), `sessions` (a hash of the cookie, 30 days) and `teams`. "Delete my account" on the profile page removes a person's records.
+What is stored: `users` (the provider's account id, name, picture, what they typed on their profile, public GitHub facts, when they confirmed being 18+), `sessions` (a hash of the cookie, 30 days), `teams`, `links` (who said hi to whom), `messages`, `blocks` and `reports`. No email addresses, phone numbers from providers or access tokens. "Delete my account" removes a person's records; reports made about them and blocks made against them stay.
 
-- Teams are for people who confirm they are 18 or older (India's DPDP Act needs a parent's consent below that).
-- Contact links are shown only to members of the same team. Links, emails and phone numbers typed into other fields are removed.
-- One team per person per event, and 20 new teams or requests per person per day.
-- A report arrives as a GitHub issue with the team's link. The part after `#team-` is its id; remove it with `db.teams.deleteOne({ _id: "<id>" })` in `mongosh`.
+- People and teams are for those who confirm they are 18 or older (India's DPDP Act needs a parent's consent below that).
+- Someone is listed only after switching on "Looking for a team". Contact links are shown only to members of the same team.
+- Chat needs a yes: an accepted hello, or a place on the same team. Messages are not end-to-end encrypted: whoever runs the database can read them.
+- Limits per person per day: 20 hellos, invites, team posts and requests; 300 messages.
+- Accounts are not matched by email, so sign in the same way each time, or connect the second provider from your profile first.
+
+**Reports are yours to read.** `npm run reports` lists open ones with the last 30 messages; `npm run reports -- ban <user id>` signs that person out, removes them everywhere and stops them coming back; `-- done <report id>` closes one. Nothing emails you, so run it often. A team post is reported as a GitHub issue; the part after `#team-` is its id (`db.teams.deleteOne({ _id: "<id>" })`).
 
 ## Commands
 
@@ -72,6 +94,7 @@ What is stored: `users` (Google account id, name, picture, college, city, skills
 | `npm run test:e2e` | Browser test at 360px and 1280px (`npx playwright install chromium` once) |
 | `npm run check:live` | Calls every source once and shows a sample. Saves nothing |
 | `npm run check:links` | Opens 30 random register links |
+| `npm run reports` | Reports people have sent, and banning |
 
 ## How it stays reliable
 
@@ -129,7 +152,7 @@ Commit and push; the next update picks it up (or run the workflow by hand). With
 3. Redis (optional): any hosted Redis, for example Upstash. Without it the site caches in memory.
 4. In the repo's Settings → Secrets and variables → Actions add `MONGODB_URI` and `REDIS_URL`.
 5. Run the **update** workflow once by hand. From then on it runs itself twice a day. Without the secret, a manual run only rehearses on a throwaway database.
-6. On a Node host: `npm ci && npm run build && npm start`, from the repo root, with `MONGODB_URI`, `REDIS_URL`, `HOST=0.0.0.0`, `PORT`, `SITE_URL` (public address) and `REPO_URL`. For sign-in and teams, add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (see above).
+6. On a Node host: `npm ci && npm run build && npm start`, from the repo root, with `MONGODB_URI`, `REDIS_URL`, `HOST=0.0.0.0`, `PORT`, `SITE_URL` (public address) and `REPO_URL`. For sign-in, teammates and chat, add the Google and/or GitHub keys (see above).
 7. Visit counts (optional, no cookies): create a Cloudflare Web Analytics site and set `CF_BEACON_TOKEN`.
 8. Check 50 events by hand, then share the address.
 

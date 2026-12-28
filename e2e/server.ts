@@ -60,8 +60,8 @@ await update({
 await store.close();
 
 process.env.HOST = "127.0.0.1";
-// the same site without Google settings, as a deployment without sign-in runs it
-bare = spawn(process.execPath, ["site/dist/server/entry.mjs"], { stdio: "inherit", env: { ...process.env, PORT: "4331", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" } });
+// the same site without sign-in settings, as a deployment without sign-in runs it
+bare = spawn(process.execPath, ["site/dist/server/entry.mjs"], { stdio: "inherit", env: { ...process.env, PORT: "4331", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", GITHUB_CLIENT_ID: "", GITHUB_CLIENT_SECRET: "" } });
 
 // A stand-in for Google: it asks who you are, then checks the secret and the PKCE proof like the real one.
 const codes = new Map<string, { who: string; challenge: string }>();
@@ -88,7 +88,38 @@ createServer(async (req, res) => {
   const claims = { iss: "https://accounts.google.com", aud: "e2e-client", exp: Math.floor(Date.now() / 1000) + 300, sub: `sub-${known.who}`, name: known.who };
   res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ id_token: `x.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.x` }));
 }).listen(4330, "127.0.0.1");
-(globalThis as { fakeGoogle?: string }).fakeGoogle = "http://127.0.0.1:4330";
 
-Object.assign(process.env, { PORT: "4329", GOOGLE_CLIENT_ID: "e2e-client", GOOGLE_CLIENT_SECRET: "e2e-secret", SITE_URL: "http://127.0.0.1:4329" });
+// And one for GitHub: the same steps, then the two API calls the site makes with the token.
+createServer(async (req, res) => {
+  const url = new URL(req.url!, "http://127.0.0.1:4332");
+  const ask = url.searchParams;
+  const json = (body: unknown) => res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(body));
+  if (url.pathname === "/authorize") {
+    const who = ask.get("who");
+    if (!who) {
+      const kept = [...ask].map(([k, v]) => `<input type="hidden" name="${k}" value="${v.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}">`).join("");
+      return res.writeHead(200, { "content-type": "text/html" }).end(`<form action="/authorize">${kept}<label>Who <input name="who"></label><button>Continue</button></form>`);
+    }
+    const code = randomUUID();
+    codes.set(code, { who, challenge: ask.get("code_challenge")! });
+    return res.writeHead(302, { location: `${ask.get("redirect_uri")}?${new URLSearchParams({ code, state: ask.get("state")! })}` }).end();
+  }
+  if (url.pathname === "/token") {
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    const sent = new URLSearchParams(body);
+    const known = codes.get(sent.get("code") ?? "");
+    codes.delete(sent.get("code") ?? "");
+    if (!known || sent.get("client_secret") !== "e2e-gh-secret" || createHash("sha256").update(sent.get("code_verifier") ?? "").digest("base64url") !== known.challenge) return json({ error: "bad_verification_code" });
+    return json({ access_token: `token-${known.who}`, token_type: "bearer" });
+  }
+  const who = url.pathname === "/user" ? /^Bearer token-(.+)$/.exec(req.headers.authorization ?? "")?.[1] : /^\/users\/([^/]+)\/repos$/.exec(url.pathname)?.[1];
+  if (!who) return res.writeHead(401).end();
+  if (url.pathname === "/user")
+    return json({ id: Number.parseInt(createHash("sha256").update(who).digest("hex").slice(0, 10), 16), login: who, name: null, avatar_url: null, bio: "I like maps", public_repos: 2, email: `${who}@example.com` });
+  json(["campus-map", "attendance-bot"].map((name, i) => ({ name, description: "A small project", language: i ? "Python" : "TypeScript", stargazers_count: 3 - i, html_url: `https://github.com/${who}/${name}`, fork: false, pushed_at: inDays(-i) })));
+}).listen(4332, "127.0.0.1");
+Object.assign(globalThis, { fakeGoogle: "http://127.0.0.1:4330", fakeGitHub: "http://127.0.0.1:4332" });
+
+Object.assign(process.env, { PORT: "4329", GOOGLE_CLIENT_ID: "e2e-client", GOOGLE_CLIENT_SECRET: "e2e-secret", GITHUB_CLIENT_ID: "e2e-gh", GITHUB_CLIENT_SECRET: "e2e-gh-secret", SITE_URL: "http://127.0.0.1:4329" });
 await import("../site/dist/server/entry.mjs" as string);

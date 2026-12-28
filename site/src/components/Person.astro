@@ -1,18 +1,20 @@
 ---
+import Avatar from "./Avatar.astro";
 import type { Person } from "../../../src/teams.ts";
 
-interface Props { p: Person }
-const { p } = Astro.props;
+/** `open` links the name to their profile, where the viewer may see it. */
+interface Props { p: Person; open?: boolean }
+const { p, open } = Astro.props;
 const from = [p.college, p.city].filter(Boolean).join(", ");
-// a steady colour per name, under the Google picture or in its place
-const hue = [...p.name].reduce((n, c) => (n * 31 + c.codePointAt(0)!) % 360, 0);
+const knows = [...new Set([...p.skills, ...(p.github?.languages ?? [])])].slice(0, 6);
 ---
 <div class="person">
-  <span class="avatar" style={`--h:${hue}`} aria-hidden="true">{[...p.name][0]?.toUpperCase()}{p.picture && <img src={p.picture} alt="" width="40" height="40" referrerpolicy="no-referrer" loading="lazy" />}</span>
+  <Avatar name={p.name} src={p.picture} />
   <p>
-    <b>{p.name}</b>
+    <b>{open ? <a href={`/people/${encodeURIComponent(p.id)}`}>{p.name}</a> : p.name}</b>
+    {p.roles.length > 0 && <span>{p.roles.join(", ")}</span>}
     {from && <span>{from}</span>}
-    {p.skills.length > 0 && <span>Knows {p.skills.join(", ")}</span>}
+    {knows.length > 0 && <span>Knows {knows.join(", ")}</span>}
     {p.contact && <a href={p.contact} target="_blank" rel="noopener noreferrer nofollow">Contact {p.name} on {new URL(p.contact).hostname.replace(/^www\./, "")}</a>}
   </p>
 </div>

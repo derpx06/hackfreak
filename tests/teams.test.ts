@@ -59,25 +59,36 @@ describe("Google sign-in", () => {
     expect(() => checkIdToken(undefined, "me", NOW)).toThrow();
   });
 
-  it("is off unless all three settings are there, and asks with state and PKCE", () => {
+  it("is off without the site address and one provider, and asks with state and PKCE", () => {
     const set = { GOOGLE_CLIENT_ID: "me", GOOGLE_CLIENT_SECRET: "s", SITE_URL: "https://hack.example/" };
     const before = { ...process.env };
+    for (const name of ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET"]) delete process.env[name];
     for (const missing of Object.keys(set)) {
       Object.assign(process.env, set);
       delete process.env[missing];
       expect(authConfig()).toBeNull();
     }
-    Object.assign(process.env, set);
+    Object.assign(process.env, set, { GITHUB_CLIENT_ID: "gh", GITHUB_CLIENT_SECRET: "t" });
     const config = authConfig()!;
     process.env = before;
-    expect(config).toMatchObject({ redirect: "https://hack.example/auth/callback", secure: true });
-    const { url, state, verifier } = startSignIn(config);
-    const ask = new URL(url).searchParams;
-    expect(url.startsWith("https://accounts.google.com/")).toBe(true);
-    expect(ask.get("state")).toBe(state);
+    expect(config).toMatchObject({ site: "https://hack.example", secure: true, google: { id: "me" }, github: { id: "gh" } });
+
+    const google = startSignIn(config)!;
+    const ask = new URL(google.url).searchParams;
+    expect(google.url.startsWith("https://accounts.google.com/")).toBe(true);
+    expect(ask.get("state")).toBe(google.state);
     expect(ask.get("code_challenge_method")).toBe("S256");
-    expect(ask.get("code_challenge")).not.toBe(verifier);
+    expect(ask.get("code_challenge")).not.toBe(google.verifier);
     expect(ask.get("scope")).toBe("openid profile");
+    expect(ask.get("redirect_uri")).toBe("https://hack.example/auth/callback");
+
+    const github = startSignIn(config, "github")!;
+    const hub = new URL(github.url).searchParams;
+    expect(github.url.startsWith("https://github.com/login/oauth/authorize?")).toBe(true);
+    expect(hub.has("scope")).toBe(false); // public data only
+    expect(hub.get("redirect_uri")).toBe("https://hack.example/auth/github/callback");
+    expect(hub.get("code_challenge_method")).toBe("S256");
+    expect(startSignIn({ ...config, github: null }, "github")).toBeNull();
   });
 
   it("only returns people to this site", () => {
@@ -105,7 +116,7 @@ describe("profile", () => {
   it("wants an adult and an https link, and takes contacts out of the other fields", async () => {
     const me = await person("asha", false);
     const form = { college: "PICT, call 98765 43210", city: "Pune", skills: "a@b.com, React", contact: "https://github.com/asha", adult: "on" };
-    for (const contact of ["http://github.com/asha", "javascript:alert(1)", "https://github.com@evil.example/", "asha", ""])
+    for (const contact of ["http://github.com/asha", "javascript:alert(1)", "https://github.com@evil.example/", "asha"])
       expect(await saveProfile(db, me._id, { ...form, contact }), contact).toHaveLength(1);
     expect(await saveProfile(db, me._id, { ...form, adult: "" })).toHaveLength(1);
     expect(await saveProfile(db, me._id, { ...form, college: "x".repeat(81) })).toHaveLength(1);

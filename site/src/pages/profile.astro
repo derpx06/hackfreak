@@ -1,71 +1,164 @@
 ---
+import Avatar from "../components/Avatar.astro";
+import GitHubButton from "../components/GitHubButton.astro";
+import GoogleButton from "../components/GoogleButton.astro";
 import Said from "../components/Said.astro";
+import Tabs from "../components/Tabs.astro";
 import Layout from "../layouts/Layout.astro";
-import { authConfig, safePath } from "../../../src/auth.ts";
+import { authConfig, hasGoogle, safePath, unlinkGitHub } from "../../../src/auth.ts";
+import { isLive } from "../../../src/pipeline/normalise.ts";
 import { database, readSite } from "../../../src/store.ts";
-import { deleteAccount, saveProfile } from "../../../src/teams.ts";
+import { blocks, deleteAccount, ROLES, saveProfile, users } from "../../../src/teams.ts";
+import { day } from "../lib/view.ts";
 
-if (!authConfig()) return new Response(null, { status: 404 });
-const user = Astro.locals.user;
+const auth = authConfig();
+if (!auth) return new Response(null, { status: 404 });
+let user = Astro.locals.user;
 const next = safePath(Astro.url.searchParams.get("next"), "");
 const posted = Astro.request.method === "POST";
-// a form must not be sent on to Google, the content security policy stops that
-if (!user) return posted ? Astro.redirect("/teams?said=signin", 303) : Astro.redirect(`/auth/login?next=${encodeURIComponent(`/profile${Astro.url.search}`)}`);
+// a form must not be sent on to a provider, the content security policy stops that
+if (!user) return posted ? Astro.redirect("/signin?said=signin", 303) : Astro.redirect(`/signin?next=${encodeURIComponent(`/profile${Astro.url.search}`)}`);
 
+const db = await database();
 let errors: string[] = [];
-let typed: Record<string, unknown> | null = null;
+let typed: FormData | null = null;
 if (posted) {
-  const form = Object.fromEntries(await Astro.request.formData());
-  const db = await database();
-  if (form.do === "delete") {
-    if (form.sure !== "on") errors = ["Tick the box to confirm that you want everything deleted."];
+  const form = await Astro.request.formData();
+  if (form.get("do") === "delete") {
+    if (form.get("sure") !== "on") errors = ["Tick the box to confirm that you want everything deleted."];
     else {
       await deleteAccount(db, user._id);
       Astro.cookies.delete("session", { path: "/" });
       Astro.locals.user = undefined;
       return Astro.redirect("/teams?said=bye", 303);
     }
+  } else if (form.get("do") === "unlink") {
+    return Astro.redirect(`/profile?said=${await unlinkGitHub(db, user)}`, 303);
   } else {
-    errors = await saveProfile(db, user._id, form);
+    errors = await saveProfile(db, user._id, {
+      ...Object.fromEntries(form),
+      // the ticked GitHub languages join what was typed
+      skills: [form.get("skills"), ...form.getAll("add")].filter(Boolean).join(", "),
+      roles: form.getAll("roles"),
+      lookingFor: form.getAll("for"),
+    });
     if (!errors.length) return Astro.redirect(next || "/profile?said=saved", 303);
     typed = form;
   }
   if (errors.length) Astro.response.status = 422;
 }
-const value = (name: "college" | "city" | "contact") => String(typed?.[name] ?? user[name] ?? "");
-const { status } = await readSite();
+const value = (name: "college" | "city" | "contact" | "about" | "linkedin") => String(typed?.get(name) ?? user[name] ?? "");
+const roles = typed ? typed.getAll("roles").map(String) : (user.roles ?? []);
+const skills = String(typed?.get("skills") ?? user.skills.join(", "));
+const gh = user.github;
+const known = new Set(skills.toLowerCase().split(",").map((s) => s.trim()));
+const offer = (gh?.languages ?? []).filter((l) => !known.has(l.toLowerCase()));
+const open = typed ? typed.get("open") === "on" : !!user.open;
+const { events, status } = await readSite();
+const now = new Date();
+const wanted = (user.lookingFor ?? []).flatMap((id) => events.find((e) => e.id === id && isLive(e, now)) ?? []);
+const blockedIds = (await blocks(db).find({ by: user._id }).toArray()).map((b) => b.user);
+const blocked = blockedIds.length ? await users(db).find({ _id: { $in: blockedIds } }, { projection: { name: 1 } }).toArray() : [];
 ---
 <Layout status={status} title="Your profile">
   <div class="page-head">
     <h1>Your profile</h1>
-    <p class="row"><a href="/my-teams">My teams</a> <a href="/teams">Find a team</a></p>
+    <p>What other students see when you are looking for a team.</p>
   </div>
+  <Tabs />
   <Said />
-  {errors.length > 0 && <ul class="notice card" role="alert">{errors.map((e) => <li>{e}</li>)}</ul>}
+  {errors.length > 0 && <div class="notice card" role="alert">{errors.map((e) => <p>{e}</p>)}</div>}
 
   <section class="card panel-card">
     <div class="person">
-      {user.picture && <img src={user.picture} alt="" width="40" height="40" referrerpolicy="no-referrer" />}
-      <p><b>{user.name}</b><span>Name and picture come from your Google account.</span></p>
+      <Avatar name={user.name} src={user.picture ?? gh?.avatar ?? null} />
+      <p><b>{user.name}</b><span><a href={`/people/${encodeURIComponent(user._id)}`}>See your profile as others do</a></span></p>
     </div>
     <form class="form" method="post">
+      <fieldset id="looking">
+        <legend>Looking for a team</legend>
+        <label class="check switch"><input type="checkbox" name="open" role="switch" checked={open} />Show me to people looking for teammates</label>
+        {wanted.length > 0 && <p class="small">Also listed for these. Untick to remove.</p>}
+        {wanted.map((e) => <label class="check"><input type="checkbox" name="for" value={e.id} checked />{e.title}</label>)}
+        <p class="small">To be listed for one hackathon only, leave the switch off and press "I'm looking for a team here" on its page.</p>
+      </fieldset>
+      <fieldset>
+        <legend>What you do</legend>
+        <div class="choices">
+          {ROLES.map((r) => <label><input type="checkbox" name="roles" value={r} checked={roles.includes(r)} />{r}</label>)}
+        </div>
+      </fieldset>
+      <label>About you, in a line or two<textarea name="about" rows="3" maxlength="300" placeholder="What you like building, and what you want from a team">{value("about")}</textarea></label>
+      <label>Skills, separated by commas<input class="narrow" name="skills" maxlength="200" value={skills} placeholder="React, Figma, PyTorch" /></label>
+      {offer.length > 0 && (
+        <fieldset>
+          <legend>Add from your GitHub</legend>
+          <div class="choices">{offer.map((l) => <label><input type="checkbox" name="add" value={l} />{l}</label>)}</div>
+        </fieldset>
+      )}
       <label>College<input class="narrow" name="college" maxlength="80" value={value("college")} autocomplete="organization" /></label>
       <label>City<input class="narrow" name="city" maxlength="60" value={value("city")} autocomplete="address-level2" /></label>
-      <label>Skills, separated by commas<input class="narrow" name="skills" maxlength="200" value={String(typed?.skills ?? user.skills.join(", "))} /></label>
-      <label>One contact link (GitHub, LinkedIn, Discord and so on)
-        <input class="narrow" type="url" name="contact" required maxlength="200" pattern="https://.*" value={value("contact")} placeholder="https://github.com/you" />
+      <label>LinkedIn profile (optional)<input class="narrow" name="linkedin" maxlength="200" value={value("linkedin")} placeholder="linkedin.com/in/your-name" inputmode="url" /></label>
+      <p class="small">Your name, picture, roles, skills, college, city, LinkedIn and GitHub are shown to signed-in adults.</p>
+      <label>Contact link for teammates (optional)
+        <input class="narrow" type="url" name="contact" maxlength="200" pattern="https://.*" value={value("contact")} placeholder="https://t.me/you" />
       </label>
-      <p class="small">Only people on the same team as you can see this link. Your college, city and skills are shown to signed-in adults on your team posts and requests.</p>
+      <p class="small">WhatsApp, Telegram, Discord and so on. Only people on the same team as you see this one.</p>
       <label class="check"><input type="checkbox" name="adult" required checked={!!user.adultAt} />I am 18 or older</label>
       <button class="button">Save profile</button>
     </form>
   </section>
 
+  <section class="card panel-card accounts">
+    <h2>Accounts</h2>
+    {auth.github && (
+      <div class="account">
+        <p>
+          <b>GitHub</b>
+          {gh ? <span>@{gh.login}, synced {day(gh.syncedAt)}. {gh.repoCount} public repositories.</span> : <span>Show your languages and best projects. Public data only.</span>}
+        </p>
+        <div class="row">
+          {gh ? (
+            <Fragment>
+              <a class="plain" href="/auth/login?with=github&connect=1&next=/profile" rel="nofollow">Sync again</a>
+              {hasGoogle(user) && (
+                <form method="post"><input type="hidden" name="do" value="unlink" /><button class="plain">Remove</button></form>
+              )}
+            </Fragment>
+          ) : (
+            <GitHubButton next="/profile" connect />
+          )}
+        </div>
+      </div>
+    )}
+    {auth.google && (
+      <div class="account">
+        <p><b>Google</b><span>{hasGoogle(user) ? "Connected." : "A second way to sign in."}</span></p>
+        {!hasGoogle(user) && <GoogleButton next="/profile" connect />}
+      </div>
+    )}
+  </section>
+
+  {blocked.length > 0 && (
+    <section class="card panel-card accounts">
+      <h2>Blocked</h2>
+      {blocked.map((b) => (
+        <form class="account" method="post" action="/people/act">
+          <input type="hidden" name="do" value="unblock" />
+          <input type="hidden" name="user" value={b._id} />
+          <input type="hidden" name="back" value="/profile" />
+          <p><b>{b.name}</b></p>
+          <button class="plain" aria-label={`Unblock ${b.name}`}>Unblock</button>
+        </form>
+      ))}
+    </section>
+  )}
+
   <form method="post" action="/auth/logout" class="signout"><button class="plain">Sign out</button></form>
 
   <details class="card panel-card danger">
     <summary>Delete my account</summary>
-    <p>This removes your profile, the teams you started, your places on other teams and your requests. It cannot be undone.</p>
+    <p>This removes your profile, GitHub details, messages, connections, blocks, the teams you started and your places on others. It cannot be undone. Reports made about you are kept.</p>
     <form class="form" method="post">
       <input type="hidden" name="do" value="delete" />
       <label class="check"><input type="checkbox" name="sure" required />Yes, delete everything</label>
