@@ -8,12 +8,15 @@ import Ticket from "../components/Ticket.astro";
 import Layout from "../layouts/Layout.astro";
 import { readConfig, readSite } from "../../../src/store.ts";
 import { dateHeading, daysLeft, isNew, lastMinute, RADII, readQuery, view } from "../lib/view.ts";
+import { DESIGNS, designOf } from "../lib/designs.ts";
 
 const { events: all, status } = await readSite();
 const config = readConfig();
 const now = new Date();
 const query = readQuery(Astro.url.searchParams);
-const result = view(all, query, now, config);
+const design = DESIGNS[designOf(Astro.locals.design)]!;
+// rows to swipe through need everything at once
+const result = view(all, query, now, config, design.rails ? 400 : undefined);
 const { facets, distance } = result;
 if (result.place) query.near = result.place;
 
@@ -67,7 +70,7 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
 <Layout status={status}>
   <div class:list={["intro", (narrowed || query.world) && "compact"]}>
     <div class="pitch">
-      <h1><span>Stay up. </span><span>Ship weird.</span></h1>
+      <h1><span>{design.headline[0]} </span><span>{design.headline[1]}</span></h1>
       <p><b>{result.open.length}</b> open hackathons from {platforms} platforms and {cities} cities, India first.</p>
       <div class="finder">
         <label class="searchbox">
@@ -90,7 +93,7 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
     </div>
   </div>
 
-  {!narrowed && !query.world && result.page === 1 && <Radar events={result.scope} now={now} />}
+  {design.charts && !narrowed && !query.world && result.page === 1 && <Radar events={result.scope} now={now} />}
 
   <div class="layout">
   <form method="get" action="/" id="filters" class="filterbar" role="search" aria-label="Filter hackathons">

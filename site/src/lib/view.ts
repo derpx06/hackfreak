@@ -117,7 +117,7 @@ export function isNew(e: Hackathon, all: Hackathon[], now = new Date()): boolean
 
 export type Option = { value: string; label: string; count: number; on: boolean };
 
-export function view(all: Hackathon[], query: Query, now = new Date(), config: SourceConfig = {}) {
+export function view(all: Hackathon[], query: Query, now = new Date(), config: SourceConfig = {}, perPage = PER_PAGE) {
   const open = all.filter((e) => isLive(e, now)); // something may have closed since the last update
   const from = query.near ? origin(query.near, open) : null;
   const matched = open.find((e) => e.city?.toLowerCase() === query.near.toLowerCase())?.city ?? null;
@@ -172,13 +172,13 @@ export function view(all: Hackathon[], query: Query, now = new Date(), config: S
     source: facet("source", (e) => e.links.map((l) => l.source), (v) => platformName(v, config), query.source),
   };
 
-  const pages = Math.max(1, Math.ceil(found.length / PER_PAGE));
+  const pages = Math.max(1, Math.ceil(found.length / perPage));
   const page = Math.min(query.page, pages);
   return {
     total: found.length,
     page,
     pages,
-    events: found.slice((page - 1) * PER_PAGE, page * PER_PAGE),
+    events: found.slice((page - 1) * perPage, page * perPage),
     facets,
     distance,
     located: from !== null,
