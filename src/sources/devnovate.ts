@@ -33,6 +33,12 @@ export default {
       teamMin: team ? Number(team[1]) : null,
       teamMax: team ? Number(team[2] ?? team[1]) : null,
       prize: /\d/.test(row.prizePool ?? "") ? row.prizePool : null,
+      details: {
+        about: row.subtitle,
+        themes: row.theme ?? [],
+        participants: row.numberOfRegistrations,
+        prizes: (row.prizes ?? []).filter((p: any) => /\d/.test(p?.amount ?? "")).map((p: any) => `${p.place}: ${p.amount}`),
+      },
     };
   },
 } satisfies Source;

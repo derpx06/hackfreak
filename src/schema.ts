@@ -26,8 +26,19 @@ const facts = {
   audience: text,
 };
 
+/** The longer story, as one platform tells it. Plain text, with no contact details. */
+export const Details = z.object({
+  about: z.string().max(6000).nullable(),
+  themes: z.array(z.string()).max(12),
+  eligibility: z.array(z.string()).max(12),
+  prizes: z.array(z.string()).max(12),
+  schedule: z.array(z.object({ name: z.string(), start: when, end: when })).max(12),
+  participants: count.or(z.int().max(0).transform(() => null)),
+});
+export type Details = z.infer<typeof Details>;
+
 /** One event as one platform lists it. `rev` lets a source skip refetching unchanged details. */
-export const Listing = z.object({ ...facts, source: z.string(), url, rev: text });
+export const Listing = z.object({ ...facts, source: z.string(), url, rev: text, details: Details.nullable().default(null) });
 export type Listing = z.infer<typeof Listing>;
 
 export const Hackathon = z.object({

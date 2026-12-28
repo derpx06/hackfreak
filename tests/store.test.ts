@@ -7,7 +7,7 @@ import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { createClient } from "redis";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { merge } from "../src/pipeline/merge.ts";
-import { closeCache, createStore, readSite, type Store } from "../src/store.ts";
+import { closeCache, createStore, readDetails, readSite, type Store } from "../src/store.ts";
 import { listing, NOW } from "./helpers.ts";
 
 const REDIS_PORT = 6399;
@@ -45,6 +45,14 @@ describe("store", () => {
     const loaded = await store.load();
     expect(loaded.events).toEqual(events);
     expect(loaded.raw.unstop).toEqual([listing()]);
+  });
+
+  it("finds one event's details in its platform's listings", async () => {
+    const details = { about: "Long story.", themes: [], eligibility: [], prizes: [], schedule: [], participants: null };
+    const url = "https://a.org/1";
+    await store.save({ events, raw: { unstop: [listing({ url: "https://a.org/0" }), listing({ url, details })] }, status, uncertain: [] });
+    expect(await readDetails([{ source: "unstop", url }, { source: "devfolio", url }])).toEqual([{ source: "unstop", url, details }]);
+    await store.save({ events, raw: { unstop: [listing()] }, status, uncertain: [] });
   });
 
   it("never replaces good events with an empty list", async () => {

@@ -32,6 +32,12 @@ export default {
       isFree: paid === null ? null : !paid,
       teamMin: row.team_min,
       teamMax: row.team_size,
+      // never participants_details: those are people
+      details: {
+        about: row.desc,
+        themes: (row.themes ?? []).map((t: any) => t?.name).filter((n: unknown) => n !== "No Restrictions"),
+        participants: row.participants_count,
+      },
     };
   },
 } satisfies Source;

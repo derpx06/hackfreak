@@ -31,6 +31,7 @@ export default {
       teamMin: row.min_number_of_teammates,
       teamMax: row.max_number_of_teammates,
       prize: inr > 0 ? `₹${inr.toLocaleString("en-IN")}` : null,
+      details: { about: row.description },
     };
   },
 } satisfies Source;

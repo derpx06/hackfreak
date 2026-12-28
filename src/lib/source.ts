@@ -2,7 +2,16 @@
 import type { Listing } from "../schema.ts";
 import type { Http } from "./http.ts";
 
-export type Found = Partial<Omit<Listing, "source">> & { url: string; title: string };
+export type Found = Partial<Omit<Listing, "source" | "details">> & { url: string; title: string; details?: RawDetails | null };
+/** As the platform words it: `about` may be HTML or Markdown. normalise() cleans all of it. */
+export type RawDetails = {
+  about?: unknown;
+  themes?: unknown[];
+  eligibility?: unknown[];
+  prizes?: unknown[];
+  schedule?: { name?: unknown; start?: string | null; end?: string | null }[];
+  participants?: unknown;
+};
 export type Ctx = { http: Http; now: Date; previous: Map<string, Listing> };
 export type Source = {
   /** Fetch every row. Throw if the response no longer has the expected shape: never return [] for that. */

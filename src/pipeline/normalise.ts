@@ -1,5 +1,5 @@
-import type { Found } from "../lib/source.ts";
-import { Listing } from "../schema.ts";
+import type { Found, RawDetails } from "../lib/source.ts";
+import { Listing, type Details } from "../schema.ts";
 import { locate, round } from "./geo.ts";
 
 export type Cities = Record<string, string>;
@@ -23,6 +23,64 @@ export function clean(value: unknown, max = 300): string | null {
     .slice(0, max)
     .trim();
   return out || null;
+}
+
+// a heading that opens a list of people to get in touch with
+const CONTACTS = /^[^\p{L}\p{N}]*(?:(?:for|in case of) (?:any |more |further )?(?:queries|query|details|information|info|doubts|assistance)|contacts?(?: us| details?| info(?:rmation)?| persons?)?|queries|(?:student |faculty |event )?co-?ordinators?(?: details)?|organi[sz](?:ing|ers?)(?: team| committee| details)?|reach (?:out|us)|get in touch|point of contact|help ?line)(?![\p{L}])[^.]{0,50}$/iu;
+const PERSONAL = /whats ?app|telegram|wa\.me|t\.me\/|co-?ordinator|\bcontact|\bph(?:one)?\s*(?:no|number)?\s*[.:-]|\bcall (?:us|me|on|at)\b/i;
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", ndash: "–", mdash: "—", hellip: "…", bull: "•" };
+
+/** A platform's long description as plain paragraphs, with nobody's contact details in it. */
+export function aboutText(value: unknown, max = 5000): string | null {
+  if (typeof value !== "string") return null;
+  const text = value
+    .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<li\b[^>]*>/gi, "\n• ")
+    .replace(/<\/(p|div|h\d|li|ul|ol|tr|table|blockquote)>|<br\s*\/?>|<h\d\b[^>]*>/gi, "\n")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&(?:#(\d{1,6})|#x([0-9a-f]{1,5})|([a-z]{2,6}));/gi, (all, dec, hex, name) => (name ? (ENTITIES[name.toLowerCase()] ?? all) : String.fromCodePoint(Math.min(Number.parseInt(dec ?? hex, dec ? 10 : 16), 0x10ffff))));
+  const out: string[] = [];
+  let length = 0;
+  for (const raw of text.split("\n")) {
+    let line = raw.replace(/\s+/g, " ").trim();
+    const bare = line.replace(/[*_#`~]+/g, "").trim();
+    if (bare.length < 80 && CONTACTS.test(bare)) break; // contacts come last; the names under the heading go too
+    // checked before web addresses are removed, so that a chat link takes its whole line
+    if (PERSONAL.test(line) || line.replace(EMAIL, "") !== line || line.replace(PHONE, unphone) !== line) continue;
+    line = line
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/(?:https?:\/\/|www\.)\S+/g, "")
+      .replace(/^#{1,6}\s*|\*\*|__|`|~~/g, "")
+      .replace(/^[-*+]\s+/, "• ")
+      .replace(/^(?:[-*_=]\s*){3,}$|^[•*]$/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!line && (!out.length || out.at(-1) === "")) continue;
+    length += line.length + 1;
+    if (length > max) {
+      out.push("…");
+      break;
+    }
+    out.push(line);
+  }
+  return out.join("\n").trim() || null;
+}
+
+function cleanDetails(d: RawDetails): Details | null {
+  const list = (values: unknown[] | undefined) => [...new Set((values ?? []).flatMap((v) => clean(v, 80) ?? []))].slice(0, 12);
+  const out: Details = {
+    about: aboutText(d.about),
+    themes: list(d.themes),
+    eligibility: list(d.eligibility),
+    prizes: list(d.prizes),
+    schedule: (d.schedule ?? []).flatMap((s) => {
+      const name = clean(s.name, 100);
+      return name ? [{ name, start: s.start ?? null, end: s.end ?? null }] : [];
+    }).slice(0, 12),
+    participants: typeof d.participants === "number" && Number.isInteger(d.participants) && d.participants > 0 ? d.participants : null,
+  };
+  return out.about || out.participants || out.themes.length || out.eligibility.length || out.prizes.length || out.schedule.length ? out : null;
 }
 
 /** Only http(s), with tracking parameters removed. */
@@ -114,6 +172,7 @@ export function normalise(found: Found, source: string, cities: Cities, now: Dat
     prize: clean(found.prize, 120),
     audience: clean(found.audience, 80),
     rev: found.rev ?? null,
+    details: found.details ? cleanDetails(found.details) : null,
   });
 }
 

@@ -26,6 +26,7 @@ export default {
       title: event.name ?? item.name,
       startsAt: toIso(event.startDate),
       endsAt: toIso(event.endDate, { endOfDay: true }),
+      details: { about: event.description },
     };
   },
 } satisfies Source;

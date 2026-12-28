@@ -8,6 +8,12 @@ const API = "https://unstop.com/api/public";
 const MODES = { online: "online", offline: "in-person", hybrid: "hybrid" } as const;
 const OFFLINE = /\boffline\b|on[- ]campus|in[- ]person|on[- ]site/i;
 
+const prizeLines = (prizes: any) =>
+  [prizes].flat().flatMap((p) => {
+    const amount = p?.cash > 0 ? `${p.currencyCode === "INR" ? "₹" : `${p.currencyCode ?? ""} `}${Number(p.cash).toLocaleString("en-IN")}` : "";
+    return p?.rank && amount ? [`${p.rank}: ${amount}`] : p?.rank ? [p.rank] : [];
+  });
+
 // Unstop files robo races, pitch contests and lab tests under "hackathons". A real one says so somewhere.
 const BUILD_EVENT = /hack|athon\b|-thon\b|ideathon|game[- ]?jam|build[- ]?(sprint|off|challenge)/i;
 
@@ -44,11 +50,15 @@ export default {
     // The list's start_date and end_date are when the listing opens and closes, not the event: only rounds say that.
     let startsAt: string | null = null;
     let endsAt: string | null = null;
-    // "2": how the dates are read changed, so cached ones are fetched again
-    let rev: string | null = createHash("sha1").update(JSON.stringify(["2", row.updated_at, row.end_date, row.region, reg.end_regn_dt])).digest("hex").slice(0, 12);
+    let schedule: { name: unknown; start: string | null; end: string | null }[] = [];
+    // "3": what is read from a competition changed, so cached ones are fetched again
+    let rev: string | null = createHash("sha1").update(JSON.stringify(["3", row.updated_at, row.end_date, row.region, reg.end_regn_dt])).digest("hex").slice(0, 12);
 
     const before = previous.get(url);
-    if (before && before.rev === rev) ({ mode, startsAt, endsAt } = before);
+    if (before && before.rev === rev) {
+      ({ mode, startsAt, endsAt } = before);
+      schedule = before.details?.schedule ?? [];
+    }
     else {
       try {
         const competition = (await http.json(`${API}/competition/${row.id}`))?.data?.competition;
@@ -60,9 +70,11 @@ export default {
         const dates = (list: any[], key: string) => list.map((d) => toIso(d[key])).filter((d) => d !== null).sort();
         startsAt = dates(onSite.length ? onSite : details, "start_date")[0] ?? null;
         endsAt = dates(details, "end_date").at(-1) ?? null;
+        schedule = details.map((d: any) => ({ name: d.title, start: toIso(d.start_date), end: toIso(d.end_date) }));
       } catch (e) {
         if (e instanceof Blocked) throw e;
         // keep what we knew; a new listing is only taken if its name alone shows it is a hackathon
+        schedule = before?.details?.schedule ?? [];
         if (before) ({ mode, startsAt, endsAt } = before);
         else if (!BUILD_EVENT.test(String(row.title))) return null;
         rev = null; // try again next run
@@ -89,6 +101,13 @@ export default {
       teamMax: reg.max_team_size,
       prize: prize(row.prizes ?? []),
       rev,
+      details: {
+        about: row.details,
+        prizes: prizeLines(row.prizes ?? []),
+        eligibility: (row.filters ?? []).filter((f: any) => f?.type === "eligible" && f.name !== "All").map((f: any) => f.name),
+        participants: row.registerCount,
+        schedule,
+      },
     };
   },
 } satisfies Source;

@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { MongoClient } from "mongodb";
 import { createClient } from "redis";
-import { Hackathon, Listing, SourceStatus, type SourceConfig, type Status } from "./schema.ts";
+import { Hackathon, Listing, SourceStatus, type Details, type SourceConfig, type Status } from "./schema.ts";
 
 const file = <T>(path: string): T => {
   try {
@@ -174,6 +174,28 @@ export async function readSite(): Promise<Site> {
   }
   memo = { at: Date.now(), site };
   return site;
+}
+
+/**
+ * The long text stays with each platform's own listing: it is too big for the list cache and the daily history.
+ * A page without it is still a useful page, so a failure here is only logged.
+ */
+export async function readDetails(links: Hackathon["links"]): Promise<{ source: string; url: string; details: Details }[]> {
+  try {
+    reader ??= mongo();
+    const { raw } = reader;
+    const found = await Promise.all(
+      links.map(async ({ source, url }) => {
+        const doc = await raw.findOne({ _id: source }, { projection: { listings: { $elemMatch: { url } } } });
+        const [listing] = valid<Listing>(Listing, doc?.listings ?? []);
+        return listing?.details ? [{ source, url, details: listing.details }] : [];
+      }),
+    );
+    return found.flat();
+  } catch (e) {
+    console.error(`details not loaded: ${(e as Error).message}`);
+    return [];
+  }
 }
 
 export async function closeCache() {
