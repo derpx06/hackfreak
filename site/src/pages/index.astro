@@ -72,20 +72,20 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
 <Layout status={status}>
   <div class:list={["intro", (narrowed || query.world) && "compact"]}>
     <div class="pitch">
-      <h1>Hackathons you can still register for</h1>
-      <p><b>{result.open.length}</b> open across India and online. <b>{closing}</b> close this week.</p>
+      <h1>Hackathons you can still register for <Crew size={120} class="peek" /></h1>
+      <p><b>{result.open.length}</b> open<span class="wide-only"> across India and online</span>. <b>{closing}</b> close this week.</p>
       <div class="finder">
         <label class="searchbox">
           <Icon name="search" />
           <input type="search" id="q" name="q" form="filters" value={query.q} placeholder="Name, city or organiser" aria-label="Search by name, city or organiser" autocomplete="off" />
           <kbd aria-hidden="true">/</kbd>
         </label>
-        <button type="button" class="near" data-near-me><Icon name="locate" />Near me</button>
+        <button type="button" class="near" data-near-me><Icon name="locate" /><span>Near me</span></button>
         <button form="filters" class="go">Search</button>
-        <Crew size={110} class="peek" />
       </div>
       <p id="near-note" class="note" role="status" hidden></p>
       <ul class="chips" id="chips">
+        <li class="open-filters"><button type="button" data-filters><Icon name="sliders" />Filters</button></li>
         {chips.map((c) => <li><a href={c.href} aria-current={c.on ? "true" : undefined}>{c.label}</a></li>)}
       </ul>
     </div>

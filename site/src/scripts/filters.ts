@@ -29,14 +29,21 @@ const drops = () => [...form.querySelectorAll<HTMLDetailsElement>("[data-drop]")
 setTimeout(() => document.documentElement.classList.add("live"), 600);
 const opener = form.querySelector<HTMLButtonElement>(".all")!;
 const done = form.querySelector<HTMLButtonElement>(".done")!;
+let from: HTMLElement = opener;
 function sheet(open: boolean) {
   if (open) for (const d of drops()) d.open = ["mode", "city", "when"].includes(d.dataset.drop!) || !!d.querySelector(".badge");
   form.classList.toggle("open", open);
   opener.setAttribute("aria-expanded", String(open));
   document.documentElement.classList.toggle("locked", open);
-  (open ? done : opener).focus();
+  (open ? done : from).focus();
 }
-opener.addEventListener("click", () => sheet(true));
+// the floating button, or the one among the quick choices while the stage is showing
+document.addEventListener("click", (event) => {
+  const button = (event.target as HTMLElement).closest<HTMLElement>("[data-filters], .filterbar .all");
+  if (!button) return;
+  from = button;
+  sheet(true);
+});
 done.addEventListener("click", () => sheet(false));
 form.addEventListener("click", (event) => event.target === form && sheet(false)); // the dimmed backdrop
 
@@ -85,29 +92,72 @@ document.addEventListener("click", (event) => {
   else change();
 });
 
-// the spotlight: the next event takes the stage when the line over its thumbnail has filled
-function show(spot: Element, index: number) {
-  const thumbs = [...spot.querySelectorAll<HTMLElement>("[data-go]")];
-  const at = (index + thumbs.length) % thumbs.length;
-  spot.querySelectorAll(".slide").forEach((slide, i) => slide.classList.toggle("on", i === at));
-  thumbs.forEach((thumb, i) => thumb.setAttribute("aria-pressed", String(i === at)));
-  // keep its thumbnail in view without moving the page
-  const rail = spot.querySelector<HTMLElement>(".rail")!;
-  const item = thumbs[at]!.parentElement!;
-  rail.scrollTo({ left: item.offsetLeft - (rail.clientWidth - item.clientWidth) / 2, behavior: "smooth" });
+// the stage: swipe, tap a poster at the side, use the arrows, or let the line under the middle one fill
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const faces = (spot: Element) => [...spot.querySelectorAll<HTMLElement>(".face")];
+const current = (spot: Element) => faces(spot).findIndex((f) => f.classList.contains("on"));
+
+/** Says which event is in the middle: its poster, its strip and its light. */
+function mark(spot: Element, at: number) {
+  for (const group of [".face", ".slide", ".glow > *"]) spot.querySelectorAll(group).forEach((el, i) => el.classList.toggle("on", i === at));
 }
-const current = (spot: Element) => Number(spot.querySelector<HTMLElement>('[data-go][aria-pressed="true"]')!.dataset.go);
+
+const middle = (flow: HTMLElement, face: HTMLElement) => face.offsetLeft - (flow.clientWidth - face.offsetWidth) / 2;
+
+let gliding: ReturnType<typeof setTimeout> | undefined;
+function show(spot: Element, index: number, glide = true) {
+  const all = faces(spot);
+  const at = (index + all.length) % all.length;
+  const flow = spot.querySelector<HTMLElement>(".flow")!;
+  mark(spot, at);
+  // while it is on its way, the posters it passes do not count
+  clearTimeout(gliding);
+  gliding = setTimeout(() => (gliding = undefined), 700);
+  flow.scrollTo({ left: middle(flow, all[at]!), behavior: glide && !calm.matches ? "smooth" : "auto" });
+}
+
+// a swipe: whichever poster comes to rest in the middle is the one
+let settle: ReturnType<typeof setTimeout>;
+document.addEventListener(
+  "scroll",
+  (event) => {
+    const flow = event.target;
+    if (!(flow instanceof HTMLElement) || !flow.classList.contains("flow") || gliding) return;
+    clearTimeout(settle);
+    settle = setTimeout(() => {
+      const spot = flow.parentElement!;
+      const away = faces(spot).map((face) => Math.abs(middle(flow, face) - flow.scrollLeft));
+      const at = away.indexOf(Math.min(...away));
+      if (at !== current(spot)) mark(spot, at);
+    }, 90);
+  },
+  true,
+);
+
 document.addEventListener("click", (event) => {
-  const button = (event.target as HTMLElement).closest<HTMLButtonElement>(".spot button");
-  const spot = button?.closest(".spot");
-  if (!button || !spot) return;
-  if (button.dataset.go) show(spot, Number(button.dataset.go));
-  else if (button.classList.contains("hold")) button.setAttribute("aria-pressed", String(button.getAttribute("aria-pressed") !== "true"));
+  const target = event.target as HTMLElement;
+  const spot = target.closest(".spot");
+  if (!spot) return;
+  const button = target.closest<HTMLButtonElement>("button");
+  const side = target.closest<HTMLElement>(".face:not(.on)");
+  if (button?.dataset.turn) show(spot, current(spot) + Number(button.dataset.turn));
+  else if (button?.classList.contains("hold")) button.setAttribute("aria-pressed", String(button.getAttribute("aria-pressed") !== "true"));
+  else if (side) {
+    // the first tap brings it to the middle; the next one opens it
+    event.preventDefault();
+    show(spot, faces(spot).indexOf(side));
+  }
 });
 document.addEventListener("animationend", (event) => {
   const spot = event.animationName === "fill" && (event.target as HTMLElement).closest(".spot");
   if (spot) show(spot, current(spot) + 1);
 });
+// a resize moves the middle
+addEventListener("resize", () => document.querySelectorAll(".spot").forEach((spot) => show(spot, current(spot), false)));
+
+// the header wears the stage's colours until the stage has scrolled away
+const past = new IntersectionObserver(([stage]) => root.classList.toggle("past-stage", !stage!.isIntersecting), { rootMargin: "-72px 0px 0px" });
+past.observe(document.querySelector(".intro")!);
 
 async function apply(url: string, push = true, delay = 150) {
   const turn = ++latest;
@@ -125,6 +175,8 @@ async function apply(url: string, push = true, delay = 150) {
       for (const id of ["results", "chips", "spotlight"]) document.getElementById(id)!.replaceWith(next.getElementById(id)!);
       paintView();
       paintSaved();
+      const spot = document.querySelector(".spot");
+      if (spot) show(spot, current(spot), false);
     };
     // when the hero folds away or comes back, the search box glides there
     if (intro.className !== nextIntro && document.startViewTransition) await document.startViewTransition(swap).updateCallbackDone;
@@ -240,9 +292,27 @@ form.addEventListener("change", (event) => {
 
 // typing searches after a short pause
 let timer: ReturnType<typeof setTimeout>;
-document.querySelector<HTMLInputElement>("#q")!.addEventListener("input", () => {
+const q = document.querySelector<HTMLInputElement>("#q")!;
+const seek = document.querySelector<HTMLInputElement>(".seek input")!;
+q.addEventListener("input", () => {
+  seek.value = q.value;
   clearTimeout(timer);
   timer = setTimeout(() => apply(address()), 350);
+});
+
+// the header's box is the same search, for someone far down the list: it brings the results up to them
+function find(delay: number) {
+  q.value = seek.value;
+  clearTimeout(timer);
+  timer = setTimeout(async () => {
+    await apply(address(), true, delay ? 150 : 0);
+    document.getElementById("results")!.scrollIntoView({ block: "start" });
+  }, delay);
+}
+seek.addEventListener("input", () => find(350));
+seek.form!.addEventListener("submit", (event) => {
+  event.preventDefault();
+  find(0);
 });
 form.addEventListener("submit", (event) => {
   event.preventDefault();

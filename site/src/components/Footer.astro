@@ -1,0 +1,54 @@
+---
+/** The foot: the ways in, the three of them sitting on the name, and where the listings come from. */
+import Crew from "./Crew.astro";
+import Icon from "./Icon.astro";
+import { moment } from "../lib/view.ts";
+import type { Status } from "../../../src/schema.ts";
+
+interface Props { name: string; status: Status | null; platforms: string[]; repo: string | undefined }
+const { name, status, platforms, repo } = Astro.props;
+---
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-cols">
+      <div class="foot-say">
+        <p class="foot-line">Find your people.<br />Ship something.</p>
+        <p>Open hackathons for students, gathered into one list. Always confirm dates on the official page.</p>
+        {status && <p class="fresh"><i aria-hidden="true"></i>Updated {moment(status.updatedAt)}</p>}
+      </div>
+      <nav aria-labelledby="f-browse">
+        <h2 id="f-browse">Browse</h2>
+        <ul>
+          <li><a href="/?mode=online">Online hackathons</a></li>
+          <li><a href="/?mode=in-person">In-person hackathons</a></li>
+          <li><a href="/?closes=7">Closing in a week</a></li>
+          <li><a href="/?fee=free">Free hackathons</a></li>
+          <li><a href="/?team=1">Solo hackathons</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="f-cities">
+        <h2 id="f-cities">Cities</h2>
+        <ul>
+          {["Bengaluru", "Delhi", "Mumbai", "Pune", "Hyderabad", "Chennai"].map((city) => <li><a href={`/?city=${city}`}>Hackathons in {city}</a></li>)}
+        </ul>
+      </nav>
+      <nav aria-labelledby="f-site">
+        <h2 id="f-site">This site</h2>
+        <ul>
+          <li><a href="/?saved=" data-saved-link>Your saved list</a></li>
+          {repo && <li><a href={`${repo}/issues/new?template=report.yml`} rel="noopener noreferrer" target="_blank">Report a wrong or unwanted listing</a></li>}
+          {repo && <li><a href={repo} rel="noopener noreferrer" target="_blank">Source code</a></li>}
+        </ul>
+      </nav>
+    </div>
+
+    <div class="word" aria-hidden="true">
+      <Crew state="happy" size={180} />
+      {/* drawn as a picture of the name, so it always spans the width exactly */}
+      <svg viewBox="0 0 1000 200"><text x="0" y="172" textLength="1000" lengthAdjust="spacingAndGlyphs">{name}</text></svg>
+    </div>
+
+    <p class="credit">{platforms.length > 0 && <>Listings from {platforms.join(", ")}. </>}Includes data from <a href="https://hackathons.hackclub.com" rel="noopener noreferrer" target="_blank">Hack Club Hackathons</a>. City locations from <a href="https://www.geonames.org" rel="noopener noreferrer" target="_blank">GeoNames</a> (CC BY 4.0).</p>
+  </div>
+  <a class="top" href="#main" aria-label="Back to the top"><Icon name="up" /></a>
+</footer>

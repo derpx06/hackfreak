@@ -1,0 +1,224 @@
+/* one lit room: a floating header, the stage, frosted surfaces over a soft light, and the foot */
+body { overflow-x: clip; }
+
+/* the light: the three colours of the tribe, very far out of focus, behind every page */
+:root { --glass: color-mix(in srgb, var(--card) 66%, transparent); --edge: light-dark(rgb(24 18 60 / .09), rgb(255 255 255 / .1)); }
+body::before { content: ""; position: fixed; z-index: -2; inset: 0; pointer-events: none; background:
+  radial-gradient(55% 55% at 8% 0%, light-dark(rgb(106 75 255 / .2), rgb(106 75 255 / .26)), transparent 70%),
+  radial-gradient(45% 50% at 100% 22%, light-dark(rgb(255 92 122 / .15), rgb(255 92 122 / .16)), transparent 70%),
+  radial-gradient(60% 55% at 35% 108%, light-dark(rgb(33 185 138 / .15), rgb(33 185 138 / .13)), transparent 70%); }
+/* and the middle event's artwork colours it */
+.glow { position: fixed; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+.glow img { position: absolute; top: -10%; left: 0; width: 100%; height: 90%; object-fit: cover; visibility: hidden; opacity: 0; filter: blur(90px) saturate(2); transition: opacity 1.2s, visibility 1.2s; }
+.glow img.on { visibility: visible; opacity: light-dark(.2, .3); }
+.glow { -webkit-mask-image: linear-gradient(#000 45%, transparent 92%); mask-image: linear-gradient(#000 45%, transparent 92%); }
+
+/* frosted surfaces */
+.ticket, .card, .quiet, .stats, .chips a, .views, .drop > summary { border-color: var(--edge); background-color: var(--glass); }
+.js .filterbar::before { border-color: transparent; background: none; }
+.past-stage.js .filterbar::before { border-color: var(--edge); background: color-mix(in srgb, var(--bg) 62%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); }
+.chips a[aria-current="true"] { border-color: var(--ink); background: var(--ink); }
+.views button[aria-pressed="true"] { background: var(--ink); }
+
+/* header: floats as a capsule, and docks into a bar once the stage has gone */
+header.bar { position: sticky; z-index: 9; top: .625rem; flex-wrap: nowrap; width: calc(100% - 1.25rem); max-width: calc(var(--max, 70rem) + .5rem); min-height: 3.75rem; margin: .625rem auto 0; padding-inline: .875rem .5rem; border: 1px solid var(--edge); border-radius: 1.125rem; background: var(--glass); box-shadow: var(--shadow); -webkit-backdrop-filter: blur(20px) saturate(1.7); backdrop-filter: blur(20px) saturate(1.7); transition: top .3s var(--ease), max-width .45s var(--ease), width .45s var(--ease), border-radius .3s; }
+.past-stage header.bar { top: 0; width: 100%; max-width: 100%; padding-inline: max(1rem, (100% - var(--max, 70rem)) / 2 + 1rem); border-width: 0 0 1px; border-radius: 0; background: color-mix(in srgb, var(--bg) 62%, transparent); }
+
+/* the hero */
+.intro:not(.compact) { padding-block: 1.25rem .25rem; }
+.intro:not(.compact) .pitch { justify-items: center; text-align: center; }
+.intro:not(.compact) h1 { max-width: 100%; font-size: clamp(1.875rem, min(4.2vw, 6vh), 3.25rem); line-height: 1.08; letter-spacing: -.045em; text-wrap: balance; }
+/* the three of them finish the headline: there they can never cover anything */
+.crew.peek { display: inline-block; width: 2.2em; height: auto; margin-left: .15em; vertical-align: -.1em; }
+.intro:not(.compact) .pitch > p:not(.note) { margin-top: .5rem; }
+.intro:not(.compact) .finder { max-width: 42rem; margin-top: 1.125rem; padding: .3125rem .3125rem .3125rem .625rem; border-color: var(--edge); border-radius: 2rem; background: var(--glass); box-shadow: var(--lift); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); text-align: left; }
+.intro:not(.compact) .finder:focus-within { border-color: var(--accent); box-shadow: 0 0 0 5px var(--soft), var(--lift); }
+.finder button { border-radius: 2rem; }
+.finder .go { padding-inline: 1.5rem; border-color: transparent; background: var(--accent); color: var(--accent-ink); }
+.finder .go:hover { border-color: transparent; background: color-mix(in srgb, var(--accent) 86%, var(--ink)); color: var(--accent-ink); }
+.intro:not(.compact) .chips { justify-content: safe center; margin-top: .625rem; }
+.chips a { border-radius: 2rem; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.chips a:hover { translate: 0 -2px; }
+.intro:not(.compact) .note { text-align: center; }
+.open-filters { display: none; }
+
+#spotlight { width: 100%; min-width: 0; }
+/* the posters are sized from the height of the window, so the list below always shows */
+.spot { --h: clamp(11rem, 29vh, 21rem); --w: min(76vw, calc(var(--h) * 16 / 9)); margin-top: .375rem; }
+.gallery { position: relative; margin: 0 calc(50% - 50vw); }
+.flow { position: relative; display: flex; margin: 0; padding: .875rem calc(50vw - var(--w) / 2) .5rem; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; perspective: 1600px; }
+/* fanned: each poster leans towards the middle one and tucks a little behind it */
+.face { position: relative; z-index: 1; flex: 0 0 var(--w); min-width: 0; margin-inline: -1.25rem; scroll-snap-align: center; transform-style: preserve-3d; }
+.face.on { z-index: 3; }
+.face a { position: relative; display: block; overflow: hidden; border-radius: 1.25rem; box-shadow: 0 30px 50px -30px rgb(10 6 40 / .65), 0 0 0 1px var(--edge); transition: transform .65s var(--ease), filter .65s, box-shadow .4s; }
+.js .face:not(.on) a { transform: rotateY(-26deg) scale(.86); filter: brightness(.68) saturate(.9); }
+.js .face:has(~ .face.on) a { transform: rotateY(26deg) scale(.86); }
+.js .face:not(.on) a:hover { filter: none; }
+.face .poster { aspect-ratio: 16 / 9; }
+.face .poster .front { transition: scale .8s var(--ease), opacity .35s; }
+.face.on a:hover .front { scale: 1.04; }
+.face .poster span { font-size: 3rem; }
+.face i { position: absolute; z-index: 2; top: 0; left: 0; width: 100%; height: 3px; }
+.face i::after { content: ""; display: block; height: 100%; background: var(--accent); scale: 0 1; transform-origin: left; }
+.turn, .hold { display: none; flex: none; place-items: center; width: 2.75rem; min-height: 2.75rem; padding: 0; border: 1px solid var(--edge); border-radius: 50%; background: var(--glass); box-shadow: var(--lift); color: var(--ink); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.js .turn, .js .hold { display: inline-grid; }
+.turn:hover, .hold:hover { border-color: var(--accent); background: var(--card); }
+.turn { position: absolute; z-index: 4; top: 50%; translate: 0 -50%; }
+.turn.prev { left: calc(50% - var(--w) / 2 - 1.375rem); }
+.turn.next { left: calc(50% + var(--w) / 2 - 1.375rem); }
+.turn.prev .icon { rotate: 180deg; }
+
+/* the ticket about the middle one, with its date torn off the front like a calendar leaf */
+.now { position: relative; z-index: 5; display: flex; align-items: center; gap: .5rem; max-width: 58rem; margin: -2.25rem auto 0; padding: .75rem; border: 1px solid var(--edge); border-radius: 1.375rem; background: color-mix(in srgb, var(--card) 74%, transparent); box-shadow: 0 30px 50px -32px rgb(10 6 40 / .55); -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8); }
+html:not(.js) .now { display: none; }
+.slides { display: grid; flex: 1; min-width: 0; }
+.slide { grid-area: 1 / 1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .75rem 1rem; min-width: 0; visibility: hidden; opacity: 0; translate: 0 .5rem; transition: opacity .35s, translate .5s var(--ease), visibility .35s; }
+.slide.on { visibility: visible; opacity: 1; translate: 0 0; }
+.tear { display: grid; justify-items: center; align-content: center; min-width: 4.25rem; height: 4.75rem; margin: 0; overflow: hidden; border: 1px solid var(--edge); border-radius: 1rem; background: var(--card); line-height: 1.1; }
+.tear span { font-size: .6875rem; font-weight: 600; color: var(--muted); }
+.tear b { font: 800 1.875rem/1 var(--display); letter-spacing: -.03em; }
+.tear.urgent { border-color: color-mix(in srgb, var(--urgent) 45%, transparent); }
+.tear.urgent b, .tear.urgent span:first-child { color: var(--urgent); }
+.slide-head { min-width: 0; }
+.slide-due { display: flex; align-items: center; gap: .625rem; min-width: 0; color: var(--muted); font-size: .8125rem; }
+.slide-due b { flex: none; color: var(--ink); font-weight: 600; }
+.slide-due b.urgent { color: var(--urgent); }
+.slide-by { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slide h2 { margin-top: .0625rem; font-size: 1.3125rem; line-height: 1.25; }
+.slide h2 a { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; color: var(--ink); text-decoration: none; }
+.slide h2 a:hover { color: var(--accent); }
+.slide dl { display: flex; flex-wrap: wrap; gap: .125rem 1rem; margin: .25rem 0 0; color: var(--muted); font-size: .8125rem; }
+.slide dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.slide dd { display: flex; align-items: center; gap: .375rem; margin: 0; }
+.slide dd .icon { width: .9375rem; height: .9375rem; }
+.slide-actions { grid-column: 1 / -1; display: flex; gap: .5rem; }
+.spot .button { flex: 1; justify-content: center; border-radius: 2rem; white-space: nowrap; }
+.spot .button .icon { transition: translate .25s var(--spring); }
+.spot .button:hover .icon { translate: 4px 0; }
+.spot .keep { width: 2.75rem; padding: 0; border-color: var(--edge); border-radius: 50%; }
+.spot .keep[aria-pressed="true"] .icon { fill: currentColor; }
+.hold { box-shadow: none; }
+.hold .icon:last-child, .hold[aria-pressed="true"] .icon:first-child { display: none; }
+.hold[aria-pressed="true"] .icon:last-child { display: block; }
+@media (prefers-reduced-motion: no-preference) {
+  .js .face.on i::after { animation: fill 7s linear forwards; }
+  /* nothing moves on while it is being read, pointed at, or out of sight */
+  .spot:hover i::after, .spot:focus-within i::after, .spot:has(.hold[aria-pressed="true"]) i::after, .past-stage .spot i::after { animation-play-state: paused; }
+}
+@media (prefers-reduced-motion: reduce) { .js .hold { display: none; } }
+@keyframes fill { from { scale: 0 1; } to { scale: 1 1; } }
+.intro.compact .spot { display: none; }
+
+/* an event with no picture still looks like itself */
+.poster { background: var(--soft); }
+.poster span { color: var(--accent); }
+
+@media (min-width: 64rem) {
+  .slide { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .slide-actions { grid-column: auto; }
+  .spot .button { flex: 0 1 auto; }
+}
+
+/* a short laptop screen: the quick choices move up beside the search to leave the list in view */
+@media (min-width: 72rem) and (max-height: 52rem) {
+  .intro:not(.compact) .pitch { grid-template-columns: minmax(0, 34rem) auto; justify-content: center; column-gap: .625rem; }
+  .intro:not(.compact) .pitch > :is(h1, p) { grid-column: 1 / -1; }
+  .intro:not(.compact) .finder { margin-top: .75rem; }
+  .intro:not(.compact) .chips { align-self: center; margin-top: .75rem; }
+}
+
+/* the foot of the page: a pane of the same glass */
+.foot { position: relative; overflow: hidden; margin: 5rem .625rem .625rem; border: 1px solid var(--edge); border-radius: 1.75rem; background: var(--glass); color: var(--muted); font-size: .875rem; }
+.foot h2 { color: var(--ink); font-size: 1rem; }
+.foot .wrap a { color: var(--ink); text-decoration: none; background: linear-gradient(currentColor 0 0) left 100% / 0 1px no-repeat; transition: background-size .28s var(--ease), color .18s; }
+.foot .wrap a:hover { color: var(--accent); background-size: 100% 1px; }
+.foot .wrap a.button { background: var(--ink); color: var(--bg); }
+.foot-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.25rem 1.25rem; padding-block: 3.5rem 1rem; }
+.foot-say { grid-column: 1 / -1; }
+.foot-say p { max-width: 34ch; margin-top: .75rem; }
+.foot-say .foot-line { margin-top: 0; color: var(--ink); font: 800 clamp(1.75rem, 3vw, 2.25rem)/1.1 var(--display); letter-spacing: -.035em; }
+.foot-say .fresh { display: flex; align-items: center; gap: .5rem; color: var(--ink); }
+.fresh i { width: .5rem; height: .5rem; border-radius: 50%; background: #21b98a; }
+.foot-cols ul { display: grid; gap: .125rem; margin: .625rem 0 0; padding: 0; list-style: none; }
+.foot-cols li a { display: inline-block; padding-block: .3125rem; }
+@media (min-width: 56rem) {
+  .foot-cols { grid-template-columns: 1.6fr 1fr 1.2fr 1fr; }
+  .foot-say { grid-column: auto; }
+}
+.word { position: relative; margin-top: 6rem; }
+.word svg { display: block; width: 100%; overflow: visible; }
+.word text { fill: light-dark(rgb(84 54 224 / .16), rgb(168 150 255 / .17)); font: 800 222px var(--display); letter-spacing: -.02em; }
+.word .crew { position: absolute; left: 46%; bottom: 89%; width: clamp(5.5rem, 14%, 10rem); color: var(--ink); }
+.credit { padding-block: 1.25rem 1.5rem; border-top: 1px solid var(--edge); font-size: .8125rem; }
+
+/* a search box that is there once the hero's has scrolled away, and on every other page */
+.seek { display: flex; flex: 1 1 0; align-items: center; gap: .5rem; min-width: 0; max-width: 24rem; height: 2.5rem; margin-inline: auto; padding: 0 .875rem; border: 1px solid var(--edge); border-radius: 2rem; background: var(--card); color: var(--muted); transition: border-color .2s, box-shadow .2s, opacity .25s, visibility .25s; }
+.seek:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--soft); }
+.seek .icon { flex: none; }
+.seek input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--ink); font-size: .9375rem; outline: none; }
+.seek input::placeholder { color: var(--muted); }
+html:not(.past-stage) body:has(.intro) .seek:not(:focus-within) { visibility: hidden; opacity: 0; }
+#results { scroll-margin-top: 8.5rem; }
+
+@media (max-width: 23.99rem) {
+  .brand { font-size: 1rem; }
+  .brand .mark { width: 1.5rem; height: 1.5rem; }
+  .bar nav a { padding: 0 .375rem; }
+  .google { gap: .375rem; }
+}
+/* on a phone the artwork needs less room, and the header keeps to one line */
+.bar nav { flex: none; flex-wrap: nowrap; align-items: center; }
+@media (max-width: 39.99rem) {
+  header.bar { padding-inline: .75rem .375rem; }
+  /* no room for both: once the hero has gone, the search box takes the header */
+  .seek { display: none; }
+  html.past-stage body:has(.intro) .seek, body:has(.intro) .seek:focus-within { display: flex; margin-inline: .5rem; }
+  html.past-stage body:has(.intro) header.bar :is(.name, [data-saved-link], .theme) { display: none; }
+  .bar nav a { padding: 0 .5rem; font-size: .875rem; }
+  .bar nav .google { margin-left: .125rem; padding: 0 .625rem; }
+  .wide-only { display: none; }
+  .intro:not(.compact) .finder { flex-wrap: nowrap; }
+  .intro:not(.compact) .searchbox { flex: 1 1 0; padding: 0 .25rem; }
+  .intro:not(.compact) .finder button { flex: none; }
+  .intro:not(.compact) .finder .go { padding-inline: 1rem; }
+  .intro:not(.compact) .near { width: 2.75rem; padding: 0; }
+  .intro:not(.compact) .near span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .js .turn { display: none; }
+  .now { margin-top: -1.25rem; }
+  .slide { gap: .625rem .75rem; }
+  .slide .tear { min-width: 3.5rem; height: 4.25rem; }
+  .slide dl div:nth-child(n+3) { display: none; }
+  .now .hold { position: absolute; top: .5rem; right: .5rem; width: 2.25rem; min-height: 2.25rem; }
+  .slide-due { padding-right: 2.25rem; }
+  .count { min-height: 0; }
+  html:not(.rows) .cover .poster { aspect-ratio: 2 / 1; }
+}
+@media (max-width: 55.99rem) {
+  html:not(.at-foot) body:has(#filters) .top { display: none; }
+  /* on the stage the filters are one of the quick choices, so nothing floats over the artwork */
+  .js .intro:not(.compact) .open-filters { display: block; }
+  .open-filters button { min-height: 2.5rem; padding: 0 .875rem; border-color: var(--ink); border-radius: 2rem; background: var(--ink); color: var(--bg); font-size: .875rem; }
+  html.js:not(.past-stage) body:has(.intro:not(.compact)) .filterbar:not(.open) .all { visibility: hidden; }
+}
+
+/* once a search or filter is on, the hero folds into one line: search, with the quick choices beside it */
+.intro.compact { padding-block: 1.125rem .25rem; }
+.intro.compact h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.intro.compact .pitch { display: flex; flex-wrap: wrap; align-items: center; gap: .625rem; }
+.intro.compact .finder { flex: 1 1 28rem; flex-wrap: nowrap; max-width: none; margin: 0; padding: .375rem; }
+.intro.compact .searchbox { flex: 1 1 0; }
+.intro.compact .finder button { flex: none; }
+.intro.compact .chips { margin: 0; padding-block: .25rem; }
+.intro.compact .note:not(:empty) { flex-basis: 100%; margin: 0; }
+.intro.compact + .list #results { padding-top: .875rem; }
+.intro.compact + .list .count { font-size: 1.0625rem; }
+.intro.compact + .list .count b { font-size: 1.75rem; }
+.count a { min-height: 2.25rem; padding: 0 .875rem; border: 1px solid var(--line); border-radius: 2rem; background: var(--card); color: var(--ink); font-size: .8125rem; font-weight: 600; text-decoration: none; transition: border-color .18s, background-color .18s; }
+.count a:hover { border-color: var(--muted); background: var(--soft); }
+#results > .hint { margin-top: .25rem; font-size: .8125rem; }
+@media (max-width: 39.99rem) {
+  .intro.compact .finder { flex-basis: 100%; }
+  .intro.compact .searchbox { padding: 0 .375rem; }
+  .intro.compact .near { width: 2.75rem; padding: 0; }
+  .intro.compact .near span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

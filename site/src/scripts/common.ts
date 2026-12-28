@@ -67,7 +67,9 @@ document.addEventListener("click", async (event) => {
 
 document.addEventListener("keydown", (event) => {
   const typing = (event.target as HTMLElement).matches("input, select, textarea");
-  const box = document.querySelector<HTMLInputElement>("#q");
+  // the header's box once the hero's has scrolled away, or on a page that has no other
+  const near = document.documentElement.classList.contains("past-stage") ? document.querySelector<HTMLInputElement>(".seek input") : null;
+  const box = near ?? document.querySelector<HTMLInputElement>("#q") ?? document.querySelector<HTMLInputElement>(".seek input");
   if (box && !typing && (event.key === "/" || (event.key.toLowerCase() === "k" && (event.ctrlKey || event.metaKey)))) {
     event.preventDefault();
     box.focus();

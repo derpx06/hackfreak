@@ -121,5 +121,5 @@ createServer(async (req, res) => {
 }).listen(4332, "127.0.0.1");
 Object.assign(globalThis, { fakeGoogle: "http://127.0.0.1:4330", fakeGitHub: "http://127.0.0.1:4332" });
 
-Object.assign(process.env, { PORT: "4329", GOOGLE_CLIENT_ID: "e2e-client", GOOGLE_CLIENT_SECRET: "e2e-secret", GITHUB_CLIENT_ID: "e2e-gh", GITHUB_CLIENT_SECRET: "e2e-gh-secret", SITE_URL: "http://127.0.0.1:4329" });
+Object.assign(process.env, { PORT: "4329", GOOGLE_CLIENT_ID: "e2e-client", GOOGLE_CLIENT_SECRET: "e2e-secret", GITHUB_CLIENT_ID: "e2e-gh", GITHUB_CLIENT_SECRET: "e2e-gh-secret", SITE_URL: "http://127.0.0.1:4329", STATUS_PASSWORD: "e2e-status" });
 await import("../site/dist/server/entry.mjs" as string);

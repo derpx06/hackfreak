@@ -1,7 +1,19 @@
 ---
+/** For whoever runs the site: not linked anywhere, and behind a password. */
+import { createHash, timingSafeEqual } from "node:crypto";
 import Layout from "../layouts/Layout.astro";
 import { readConfig, readSite } from "../../../src/store.ts";
 import { moment } from "../lib/view.ts";
+
+// without a password set there is no such page. Basic auth has no lockout, so make the password long
+const password = process.env.STATUS_PASSWORD;
+if (!password) return new Response(null, { status: 404 });
+const given = Buffer.from((Astro.request.headers.get("authorization") ?? "").replace(/^Basic /i, ""), "base64").toString();
+const digest = (v: string) => createHash("sha256").update(v).digest();
+if (!timingSafeEqual(digest(given.slice(given.indexOf(":") + 1)), digest(password)))
+  return new Response("A password is needed.", { status: 401, headers: { "www-authenticate": 'Basic realm="Source health", charset="UTF-8"', "cache-control": "no-store" } });
+Astro.response.headers.set("cache-control", "no-store");
+Astro.response.headers.set("x-robots-tag", "noindex");
 
 const { status } = await readSite();
 const config = readConfig();
