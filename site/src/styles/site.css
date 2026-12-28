@@ -367,7 +367,7 @@ input[name="world"]:checked::after { translate: 1.125rem 0; }
 .timeline { margin: 0; padding: 0; list-style: none; }
 .timeline li { position: relative; padding: 0 0 1.25rem 1.875rem; }
 .timeline li::before { content: ""; position: absolute; z-index: 1; top: .3rem; left: 0; width: .875rem; height: .875rem; border: 2px solid var(--accent); border-radius: 50%; background: var(--bg); }
-.timeline li:not(:last-child)::after { content: ""; position: absolute; top: 1.2rem; bottom: -.3rem; left: .375rem; border-left: 2px solid var(--line); }
+.timeline li:not(:last-child)::after { content: ""; position: absolute; top: 1.2rem; bottom: -.3rem; left: .375rem; width: 2px; background: var(--line); }
 .timeline li.key::before { background: var(--accent); box-shadow: 0 0 0 5px var(--soft); }
 .timeline li.past { color: var(--muted); }
 .timeline li.past::before { border-color: var(--muted); }
