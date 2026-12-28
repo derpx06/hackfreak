@@ -343,34 +343,90 @@ test("shows a grid, switches to a list and remembers it", async ({ page }) => {
   await expect(page.getByRole("button", { name: "List" })).toHaveAttribute("aria-pressed", "true");
 });
 
-test("puts events on a stage, turns through them and folds it away for a search", async ({ page }) => {
+test("shows what closes soon in one row of equal cards that moves along", async ({ page }) => {
   await page.goto("/");
   const spot = page.getByRole("region", { name: "Closing soon" });
-  const title = spot.locator(".slide.on h2");
-  const first = (await title.textContent())!;
-  await expect(spot.locator(".slide.on dt")).toHaveText(["When", "Where", "Team", "Prizes"]);
-  await spot.getByRole("button", { name: "Next event" }).click();
-  await expect(title).not.toHaveText(first);
-  await spot.getByRole("button", { name: "Previous event" }).click();
-  await expect(title).toHaveText(first);
-  // a poster at the side comes to the middle when tapped, without leaving the page
-  await spot.locator(".face").nth(2).click({ position: { x: 24, y: 40 } });
-  await expect(spot.locator(".face").nth(2)).toHaveClass(/\bon\b/);
-  await expect(spot.locator(".slide").nth(2)).toHaveClass(/\bon\b/);
-  expect(new URL(page.url()).pathname).toBe("/");
-  // it moves on by itself, and stops when asked
-  await spot.getByRole("button", { name: "Stop changing events" }).click();
-  expect(await spot.locator(".face.on i").evaluate((e) => getComputedStyle(e, "::after").animationPlayState)).toBe("paused");
-  await spot.getByRole("button", { name: "Stop changing events" }).click();
+  const row = spot.locator(".reel");
+  const at = () => row.evaluate((e) => Math.round(e.scrollLeft));
+  const widths = await spot.locator(".reel li").evaluateAll((cards) => [...new Set(cards.map((c) => Math.round(c.getBoundingClientRect().width)))]);
+  expect(widths).toHaveLength(1);
+  // nothing lies over the row: the buttons sit above it
+  const next = spot.getByRole("button", { name: "Next events" });
+  expect((await next.boundingBox())!.y + (await next.boundingBox())!.height).toBeLessThanOrEqual((await row.boundingBox())!.y + 1);
+  await next.click();
+  await expect.poll(at).toBeGreaterThan(0);
+  await spot.getByRole("button", { name: "Previous events" }).click();
+  await expect.poll(at).toBe(0);
+  // it moves on by itself once nobody is on it, unless stopped
+  await spot.getByRole("button", { name: "Stop moving" }).click();
   await page.mouse.move(0, 0);
   await page.evaluate(() => (document.activeElement as HTMLElement).blur());
-  const before = (await title.textContent())!;
-  await expect(title).not.toHaveText(before, { timeout: 10_000 });
+  await page.waitForTimeout(5200);
+  expect(await at()).toBe(0);
+  await spot.getByRole("button", { name: "Stop moving" }).click();
+  await page.mouse.move(0, 0);
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await expect.poll(at, { timeout: 10_000 }).toBeGreaterThan(0);
   await noSideScroll(page);
   await page.getByRole("searchbox").fill("orbit");
   await expect(spot).toHaveCount(0);
   await page.getByRole("searchbox").fill("");
   await expect(spot).toBeVisible();
+});
+
+test("the tribe answers a poke, and the foot ends on the name", async ({ page }) => {
+  await page.goto("/");
+  const pal = page.locator("h1 .crew .pal0");
+  await pal.click({ force: true }); // they never stop breathing, so are never "stable"
+  await expect(pal).toHaveClass(/\bjoy\b/);
+  await pal.click({ force: true });
+  await expect(pal).toHaveClass(/\bwow\b/);
+  await expect(pal).not.toHaveClass(/\bwow\b/, { timeout: 4000 });
+  // the name is the last thing on the page
+  const gap = await page.evaluate(() => document.body.scrollHeight - (document.querySelector(".word")!.getBoundingClientRect().bottom + scrollY));
+  expect(gap).toBeLessThanOrEqual(2);
+});
+
+test("looks further than 100 km when nothing is near, and offers cities when the browser will not say", async ({ browser }) => {
+  // Goa: nothing within 100 km of it in the samples, but Pune is within 500
+  const far = await browser.newContext({ geolocation: { latitude: 15.49, longitude: 73.83 }, permissions: ["geolocation"] });
+  const page = await far.newPage();
+  await page.goto("/");
+  await page.getByRole("button", { name: "Near me" }).click();
+  await expect(page.locator("#near-note")).toContainText("goes out to 500 km");
+  await expect(page).toHaveURL(/within=500/);
+  await expect(page.locator(".ticket").first()).toBeVisible();
+  await far.close();
+
+  const refused = await (await browser.newContext({ permissions: [] })).newPage();
+  await refused.goto("/");
+  await refused.getByRole("button", { name: "Near me" }).click();
+  await refused.locator("#near-note").getByRole("button", { name: "Pune" }).click();
+  await expect(refused).toHaveURL(/near=Pune/);
+});
+
+test("an event can be sent round, and one held in person shows where", async ({ page, context }) => {
+  // only the map's address is checked: nothing here depends on reaching Google
+  await page.goto("/?q=Delhi+Buildathon");
+  await page.getByRole("link", { name: "Delhi Buildathon" }).click();
+  const share = page.getByRole("region", { name: "Save and share" });
+  await expect(share.getByRole("link", { name: "Share on WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=Delhi%20Buildathon.*%2Fevent%2Fdelhi-buildathon/);
+  for (const name of ["Share on WhatsApp", "Share on Telegram", "Share on LinkedIn", "Share on X"]) await expect(share.getByRole("link", { name })).toHaveAttribute("rel", "noopener noreferrer");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await share.getByRole("button", { name: "Copy link" }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("/event/delhi-buildathon");
+  await expect(page.locator(".venue iframe")).toHaveAttribute("src", /^https:\/\/www\.google\.com\/maps\?q=.*Delhi.*&output=embed$/);
+  await expect(page.getByRole("link", { name: "Directions" })).toHaveAttribute("href", /maps\/dir\/\?api=1&destination=/);
+  // the preview comes after the artwork and the share buttons, and on a phone after the whole event
+  const top = async (selector: string) => (await page.locator(selector).first().boundingBox())!.y;
+  expect(await top(".venue")).toBeGreaterThan(await top(".share"));
+  if (page.viewportSize()!.width < 640) expect(await top(".venue")).toBeGreaterThan(await top(".event-main"));
+  await noSideScroll(page);
+
+  await page.goto("/?q=orbit");
+  await page.getByRole("link", { name: "Code Orbit Online" }).click();
+  await expect(page.getByRole("region", { name: "Save and share" })).toBeVisible();
+  await expect(page.locator(".venue")).toHaveCount(0);
 });
 
 test("keeps one filter dropdown open at a time on a wide screen", async ({ page }) => {
@@ -413,6 +469,9 @@ test("shows the first cards without scrolling, and keeps search in reach further
   await expect(seek).toHaveCount(0);
   await page.mouse.wheel(0, 1600);
   await expect(seek).toBeVisible();
+  // the header and the filters are one sheet of glass, not two that blur differently
+  await expect(page.locator("html")).toHaveClass(/\bjoined\b/);
+  expect(await page.locator("header.bar").evaluate((e) => getComputedStyle(e).backdropFilter)).toBe("none");
   await seek.fill("orbit");
   await expect(titles(page)).toHaveText(["Code Orbit Online"]);
   await expect(page.locator("#q")).toHaveValue("orbit");

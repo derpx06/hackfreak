@@ -61,7 +61,7 @@ const WIDE = ["devfolio", "hackclub", "commudle"];
 const spot = browsing
   ? [...new Map(result.scope.filter((e) => e.poster && e.registrationDeadline).map((e) => [e.organiser ?? e.id, e])).values()]
       .sort((a, b) => Number(WIDE.includes(b.links[0]!.source)) - Number(WIDE.includes(a.links[0]!.source)) || a.registrationDeadline!.localeCompare(b.registrationDeadline!))
-      .slice(0, 12)
+      .slice(0, 24)
   : [];
 const sortLabel = { deadline: "", starts: ", by start date", new: ", newest first", near: ", nearest first" }[query.sort as "deadline"]; // the usual order goes without saying
 const picked = [query.mode, query.city, query.state, query.source, query.topic].reduce((n, l) => n + l.length, 0) + [query.team, query.fee, query.prize, query.closes, query.starts, query.fresh, query.open, query.near, query.world].filter(Boolean).length;
@@ -73,7 +73,6 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
   <div class:list={["intro", (narrowed || query.world) && "compact"]}>
     <div class="pitch">
       <h1>Hackathons you can still register for <Crew size={120} class="peek" /></h1>
-      <p><b>{result.open.length}</b> open<span class="wide-only"> across India and online</span>. <b>{closing}</b> close this week.</p>
       <div class="finder">
         <label class="searchbox">
           <Icon name="search" />
@@ -85,18 +84,18 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
       </div>
       <p id="near-note" class="note" role="status" hidden></p>
       <ul class="chips" id="chips">
-        <li class="open-filters"><button type="button" data-filters><Icon name="sliders" />Filters</button></li>
         {chips.map((c) => <li><a href={c.href} aria-current={c.on ? "true" : undefined}>{c.label}</a></li>)}
       </ul>
     </div>
     <div id="spotlight">
-      {spot.length >= 3 && <Spotlight events={spot} config={config} />}
+      {spot.length >= 3 && <Spotlight events={spot} config={config} open={result.open.length} week={closing} />}
     </div>
   </div>
 
   <div class="list">
   <form method="get" action="/" id="filters" class="filterbar" role="search" aria-label="Filter hackathons">
     {query.saved && <input type="hidden" name="saved" value={query.saved.join(",")} />}
+    <label class="find"><Icon name="search" /><input type="search" value={query.q} placeholder="Search hackathons" aria-label="Search hackathons" autocomplete="off" /></label>
     <button type="button" class="all" aria-expanded="false" aria-controls="panel"><Icon name="sliders" />Filters<b class="badge" data-picked>{picked || ""}</b></button>
     <div class="side" id="panel">
     <div class="side-head">
@@ -158,12 +157,14 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
   <div id="results">
     <p class="count">
       <span><b>{result.total}</b> {query.saved ? (result.total === 1 ? "saved hackathon" : "saved hackathons") : `${heading}${scope}`}{sortLabel}</span>
-      {narrowed || query.world ? <a href="/">Clear all filters</a> : null}
+      {narrowed || query.world ? <a href="/">{query.saved ? "See all hackathons" : "Clear all filters"}</a> : null}
     </p>
-    <div class="views" role="group" aria-label="Layout">
-      <button type="button" data-view="grid" aria-pressed="true"><Icon name="grid" />Grid</button>
-      <button type="button" data-view="rows" aria-pressed="false"><Icon name="list" />List</button>
-    </div>
+    {result.total > 0 && (
+      <div class="views" role="group" aria-label="Layout">
+        <button type="button" data-view="grid" aria-pressed="true"><Icon name="grid" />Grid</button>
+        <button type="button" data-view="rows" aria-pressed="false"><Icon name="list" />List</button>
+      </div>
+    )}
     {result.located && (
       <p class="hint">
         Online events are not tied to a place, so they are left out. Distances are approximate.

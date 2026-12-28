@@ -10,5 +10,5 @@ const hue = [...title].reduce((n, c) => (n * 31 + c.codePointAt(0)!) % 8, 0);
 <div class={`poster tone-${hue}`}>
   <span aria-hidden="true">{initials.toUpperCase()}</span>
   {src && <img class="back-art" src={src} alt="" loading={eager ? "eager" : "lazy"} decoding="async" referrerpolicy="no-referrer" />}
-  {src && <img class="front" src={src} alt="" loading={eager ? "eager" : "lazy"} decoding="async" referrerpolicy="no-referrer" />}
+  {src && <img class="front" src={src} alt="" loading={eager ? "eager" : "lazy"} decoding={eager ? "sync" : "async"} referrerpolicy="no-referrer" />}
 </div>

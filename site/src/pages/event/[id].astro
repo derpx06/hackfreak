@@ -3,6 +3,7 @@ import Crew from "../../components/Crew.astro";
 import EventTeams from "../../components/EventTeams.astro";
 import Icon from "../../components/Icon.astro";
 import Poster from "../../components/Poster.astro";
+import Share from "../../components/Share.astro";
 import Ticket from "../../components/Ticket.astro";
 import Layout from "../../layouts/Layout.astro";
 import { isLive } from "../../../../src/pipeline/normalise.ts";
@@ -22,10 +23,16 @@ const deadline = lastMinute(e?.registrationDeadline ?? null);
 const left = daysLeft(deadline, now);
 const part = (options: Intl.DateTimeFormatOptions) => (deadline ? new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", ...options }).format(new Date(deadline)) : "");
 const where = !e ? "" : e.mode === "online" ? "Online, join from anywhere" : [...new Set([e.venue, ...[e.city, e.state, e.country].filter((v) => v && !e.venue?.toLowerCase().includes(v.toLowerCase()))].filter(Boolean))].join(", ").replace(/,(?=\p{L})/gu, ", ") || NONE;
-const map = e && e.mode !== "online" && (e.venue || e.city) ? `https://www.openstreetmap.org/search?query=${encodeURIComponent(where)}` : null;
+// a place we can point a map at: never for an online event, and never a placeholder like "TBA"
+const venue = e?.venue && !/^(tba|tbd|online|virtual|to be |not )/i.test(e.venue.trim()) ? e.venue : null;
+const spot = e && e.mode !== "online" && (venue || e.city) ? where : null;
+const q = spot ? encodeURIComponent(spot) : "";
 const platforms = e ? new Intl.ListFormat("en-GB").format(new Set(e.links.map((l) => platformName(l.source, config)))) : "";
 
 const teaming = !!e && !!authConfig() && room(e) > 0;
+// the message a friend receives carries the date, not "in 3 days", which goes stale in a chat
+const link = e ? new URL(`/event/${e.id}`, process.env.SITE_URL ?? Astro.url.origin).href : "";
+const invite = e ? `${e.title}${deadline ? `: registration closes ${part({ day: "numeric", month: "long" })}` : ""}. Want to team up?` : "";
 
 // each platform tells its own part of the story: take the fullest version of each
 const told = e ? await readDetails(e.links) : [];
@@ -80,6 +87,19 @@ const similar = e
     <article class="event">
       <div class="event-side" style={`--shared:p-${e.id}`}>
         <Poster src={e.poster} title={e.title} eager />
+        <Share id={e.id} url={link} title={e.title} text={invite} />
+        {/* a small preview, low in the side column: useful, but never in the way of registering */}
+        {spot && (
+          <section class="venue" aria-labelledby="venue-head">
+            <h2 id="venue-head">Where it happens</h2>
+            <iframe src={`https://www.google.com/maps?q=${q}&output=embed`} title={`Map of ${spot}`} loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" allowfullscreen></iframe>
+            <p>{spot}{!venue && <small>The exact venue is not announced, so this shows the city.</small>}</p>
+            <p class="map-go">
+              <a href={`https://www.google.com/maps/dir/?api=1&destination=${q}`} target="_blank" rel="noopener noreferrer"><Icon name="locate" />Directions</a>
+              <a href={`https://www.google.com/maps/search/?api=1&query=${q}`} target="_blank" rel="noopener noreferrer"><Icon name="map" />Google Maps</a>
+            </p>
+          </section>
+        )}
         <div class="host">
           {e.organiser && <p>Hosted by<b>{e.organiser}</b></p>}
           <p>Listed on {platforms}</p>
@@ -105,7 +125,7 @@ const similar = e
             <span class="tile" aria-hidden="true"><Icon name={e.mode === "online" ? "globe" : "pin"} /></span>
             <span>
               <b>{where === NONE ? "Place not announced" : where}</b>
-              {map && <small><a href={map} target="_blank" rel="noopener noreferrer">Open map</a></small>}
+              {spot && <small><a href={`https://www.google.com/maps/search/?api=1&query=${q}`} target="_blank" rel="noopener noreferrer">Open in Google Maps</a></small>}
             </span>
           </p>
         </header>
@@ -120,8 +140,6 @@ const similar = e
               ))}
             </p>
             <p class="actions">
-              <button type="button" class="plain" data-save={e.id} aria-pressed="false"><Icon name="save" />Save</button>
-              <button type="button" class="plain" data-share><Icon name="share" />Share</button>
               {deadline && <a class="plain" href={`/event/${e.id}.ics`}><Icon name="calendar" />Add to calendar</a>}
               {teaming && <a class="plain" href="#teams">Find a team</a>}
             </p>

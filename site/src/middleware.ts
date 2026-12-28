@@ -41,6 +41,6 @@ export const onRequest = defineMiddleware(async (context, next) => {
   response.headers.set("x-content-type-options", "nosniff");
   response.headers.set("permissions-policy", "geolocation=(self), camera=(), microphone=()");
   response.headers.set("referrer-policy", "strict-origin-when-cross-origin");
-  response.headers.set("content-security-policy", "default-src 'self'; img-src 'self' https: http: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+  response.headers.set("content-security-policy", "default-src 'self'; img-src 'self' https: http: data:; frame-src https://www.google.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
   return response;
 });

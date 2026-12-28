@@ -38,24 +38,23 @@ const pals = [
         <ellipse cx={l - rx * 0.7} cy={y - ry * 2} rx={rx * 0.8} ry={ry * 0.45} fill="#fff" opacity=".3" transform={`rotate(-30 ${l - rx * 0.7} ${y - ry * 2})`} />
         <ellipse cx={l - rx * 1.05} cy={y + ry * 1.15} rx={rx * 0.62} ry={ry * 0.34} fill="#ff9db4" opacity=".55" />
         <ellipse cx={r + rx * 1.05} cy={y + ry * 1.15} rx={rx * 0.62} ry={ry * 0.34} fill="#ff9db4" opacity=".55" />
-        {state === "sleep" || state === "happy" ? (
-          <g fill="none" stroke="#1b1630" stroke-width="2.600" stroke-linecap="round">
-            {[l, r].map((x) => <path d={`M${x - rx * 0.8} ${y}q${rx * 0.8} ${state === "happy" ? -ry * 0.9 : ry * 0.7} ${rx * 1.6} 0`} />)}
-          </g>
-        ) : (
-          <g class="eyes">
-            {[l, r].map((x) => (
-              <g>
+        {[l, r].map((x, side) => (
+          <g class:list={["face-eye", side ? "r" : "l"]}>
+            <g class="eye">
+              <g class="eyes">
                 <ellipse cx={x} cy={y} rx={rx} ry={ry} fill="#fff" />
                 <g class="look">
                   <circle cx={x} cy={y + 1} r={pupil} fill="#1b1630" />
                   <circle cx={x + pupil * 0.38} cy={y + 1 - pupil * 0.4} r={pupil * 0.36} fill="#fff" />
                 </g>
               </g>
-            ))}
+            </g>
+            <path class="arc" d={`M${x - rx * 0.8} ${y}q${rx * 0.8} ${state === "sleep" ? ry * 0.7 : -ry * 0.9} ${rx * 1.6} 0`} fill="none" stroke="#1b1630" stroke-width="2.600" stroke-linecap="round" />
+            <path class="heart" d={`M${x} ${y + ry * 0.75}C${x - rx * 1.9} ${y - ry * 0.35} ${x - rx * 0.7} ${y - ry * 1.3} ${x} ${y - ry * 0.3}C${x + rx * 0.7} ${y - ry * 1.3} ${x + rx * 1.9} ${y - ry * 0.35} ${x} ${y + ry * 0.75}Z`} fill="#d81b60" stroke="#fff" stroke-width="1" />
           </g>
-        )}
-        <path d={p.mouth} fill="none" stroke="#1b1630" stroke-width="2.600" stroke-linecap="round" />
+        ))}
+        <path class="mouth" d={p.mouth} fill="none" stroke="#1b1630" stroke-width="2.600" stroke-linecap="round" />
+        <ellipse class="oh" cx={(l + r) / 2} cy={y + ry * 1.75} rx={rx * 0.42} ry={ry * 0.45} fill="#1b1630" />
         {i === 1 && (
           <g>
             <path d="M19 74C17 33 79 33 77 74" fill="none" stroke="#2c2748" stroke-width="5" stroke-linecap="round" />

@@ -37,9 +37,8 @@ function sheet(open: boolean) {
   document.documentElement.classList.toggle("locked", open);
   (open ? done : from).focus();
 }
-// the floating button, or the one among the quick choices while the stage is showing
 document.addEventListener("click", (event) => {
-  const button = (event.target as HTMLElement).closest<HTMLElement>("[data-filters], .filterbar .all");
+  const button = (event.target as HTMLElement).closest<HTMLElement>(".filterbar .all");
   if (!button) return;
   from = button;
   sheet(true);
@@ -62,9 +61,6 @@ wide.addEventListener("change", () => {
   sheet(false);
   for (const d of drops()) d.open = false;
 });
-
-// the floating filter button gets out of the way of the foot of the page
-new IntersectionObserver(([foot]) => root.classList.toggle("at-foot", foot!.isIntersecting)).observe(document.querySelector(".foot")!);
 
 // the less used sections stay folded away until asked for, or until one of them is in use
 const more = form.querySelector<HTMLButtonElement>(".more-filters")!;
@@ -92,68 +88,49 @@ document.addEventListener("click", (event) => {
   else change();
 });
 
-// the stage: swipe, tap a poster at the side, use the arrows, or let the line under the middle one fill
+// the closing-soon row: moves on by one card, and stops for anyone who is looking at it
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
-const faces = (spot: Element) => [...spot.querySelectorAll<HTMLElement>(".face")];
-const current = (spot: Element) => faces(spot).findIndex((f) => f.classList.contains("on"));
-
-/** Says which event is in the middle: its poster, its strip and its light. */
-function mark(spot: Element, at: number) {
-  for (const group of [".face", ".slide", ".glow > *"]) spot.querySelectorAll(group).forEach((el, i) => el.classList.toggle("on", i === at));
+/** True while the filters sit right under the header, so the two can share one sheet of glass. */
+function join() {
+  const bar = document.querySelector("#filters");
+  const head = document.querySelector<HTMLElement>("header.bar")!;
+  root.classList.toggle("joined", !!bar && Math.abs(bar.getBoundingClientRect().top - head.offsetHeight) < 3);
 }
-
-const middle = (flow: HTMLElement, face: HTMLElement) => face.offsetLeft - (flow.clientWidth - face.offsetWidth) / 2;
-
-let gliding: ReturnType<typeof setTimeout> | undefined;
-function show(spot: Element, index: number, glide = true) {
-  const all = faces(spot);
-  const at = (index + all.length) % all.length;
-  const flow = spot.querySelector<HTMLElement>(".flow")!;
-  mark(spot, at);
-  // while it is on its way, the posters it passes do not count
-  clearTimeout(gliding);
-  gliding = setTimeout(() => (gliding = undefined), 700);
-  flow.scrollTo({ left: middle(flow, all[at]!), behavior: glide && !calm.matches ? "smooth" : "auto" });
+addEventListener("scroll", join, { passive: true });
+addEventListener("resize", join);
+join();
+const reel = () => document.querySelector<HTMLElement>(".reel");
+const stride = (row: HTMLElement) => (row.children[0] as HTMLElement).offsetWidth + parseFloat(getComputedStyle(row).columnGap);
+function turn(by: number) {
+  const row = reel();
+  if (!row) return;
+  const end = row.scrollWidth - row.clientWidth;
+  // past either end it comes round again
+  const left = by > 0 && row.scrollLeft >= end - 4 ? 0 : by < 0 && row.scrollLeft <= 4 ? end : row.scrollLeft + by * stride(row);
+  row.scrollTo({ left, behavior: calm.matches ? "auto" : "smooth" });
 }
-
-// a swipe: whichever poster comes to rest in the middle is the one
-let settle: ReturnType<typeof setTimeout>;
-document.addEventListener(
-  "scroll",
-  (event) => {
-    const flow = event.target;
-    if (!(flow instanceof HTMLElement) || !flow.classList.contains("flow") || gliding) return;
-    clearTimeout(settle);
-    settle = setTimeout(() => {
-      const spot = flow.parentElement!;
-      const away = faces(spot).map((face) => Math.abs(middle(flow, face) - flow.scrollLeft));
-      const at = away.indexOf(Math.min(...away));
-      if (at !== current(spot)) mark(spot, at);
-    }, 90);
-  },
-  true,
-);
-
+/** The line under the row: how much of it is showing, and from where. */
+function trace() {
+  const row = reel();
+  const bar = document.querySelector<HTMLElement>(".track i");
+  if (!row || !bar) return;
+  bar.style.width = `${(row.clientWidth / row.scrollWidth) * 100}%`;
+  bar.style.left = `${(row.scrollLeft / row.scrollWidth) * 100}%`;
+}
+document.addEventListener("scroll", (event) => (event.target as HTMLElement).classList?.contains("reel") && trace(), true);
+addEventListener("resize", trace);
+trace();
 document.addEventListener("click", (event) => {
-  const target = event.target as HTMLElement;
-  const spot = target.closest(".spot");
-  if (!spot) return;
-  const button = target.closest<HTMLButtonElement>("button");
-  const side = target.closest<HTMLElement>(".face:not(.on)");
-  if (button?.dataset.turn) show(spot, current(spot) + Number(button.dataset.turn));
-  else if (button?.classList.contains("hold")) button.setAttribute("aria-pressed", String(button.getAttribute("aria-pressed") !== "true"));
-  else if (side) {
-    // the first tap brings it to the middle; the next one opens it
-    event.preventDefault();
-    show(spot, faces(spot).indexOf(side));
-  }
+  const button = (event.target as HTMLElement).closest<HTMLButtonElement>(".spot button");
+  if (!button) return;
+  if (button.dataset.turn) turn(Number(button.dataset.turn));
+  else if (button.classList.contains("hold")) button.setAttribute("aria-pressed", String(button.getAttribute("aria-pressed") !== "true"));
 });
-document.addEventListener("animationend", (event) => {
-  const spot = event.animationName === "fill" && (event.target as HTMLElement).closest(".spot");
-  if (spot) show(spot, current(spot) + 1);
-});
-// a resize moves the middle
-addEventListener("resize", () => document.querySelectorAll(".spot").forEach((spot) => show(spot, current(spot), false)));
+setInterval(() => {
+  const spot = document.querySelector(".spot");
+  const busy = !spot || calm.matches || document.hidden || root.classList.contains("past-stage") || spot.matches(":hover, :focus-within") || spot.querySelector('.hold[aria-pressed="true"]');
+  if (!busy) turn(1);
+}, 4500);
 
 // the header wears the stage's colours until the stage has scrolled away
 const past = new IntersectionObserver(([stage]) => root.classList.toggle("past-stage", !stage!.isIntersecting), { rootMargin: "-72px 0px 0px" });
@@ -175,12 +152,14 @@ async function apply(url: string, push = true, delay = 150) {
       for (const id of ["results", "chips", "spotlight"]) document.getElementById(id)!.replaceWith(next.getElementById(id)!);
       paintView();
       paintSaved();
-      const spot = document.querySelector(".spot");
-      if (spot) show(spot, current(spot), false);
+      trace();
     };
     // when the hero folds away or comes back, the search box glides there
-    if (intro.className !== nextIntro && document.startViewTransition) await document.startViewTransition(swap).updateCallbackDone;
-    else swap();
+    if (intro.className !== nextIntro && document.startViewTransition) {
+      const glide = document.startViewTransition(swap);
+      glide.ready.catch(() => {}); // a skipped animation is not a failure: the new list is what matters
+      await glide.updateCallbackDone;
+    } else swap();
     for (const drop of form.querySelectorAll<HTMLDetailsElement>("[data-drop]")) {
       const fresh = next.querySelector<HTMLElement>(`[data-drop="${drop.dataset.drop}"]`)!;
       drop.querySelector("summary")!.innerHTML = fresh.querySelector("summary")!.innerHTML;
@@ -215,7 +194,8 @@ function watch() {
   const link = nextLink();
   if (!link) return;
   link.textContent = "Show more";
-  watcher.observe(link);
+  // three pages come on their own; after that it takes a press, so the foot of the page can be reached
+  if (document.querySelectorAll("#results .tickets > li").length < 72) watcher.observe(link);
 }
 
 async function nextPage() {
@@ -285,7 +265,7 @@ watch();
 
 form.addEventListener("change", (event) => {
   const target = event.target as HTMLInputElement;
-  if (target.classList.contains("narrow") || target.name === "q") return;
+  if (target.classList.contains("narrow") || !target.name || target.name === "q") return;
   if (target.name === "near") sortBy(target.value ? "near" : "deadline");
   apply(address());
 });
@@ -293,14 +273,14 @@ form.addEventListener("change", (event) => {
 // typing searches after a short pause
 let timer: ReturnType<typeof setTimeout>;
 const q = document.querySelector<HTMLInputElement>("#q")!;
-const seek = document.querySelector<HTMLInputElement>(".seek input")!;
+const seek = document.querySelector<HTMLInputElement>(".find input")!;
 q.addEventListener("input", () => {
   seek.value = q.value;
   clearTimeout(timer);
   timer = setTimeout(() => apply(address()), 350);
 });
 
-// the header's box is the same search, for someone far down the list: it brings the results up to them
+// the box beside the filters is the same search, for someone far down the list: it brings the results up to them
 function find(delay: number) {
   q.value = seek.value;
   clearTimeout(timer);
@@ -310,7 +290,8 @@ function find(delay: number) {
   }, delay);
 }
 seek.addEventListener("input", () => find(350));
-seek.form!.addEventListener("submit", (event) => {
+seek.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter") return;
   event.preventDefault();
   find(0);
 });
@@ -340,15 +321,53 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
+/** Measure from a city or a position, nearest first. */
+function measureFrom(value: string) {
+  const select = form.querySelector<HTMLSelectElement>('select[name="near"]')!;
+  if (![...select.options].some((o) => o.value === value)) select.add(new Option(value.includes(",") ? "My location" : value, value));
+  select.value = value;
+  sortBy("near");
+  reach(value);
+}
+/** An empty page is no answer to "near me": look further, and say so. */
+async function reach(value: string) {
+  await apply(address(), true, 0);
+  if (document.querySelector("#results .count b")?.textContent !== "0") return;
+  const wide = form.querySelector<HTMLInputElement>('input[name="within"][value="500"]');
+  if (!wide || wide.checked) return;
+  wide.checked = true;
+  await apply(address(), true, 0);
+  const note = document.querySelector<HTMLElement>("#near-note")!;
+  note.textContent = `Nothing within 100 km of ${value.includes(",") ? "you" : value}, so this goes out to 500 km.`;
+  note.hidden = false;
+}
+document.addEventListener("click", (event) => {
+  const city = (event.target as HTMLElement).closest<HTMLElement>("#near-note [data-from]")?.dataset.from;
+  if (!city) return;
+  document.querySelector<HTMLElement>("#near-note")!.hidden = true;
+  measureFrom(city);
+});
+
 // "near me": the position is rounded to about a kilometre before it leaves the browser; it stays in the address bar
 document.addEventListener("click", (event) => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-near-me]");
   if (!button) return;
   const note = document.querySelector<HTMLElement>("#near-note")!;
-  const failed = () => {
+  const failed = (error?: GeolocationPositionError) => {
     loaded(true);
     button.disabled = false;
-    note.textContent = "Your location is not available. Pick a city under Distance instead.";
+    const why = error?.code === 1 ? "Location is blocked for this site." : "Your browser could not find your location.";
+    note.replaceChildren(`${why} Pick a city instead: `);
+    // the cities with the most events in person, as the City filter counts them
+    const count = (row: Element) => Number(row.querySelector("small")?.textContent ?? 0);
+    const cities = [...form.querySelectorAll('[data-drop="city"] .options li')].sort((a, b) => count(b) - count(a)).slice(0, 6);
+    for (const row of cities) {
+      const pick = document.createElement("button");
+      pick.type = "button";
+      pick.dataset.from = row.querySelector("input")!.value;
+      pick.textContent = pick.dataset.from;
+      note.append(pick);
+    }
     note.hidden = false;
   };
   if (!navigator.geolocation) return failed();
@@ -359,9 +378,7 @@ document.addEventListener("click", (event) => {
     (position) => {
       button.disabled = false;
       const value = `${position.coords.latitude.toFixed(2)},${position.coords.longitude.toFixed(2)}`;
-      form.querySelector<HTMLSelectElement>('select[name="near"]')!.add(new Option("My location", value, true, true));
-      sortBy("near");
-      apply(address(), true, 0);
+      measureFrom(value);
     },
     failed,
     { timeout: 10_000, maximumAge: 600_000 },

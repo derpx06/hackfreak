@@ -1,0 +1,29 @@
+---
+/** Under the artwork: keep it, or send it to the people you would build with. Plain links, no share widgets or trackers. */
+import Icon from "./Icon.astro";
+
+interface Props { id: string; url: string; title: string; text: string }
+const { id, url, title, text } = Astro.props;
+const u = encodeURIComponent(url);
+const t = encodeURIComponent(text);
+const places = [
+  { id: "whatsapp", name: "Share on WhatsApp", href: `https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}` },
+  { id: "telegram", name: "Share on Telegram", href: `https://t.me/share/url?url=${u}&text=${t}` },
+  { id: "linkedin", name: "Share on LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?url=${u}` },
+  { id: "x", name: "Share on X", href: `https://twitter.com/intent/tweet?url=${u}&text=${t}` },
+  { id: "mail", name: "Share by email", href: `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(`${text}\n\n${url}`)}` },
+] as const;
+---
+<section class="share" aria-label="Save and share" data-url={url} data-text={text}>
+  <div class="share-main">
+    <button type="button" class="bookmark" data-save={id} aria-pressed="false" aria-label="Save"><Icon name="save" /><span class="off">Save</span><span class="on">Saved</span></button>
+    <button type="button" class="send" data-share><Icon name="share" />Share</button>
+  </div>
+  <h2>Send it to your team</h2>
+  <ul>
+    {places.map((p) => (
+      <li><a class={`to-${p.id}`} href={p.href} target="_blank" rel="noopener noreferrer" aria-label={p.name} title={p.name}><Icon name={p.id} /></a></li>
+    ))}
+    <li><button type="button" class="to-copy" data-copy aria-label="Copy link" title="Copy link"><Icon name="link" /></button></li>
+  </ul>
+</section>

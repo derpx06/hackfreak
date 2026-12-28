@@ -51,24 +51,27 @@ document.addEventListener("click", async (event) => {
   }
   const note = target.closest<HTMLElement>("[data-note]");
   if (note) toast(note.dataset.note!);
-  if (target.closest("[data-share]")) {
-    const url = location.href;
+  const sharing = target.closest<HTMLElement>("[data-share], [data-copy]");
+  if (sharing) {
+    const { url = location.href, text } = sharing.closest<HTMLElement>("[data-url]")?.dataset ?? {};
     try {
-      if (navigator.share) await navigator.share({ title: document.title, url });
+      // a phone has its own sheet with every app on it; "Copy link" always copies
+      if (sharing.matches("[data-share]") && navigator.share) await navigator.share({ title: document.title, text, url });
       else {
         await navigator.clipboard.writeText(url);
         toast("Link copied");
       }
-    } catch {
-      // closing the share sheet is not an error
+    } catch (error) {
+      // closing the share sheet is not an error; a refused clipboard is worth saying
+      if ((error as Error).name !== "AbortError") toast("Could not copy. Use the address bar instead.");
     }
   }
 });
 
 document.addEventListener("keydown", (event) => {
   const typing = (event.target as HTMLElement).matches("input, select, textarea");
-  // the header's box once the hero's has scrolled away, or on a page that has no other
-  const near = document.documentElement.classList.contains("past-stage") ? document.querySelector<HTMLInputElement>(".seek input") : null;
+  // the box by the filters once the hero's has scrolled away; the header's on a page with neither
+  const near = document.documentElement.classList.contains("past-stage") ? document.querySelector<HTMLInputElement>(".find input") : null;
   const box = near ?? document.querySelector<HTMLInputElement>("#q") ?? document.querySelector<HTMLInputElement>(".seek input");
   if (box && !typing && (event.key === "/" || (event.key.toLowerCase() === "k" && (event.ctrlKey || event.metaKey)))) {
     event.preventDefault();
@@ -160,6 +163,46 @@ if (peek && matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preferen
   });
   document.addEventListener("focusin", (event) => (event.target as HTMLElement).id === "q" && gaze(-2.5, 3));
 }
+
+// the light behind the page takes its colour from the artwork you are looking at
+const glow = document.querySelector<HTMLElement>(".glow");
+function light(src: string | null | undefined) {
+  if (!glow || !src || glow.dataset.lit === src) return;
+  glow.dataset.lit = src;
+  const art = new Image();
+  art.alt = "";
+  art.referrerPolicy = "no-referrer";
+  art.onload = () => {
+    if (glow.dataset.lit !== src) return art.remove();
+    for (const old of glow.children) if (old !== art) old.classList.remove("on");
+    art.classList.add("on");
+    setTimeout(() => [...glow.children].slice(0, -1).forEach((old) => old.remove()), 1400);
+  };
+  art.src = src;
+  glow.append(art);
+}
+const artOf = (el: Element | null | undefined) => el?.querySelector<HTMLImageElement>("img.front")?.src;
+light(glow?.dataset.first || artOf(document.querySelector(".reel li, .event-side")));
+let looking: ReturnType<typeof setTimeout>;
+document.addEventListener("pointerover", (event) => {
+  const card = (event.target as Element).closest(".reel li, .ticket");
+  clearTimeout(looking);
+  if (card) looking = setTimeout(() => light(artOf(card)), 160);
+});
+
+// the three of them answer a poke
+const MOODS = ["joy", "wow", "wink", "love"];
+let poked = 0;
+const calming = new WeakMap<Element, ReturnType<typeof setTimeout>>();
+document.addEventListener("click", (event) => {
+  const pal = (event.target as Element).closest(".crew .pal");
+  if (!pal) return;
+  pal.classList.remove(...MOODS, "poke");
+  pal.getBoundingClientRect(); // a fresh start for the jump
+  pal.classList.add(MOODS[poked++ % MOODS.length]!, "poke");
+  clearTimeout(calming.get(pal));
+  calming.set(pal, setTimeout(() => pal.classList.remove(...MOODS, "poke"), 1700));
+});
 
 paintSaved();
 // coming back with the back button brings the page as it was left

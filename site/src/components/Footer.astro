@@ -5,14 +5,21 @@ import Icon from "./Icon.astro";
 import { moment } from "../lib/view.ts";
 import type { Status } from "../../../src/schema.ts";
 
-interface Props { name: string; status: Status | null; platforms: string[]; repo: string | undefined }
-const { name, status, platforms, repo } = Astro.props;
+interface Props { name: string; status: Status | null; platforms: string[]; repo: string | undefined; teams?: boolean }
+const { name, status, platforms, repo, teams = false } = Astro.props;
 ---
 <footer class="foot">
   <div class="wrap">
+    <div class="foot-top">
+      <p class="foot-line">Find your people.<br />Ship something.</p>
+      <p class="foot-go">
+        <a class="button" href="/">Browse hackathons<Icon name="arrow" /></a>
+        {teams && <a class="quiet-button" href="/people">Find teammates</a>}
+      </p>
+    </div>
+
     <div class="foot-cols">
       <div class="foot-say">
-        <p class="foot-line">Find your people.<br />Ship something.</p>
         <p>Open hackathons for students, gathered into one list. Always confirm dates on the official page.</p>
         {status && <p class="fresh"><i aria-hidden="true"></i>Updated {moment(status.updatedAt)}</p>}
       </div>
@@ -38,17 +45,23 @@ const { name, status, platforms, repo } = Astro.props;
           <li><a href="/?saved=" data-saved-link>Your saved list</a></li>
           {repo && <li><a href={`${repo}/issues/new?template=report.yml`} rel="noopener noreferrer" target="_blank">Report a wrong or unwanted listing</a></li>}
           {repo && <li><a href={repo} rel="noopener noreferrer" target="_blank">Source code</a></li>}
+          <li><a href="#main">Back to the top</a></li>
         </ul>
       </nav>
     </div>
 
-    <div class="word" aria-hidden="true">
-      <Crew state="happy" size={180} />
-      {/* drawn as a picture of the name, so it always spans the width exactly */}
-      <svg viewBox="0 0 1000 200"><text x="0" y="172" textLength="1000" lengthAdjust="spacingAndGlyphs">{name}</text></svg>
-    </div>
-
-    <p class="credit">{platforms.length > 0 && <>Listings from {platforms.join(", ")}. </>}Includes data from <a href="https://hackathons.hackclub.com" rel="noopener noreferrer" target="_blank">Hack Club Hackathons</a>. City locations from <a href="https://www.geonames.org" rel="noopener noreferrer" target="_blank">GeoNames</a> (CC BY 4.0).</p>
+    {platforms.length > 0 && (
+      <div class="from">
+        <h2>Listings gathered from</h2>
+        <ul>{platforms.map((p) => <li>{p}</li>)}</ul>
+      </div>
+    )}
+    <p class="credit">Includes data from <a href="https://hackathons.hackclub.com" rel="noopener noreferrer" target="_blank">Hack Club Hackathons</a>. City locations from <a href="https://www.geonames.org" rel="noopener noreferrer" target="_blank">GeoNames</a> (CC BY 4.0).</p>
   </div>
-  <a class="top" href="#main" aria-label="Back to the top"><Icon name="up" /></a>
+
+  {/* the name is the very last thing on the page, with the three of them sitting on it */}
+  <div class="word">
+    <Crew state="happy" size={180} />
+    <svg viewBox="0 0 1000 176" aria-hidden="true"><text x="0" y="172" textLength="1000" lengthAdjust="spacingAndGlyphs">{name}</text></svg>
+  </div>
 </footer>

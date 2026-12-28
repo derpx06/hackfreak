@@ -1,78 +1,43 @@
 ---
-/** The stage: posters fanned in a row, and a ticket with the deadline lapping the one in the middle. */
+/** Closing soon: one row of equal cards that moves along by itself. Nothing is laid over anything. */
 import Icon from "./Icon.astro";
 import Poster from "./Poster.astro";
-import { closes, daysLeft, lastMinute, moment, place, platformName, runs, teamSize } from "../lib/view.ts";
+import { closes, daysLeft, lastMinute, moment, place, platformName, runs } from "../lib/view.ts";
 import type { Hackathon, SourceConfig } from "../../../src/schema.ts";
 
-interface Props { events: Hackathon[]; config: SourceConfig }
-const { events, config } = Astro.props;
-const START = 1;
-const slides = events.map((e) => {
-  const deadline = lastMinute(e.registrationDeadline)!;
-  return {
-    e,
-    deadline,
-    urgent: (daysLeft(deadline) ?? 9) <= 3,
-    platforms: [...new Set(e.links.map((l) => platformName(l.source, config)))].join(", "),
-    date: new Intl.DateTimeFormat("en-IN", { day: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(deadline)),
-    month: new Intl.DateTimeFormat("en-IN", { month: "short", timeZone: "Asia/Kolkata" }).format(new Date(deadline)),
-    facts: [
-      ["When", runs(e)],
-      ["Where", place(e)],
-      ["Team", teamSize(e)],
-      ["Prizes", e.prize?.replace(" in listed cash prizes", " in cash") ?? null],
-    ] as const,
-  };
-});
+interface Props { events: Hackathon[]; config: SourceConfig; open: number; week: number }
+const { events, config, open, week } = Astro.props;
 ---
-<section class="spot" aria-roledescription="carousel" aria-label="Closing soon">
-  <div class="glow" aria-hidden="true">
-    {slides.map(({ e }, i) => (e.poster ? <img class:list={[i === START && "on"]} src={e.poster} alt="" loading={i === START ? "eager" : "lazy"} referrerpolicy="no-referrer" /> : <span />))}
-  </div>
-  <div class="gallery">
-    <ul class="flow">
-      {slides.map(({ e }, i) => (
-        <li class:list={["face", i === START && "on"]}>
-          <a href={`/event/${e.id}`} tabindex="-1" aria-hidden="true"><Poster src={e.poster} title={e.title} eager={i <= START + 2} /><i></i></a>
-        </li>
-      ))}
-    </ul>
-    {/* the second poster starts in the middle, so there is one on both sides of it */}
-    <script is:inline>
-      {
-        const flow = document.currentScript.previousElementSibling;
-        const face = flow.children[1];
-        if (face) flow.scrollLeft = face.offsetLeft - (flow.clientWidth - face.offsetWidth) / 2;
-      }
-    </script>
-    <button type="button" class="turn prev" data-turn="-1" aria-label="Previous event"><Icon name="arrow" /></button>
-    <button type="button" class="turn next" data-turn="1" aria-label="Next event"><Icon name="arrow" /></button>
-  </div>
-  <div class="now">
-    <div class="slides">
-      {slides.map(({ e, deadline, date, month, urgent, platforms, facts }, i) => (
-        <article class:list={["slide", i === START && "on"]} aria-label={`${i + 1} of ${slides.length}`}>
-          <p class:list={["tear", urgent && "urgent"]} title={moment(deadline)}><span>{month}</span><b>{date}</b><span>deadline</span></p>
-          <div class="slide-head">
-            <p class="slide-due"><b class:list={[urgent && "urgent"]}>{closes(deadline)}</b> <span class="slide-by">{e.organiser ?? platforms}</span></p>
-            <h2><a href={`/event/${e.id}`}>{e.title}</a></h2>
-            <dl>
-              {facts.map(([name, value], n) => (
-                <div>
-                  <dt>{name}</dt>
-                  <dd title={value ?? undefined}><Icon name={(["calendar", "pin", "team", "trophy"] as const)[n]!} />{value ?? (["Dates", "Place", "Team size", "Prize"] as const)[n] + " not announced"}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-          <p class="slide-actions">
-            <a class="button" href={`/event/${e.id}`}>View details<Icon name="arrow" /></a>
-            <button type="button" class="keep" data-save={e.id} aria-pressed="false" aria-label={`Save ${e.title}`}><Icon name="save" /></button>
-          </p>
-        </article>
-      ))}
+<section class="spot" aria-roledescription="carousel" aria-labelledby="soon">
+  <div class="reel-head">
+    <h2 id="soon">Closing soon</h2>
+    <p><b>{week}</b> of <b>{open}</b> open hackathons close this week</p>
+    <div class="reel-turns">
+      <button type="button" class="turn prev" data-turn="-1" aria-label="Previous events"><Icon name="arrow" /></button>
+      <button type="button" class="turn" data-turn="1" aria-label="Next events"><Icon name="arrow" /></button>
+      <button type="button" class="hold" aria-pressed="false" aria-label="Stop moving"><Icon name="pause" /><Icon name="play" /></button>
     </div>
-    <button type="button" class="hold" aria-pressed="false" aria-label="Stop changing events"><Icon name="pause" /><Icon name="play" /></button>
   </div>
+  <ul class="reel">
+    {events.map((e, i) => {
+      const deadline = lastMinute(e.registrationDeadline)!;
+      const by = e.organiser ?? [...new Set(e.links.map((l) => platformName(l.source, config)))].join(", ");
+      return (
+        <li aria-label={`${i + 1} of ${events.length}`}>
+          <article>
+            <Poster src={e.poster} title={e.title} eager={i < 5} />
+            <div class="reel-body">
+              <p class:list={["due", (daysLeft(deadline) ?? 9) <= 3 && "urgent"]} title={moment(deadline)}>{closes(deadline)}</p>
+              <h3><a href={`/event/${e.id}`}>{e.title}</a></h3>
+              <p class="by">{by}</p>
+              <p class="facts"><span><Icon name="calendar" />{runs(e) ?? "Dates not announced"}</span><span><Icon name="pin" /><em>{place(e) ?? "Place not announced"}</em></span></p>
+            </div>
+            <button type="button" class="keep" data-save={e.id} aria-pressed="false" aria-label={`Save ${e.title}`}><Icon name="save" /></button>
+          </article>
+        </li>
+      );
+    })}
+  </ul>
+  {/* how far along the row is */}
+  <div class="track" aria-hidden="true"><i></i></div>
 </section>
