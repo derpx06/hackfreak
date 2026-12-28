@@ -353,15 +353,14 @@ test("puts events on a stage, turns through them and folds it away for a search"
   await expect(title).not.toHaveText(first);
   await spot.getByRole("button", { name: "Previous event" }).click();
   await expect(title).toHaveText(first);
-  await spot.locator("[data-go]").nth(3).click();
-  await expect(spot.locator("[data-go]").nth(3)).toHaveAttribute("aria-pressed", "true");
-  await expect(spot.locator(".slide").nth(3)).toHaveClass(/\bon\b/);
-  // a poster at the side comes to the middle when tapped
-  await spot.locator(".slide").nth(4).click({ position: { x: 8, y: 40 } });
-  await expect(spot.locator(".slide").nth(4)).toHaveClass(/\bon\b/);
+  // a poster at the side comes to the middle when tapped, without leaving the page
+  await spot.locator(".face").nth(2).click({ position: { x: 24, y: 40 } });
+  await expect(spot.locator(".face").nth(2)).toHaveClass(/\bon\b/);
+  await expect(spot.locator(".slide").nth(2)).toHaveClass(/\bon\b/);
+  expect(new URL(page.url()).pathname).toBe("/");
   // it moves on by itself, and stops when asked
   await spot.getByRole("button", { name: "Stop changing events" }).click();
-  expect(await spot.locator('.rail [aria-pressed="true"] i').evaluate((e) => getComputedStyle(e, "::after").animationPlayState)).toBe("paused");
+  expect(await spot.locator(".face.on i").evaluate((e) => getComputedStyle(e, "::after").animationPlayState)).toBe("paused");
   await spot.getByRole("button", { name: "Stop changing events" }).click();
   await page.mouse.move(0, 0);
   await page.evaluate(() => (document.activeElement as HTMLElement).blur());
@@ -404,4 +403,18 @@ test("follows the system's theme until one is chosen, and remembers it", async (
   await button.click();
   await page.emulateMedia({ colorScheme: "light" });
   await expect(button).toHaveAttribute("aria-pressed", "false");
+});
+
+test("shows the first cards without scrolling, and keeps search in reach further down", async ({ page }) => {
+  await page.goto("/");
+  const height = page.viewportSize()!.height;
+  expect((await page.locator("#results").boundingBox())!.y).toBeLessThan(height);
+  const seek = page.getByRole("searchbox", { name: "Search hackathons" });
+  await expect(seek).toHaveCount(0);
+  await page.mouse.wheel(0, 1600);
+  await expect(seek).toBeVisible();
+  await seek.fill("orbit");
+  await expect(titles(page)).toHaveText(["Code Orbit Online"]);
+  await expect(page.locator("#q")).toHaveValue("orbit");
+  await expect(page.locator(".card, .ticket").first()).toBeInViewport();
 });

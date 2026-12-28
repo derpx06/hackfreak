@@ -74,12 +74,6 @@ a.skip:focus { left: 1rem; top: 1rem; z-index: 40; padding: .5rem 1rem; border-r
 @keyframes seek { 0%, 100% { translate: -3px 0; } 50% { translate: 3px 0; } }
 .crew .wonder { color: var(--accent); animation: float 2.4s ease-in-out infinite; }
 @keyframes float { 50% { translate: 0 -5px; } }
-/* sitting on the search box, and on the top edge of the foot */
-.finder { position: relative; }
-.crew.peek { position: absolute; right: 1rem; bottom: calc(100% - 5px); width: 5rem; pointer-events: none; }
-.intro.compact .crew.peek { display: none; }
-.intro:not(.compact) .finder { margin-top: 3.25rem; }
-.foot-crew { display: flex; justify-content: flex-end; margin-top: 3.5rem; margin-bottom: -7px; position: relative; z-index: 1; color: var(--ink); }
 
 /* Google's button, in Google's colours */
 .google, .bar nav a.google { display: inline-flex; align-items: center; justify-content: center; gap: .625rem; min-height: 2.75rem; padding: 0 .875rem; border: 1px solid light-dark(#747775, #8e918f); border-radius: .625rem; background: light-dark(#fff, #131314); color: light-dark(#1f1f1f, #e3e3e3); font-size: .875rem; font-weight: 600; text-decoration: none; white-space: nowrap; }

@@ -1,5 +1,5 @@
 ---
-/** The stage: posters in a row you can swipe, the middle one opened out with its details. */
+/** The stage: posters fanned in a row, and a ticket with the deadline lapping the one in the middle. */
 import Icon from "./Icon.astro";
 import Poster from "./Poster.astro";
 import { closes, daysLeft, lastMinute, moment, place, platformName, runs, teamSize } from "../lib/view.ts";
@@ -15,6 +15,8 @@ const slides = events.map((e) => {
     deadline,
     urgent: (daysLeft(deadline) ?? 9) <= 3,
     platforms: [...new Set(e.links.map((l) => platformName(l.source, config)))].join(", "),
+    date: new Intl.DateTimeFormat("en-IN", { day: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(deadline)),
+    month: new Intl.DateTimeFormat("en-IN", { month: "short", timeZone: "Asia/Kolkata" }).format(new Date(deadline)),
     facts: [
       ["When", runs(e)],
       ["Where", place(e)],
@@ -28,55 +30,49 @@ const slides = events.map((e) => {
   <div class="glow" aria-hidden="true">
     {slides.map(({ e }, i) => (e.poster ? <img class:list={[i === START && "on"]} src={e.poster} alt="" loading={i === START ? "eager" : "lazy"} referrerpolicy="no-referrer" /> : <span />))}
   </div>
-  <ul class="flow">
-    {slides.map(({ e, deadline, urgent, platforms, facts }, i) => (
-      <li class:list={["slide", i === START && "on"]} aria-label={`${i + 1} of ${slides.length}`}>
-        <article>
-          <a class="slide-art" href={`/event/${e.id}`} tabindex="-1" aria-hidden="true"><Poster src={e.poster} title={e.title} eager={i <= START + 1} /></a>
-          <div class="slide-text">
-            <p class:list={["slide-due", urgent && "urgent"]}><b>{closes(deadline)}</b> <span>{moment(deadline)}</span> {e.isFree !== null && <span>{e.isFree ? "Free entry" : "Paid entry"}</span>}</p>
-            <h2><a href={`/event/${e.id}`}>{e.title}</a></h2>
-            <p class="slide-by">{e.organiser ?? platforms}</p>
-            <dl>
-              {facts.map(([name, value]) => (
-                <div>
-                  <dt>{name}</dt>
-                  <dd>{value ?? "Not announced"}</dd>
-                </div>
-              ))}
-            </dl>
-            <p class="slide-actions">
-              <a class="button" href={`/event/${e.id}`}>View details<Icon name="arrow" /></a>
-              <button type="button" class="keep" data-save={e.id} aria-pressed="false" aria-label={`Save ${e.title}`}><Icon name="save" />Save</button>
-            </p>
-          </div>
-        </article>
-      </li>
-    ))}
-  </ul>
-  {/* the second card starts in the middle, so there is a poster on both sides of it */}
-  <script is:inline>
-    {
-      const flow = document.currentScript.previousElementSibling;
-      [...flow.children].forEach((li, i) => (li.firstElementChild.inert = i !== 1));
-      const card = flow.children[1];
-      if (card) flow.scrollLeft = card.offsetLeft - (flow.clientWidth - card.offsetWidth) / 2;
-    }
-  </script>
-  <div class="dock">
-    <button type="button" class="turn prev" data-turn="-1" aria-label="Previous event"><Icon name="arrow" /></button>
-    <ul class="rail">
-      {slides.map(({ e, deadline }, i) => (
-        <li>
-          <button type="button" data-go={i} aria-pressed={i === START ? "true" : "false"} title={e.title}>
-            <Poster src={e.poster} title={e.title} />
-            <i aria-hidden="true"></i>
-            <span class="skip">{e.title}. {closes(deadline)}</span>
-          </button>
+  <div class="gallery">
+    <ul class="flow">
+      {slides.map(({ e }, i) => (
+        <li class:list={["face", i === START && "on"]}>
+          <a href={`/event/${e.id}`} tabindex="-1" aria-hidden="true"><Poster src={e.poster} title={e.title} eager={i <= START + 2} /><i></i></a>
         </li>
       ))}
     </ul>
-    <button type="button" class="turn" data-turn="1" aria-label="Next event"><Icon name="arrow" /></button>
+    {/* the second poster starts in the middle, so there is one on both sides of it */}
+    <script is:inline>
+      {
+        const flow = document.currentScript.previousElementSibling;
+        const face = flow.children[1];
+        if (face) flow.scrollLeft = face.offsetLeft - (flow.clientWidth - face.offsetWidth) / 2;
+      }
+    </script>
+    <button type="button" class="turn prev" data-turn="-1" aria-label="Previous event"><Icon name="arrow" /></button>
+    <button type="button" class="turn next" data-turn="1" aria-label="Next event"><Icon name="arrow" /></button>
+  </div>
+  <div class="now">
+    <div class="slides">
+      {slides.map(({ e, deadline, date, month, urgent, platforms, facts }, i) => (
+        <article class:list={["slide", i === START && "on"]} aria-label={`${i + 1} of ${slides.length}`}>
+          <p class:list={["tear", urgent && "urgent"]} title={moment(deadline)}><span>{month}</span><b>{date}</b><span>deadline</span></p>
+          <div class="slide-head">
+            <p class="slide-due"><b class:list={[urgent && "urgent"]}>{closes(deadline)}</b> <span class="slide-by">{e.organiser ?? platforms}</span></p>
+            <h2><a href={`/event/${e.id}`}>{e.title}</a></h2>
+            <dl>
+              {facts.map(([name, value], n) => (
+                <div>
+                  <dt>{name}</dt>
+                  <dd title={value ?? undefined}><Icon name={(["calendar", "pin", "team", "trophy"] as const)[n]!} />{value ?? (["Dates", "Place", "Team size", "Prize"] as const)[n] + " not announced"}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <p class="slide-actions">
+            <a class="button" href={`/event/${e.id}`}>View details<Icon name="arrow" /></a>
+            <button type="button" class="keep" data-save={e.id} aria-pressed="false" aria-label={`Save ${e.title}`}><Icon name="save" /></button>
+          </p>
+        </article>
+      ))}
+    </div>
     <button type="button" class="hold" aria-pressed="false" aria-label="Stop changing events"><Icon name="pause" /><Icon name="play" /></button>
   </div>
 </section>

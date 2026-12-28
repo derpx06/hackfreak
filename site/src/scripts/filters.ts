@@ -92,41 +92,31 @@ document.addEventListener("click", (event) => {
   else change();
 });
 
-// the stage: swipe, pick a thumbnail, use the arrows, or let the line under the thumbnail fill
+// the stage: swipe, tap a poster at the side, use the arrows, or let the line under the middle one fill
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
-const thumbs = (spot: Element) => [...spot.querySelectorAll<HTMLElement>("[data-go]")];
-const current = (spot: Element) => thumbs(spot).findIndex((t) => t.getAttribute("aria-pressed") === "true");
-const cards = (spot: Element) => [...spot.querySelectorAll<HTMLElement>(".slide")];
+const faces = (spot: Element) => [...spot.querySelectorAll<HTMLElement>(".face")];
+const current = (spot: Element) => faces(spot).findIndex((f) => f.classList.contains("on"));
 
-/** Says which event is in the middle; the others are shown but cannot be tabbed into. */
+/** Says which event is in the middle: its poster, its strip and its light. */
 function mark(spot: Element, at: number) {
-  cards(spot).forEach((card, i) => {
-    card.classList.toggle("on", i === at);
-    card.querySelector("article")!.inert = i !== at;
-  });
-  spot.querySelectorAll(".glow > *").forEach((art, i) => art.classList.toggle("on", i === at));
-  thumbs(spot).forEach((thumb, i) => thumb.setAttribute("aria-pressed", String(i === at)));
-  // keep its thumbnail in view without moving the page
-  const rail = spot.querySelector<HTMLElement>(".rail")!;
-  const item = thumbs(spot)[at]!.parentElement!;
-  rail.scrollTo({ left: item.offsetLeft - (rail.clientWidth - item.clientWidth) / 2, behavior: "smooth" });
+  for (const group of [".face", ".slide", ".glow > *"]) spot.querySelectorAll(group).forEach((el, i) => el.classList.toggle("on", i === at));
 }
 
-const middle = (flow: HTMLElement, card: HTMLElement) => card.offsetLeft - (flow.clientWidth - card.offsetWidth) / 2;
+const middle = (flow: HTMLElement, face: HTMLElement) => face.offsetLeft - (flow.clientWidth - face.offsetWidth) / 2;
 
 let gliding: ReturnType<typeof setTimeout> | undefined;
 function show(spot: Element, index: number, glide = true) {
-  const all = cards(spot);
+  const all = faces(spot);
   const at = (index + all.length) % all.length;
   const flow = spot.querySelector<HTMLElement>(".flow")!;
   mark(spot, at);
-  // while it is on its way, the cards it passes do not count
+  // while it is on its way, the posters it passes do not count
   clearTimeout(gliding);
   gliding = setTimeout(() => (gliding = undefined), 700);
   flow.scrollTo({ left: middle(flow, all[at]!), behavior: glide && !calm.matches ? "smooth" : "auto" });
 }
 
-// a swipe: whichever card comes to rest in the middle is the one
+// a swipe: whichever poster comes to rest in the middle is the one
 let settle: ReturnType<typeof setTimeout>;
 document.addEventListener(
   "scroll",
@@ -135,8 +125,10 @@ document.addEventListener(
     if (!(flow instanceof HTMLElement) || !flow.classList.contains("flow") || gliding) return;
     clearTimeout(settle);
     settle = setTimeout(() => {
-      const at = cards(flow.parentElement!).map((card) => Math.abs(middle(flow, card) - flow.scrollLeft));
-      mark(flow.parentElement!, at.indexOf(Math.min(...at)));
+      const spot = flow.parentElement!;
+      const away = faces(spot).map((face) => Math.abs(middle(flow, face) - flow.scrollLeft));
+      const at = away.indexOf(Math.min(...away));
+      if (at !== current(spot)) mark(spot, at);
     }, 90);
   },
   true,
@@ -147,11 +139,14 @@ document.addEventListener("click", (event) => {
   const spot = target.closest(".spot");
   if (!spot) return;
   const button = target.closest<HTMLButtonElement>("button");
-  const side = target.closest<HTMLElement>(".slide:not(.on)");
-  if (button?.dataset.go) show(spot, Number(button.dataset.go));
-  else if (button?.dataset.turn) show(spot, current(spot) + Number(button.dataset.turn));
+  const side = target.closest<HTMLElement>(".face:not(.on)");
+  if (button?.dataset.turn) show(spot, current(spot) + Number(button.dataset.turn));
   else if (button?.classList.contains("hold")) button.setAttribute("aria-pressed", String(button.getAttribute("aria-pressed") !== "true"));
-  else if (side) show(spot, cards(spot).indexOf(side));
+  else if (side) {
+    // the first tap brings it to the middle; the next one opens it
+    event.preventDefault();
+    show(spot, faces(spot).indexOf(side));
+  }
 });
 document.addEventListener("animationend", (event) => {
   const spot = event.animationName === "fill" && (event.target as HTMLElement).closest(".spot");
@@ -297,9 +292,27 @@ form.addEventListener("change", (event) => {
 
 // typing searches after a short pause
 let timer: ReturnType<typeof setTimeout>;
-document.querySelector<HTMLInputElement>("#q")!.addEventListener("input", () => {
+const q = document.querySelector<HTMLInputElement>("#q")!;
+const seek = document.querySelector<HTMLInputElement>(".seek input")!;
+q.addEventListener("input", () => {
+  seek.value = q.value;
   clearTimeout(timer);
   timer = setTimeout(() => apply(address()), 350);
+});
+
+// the header's box is the same search, for someone far down the list: it brings the results up to them
+function find(delay: number) {
+  q.value = seek.value;
+  clearTimeout(timer);
+  timer = setTimeout(async () => {
+    await apply(address(), true, delay ? 150 : 0);
+    document.getElementById("results")!.scrollIntoView({ block: "start" });
+  }, delay);
+}
+seek.addEventListener("input", () => find(350));
+seek.form!.addEventListener("submit", (event) => {
+  event.preventDefault();
+  find(0);
 });
 form.addEventListener("submit", (event) => {
   event.preventDefault();

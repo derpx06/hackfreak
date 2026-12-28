@@ -60,7 +60,11 @@ const auth = authConfig();
   <body>
     <a class="skip" href="#main">Skip to the list</a>
     <header class="wrap bar">
-      <a href="/" class="brand"><Mark size={28} />{site.name}</a>
+      <a href="/" class="brand" aria-label={site.name}><Mark size={28} /><span class="name">{site.name}</span></a>
+      <form class="seek" action="/" role="search" aria-label="Quick search">
+        <Icon name="search" />
+        <input type="search" name="q" value={Astro.url.searchParams.get("q") ?? ""} placeholder="Search hackathons" aria-label="Search hackathons" autocomplete="off" />
+      </form>
       <nav aria-label="Site">
         <a href="/?saved=" data-saved-link aria-current={Astro.url.searchParams.has("saved") ? "page" : undefined}>Saved <b data-saved-count></b></a>
         {auth && <a href="/teams" aria-current={Astro.url.pathname.startsWith("/teams") ? "page" : undefined}>Teams</a>}
@@ -70,7 +74,7 @@ const auth = authConfig();
       </nav>
     </header>
     <main class="wrap" id="main"><slot /></main>
-    <Footer name={site.name} status={status} platforms={platforms} repo={repo} />
+    <Footer name={site.name} status={status} platforms={platforms} repo={repo} teams={!!auth} />
     <p class="toast" role="status" hidden></p>
     <p class="offline" role="status" hidden><Crew state="sleep" size={56} />You are offline. The list will wait here.</p>
     <div class="loader" role="status" hidden>
