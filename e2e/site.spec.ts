@@ -218,8 +218,15 @@ test("handles unknown addresses and serves health, sitemap and safety headers", 
   expect((await page.goto("/nothing/here"))!.status()).toBe(404);
   expect((await request.get("/event/nope.ics")).status()).toBe(404);
   expect((await page.goto("/?page=999&team=zzz&within=-1&near=999,999&saved=a,b"))!.status()).toBe(200);
+  // the health page is for whoever runs the site: nobody gets it without the password, and nothing links to it
+  expect((await request.get("/status")).status()).toBe(401);
+  expect((await request.get("/status", { headers: { authorization: `Basic ${btoa("admin:wrong")}` } })).status()).toBe(401);
+  await page.goto("/");
+  await expect(page.locator('a[href="/status"]')).toHaveCount(0);
+  await page.setExtraHTTPHeaders({ authorization: `Basic ${btoa("admin:e2e-status")}` });
   await page.goto("/status");
   await expect(page.getByRole("cell", { name: "Devfolio" })).toBeVisible();
+  await page.setExtraHTTPHeaders({});
   expect(await (await request.get("/sitemap.xml")).text()).toContain("/event/code-orbit-online-");
   const health = await request.get("/health");
   expect(health.status()).toBe(200);
@@ -232,6 +239,7 @@ test("handles unknown addresses and serves health, sitemap and safety headers", 
 for (const scheme of ["light", "dark"] as const)
   test(`has no accessibility violations (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" }); // audit what has settled, not a drawer half way in
+    await page.setExtraHTTPHeaders({ authorization: `Basic ${btoa("admin:e2e-status")}` });
     for (const path of ["/", "/?q=orbit", "/?q=nothingatall", "/status", "/event/nope"]) {
       await page.goto(path);
       if (path === "/") {
@@ -335,20 +343,25 @@ test("shows a grid, switches to a list and remembers it", async ({ page }) => {
   await expect(page.getByRole("button", { name: "List" })).toHaveAttribute("aria-pressed", "true");
 });
 
-test("shows one event large in the hero, turns through the others and folds away for a search", async ({ page }) => {
+test("puts events on a stage, turns through them and folds it away for a search", async ({ page }) => {
   await page.goto("/");
   const spot = page.getByRole("region", { name: "Closing soon" });
   const title = spot.locator(".slide.on h2");
   const first = (await title.textContent())!;
   await expect(spot.locator(".slide.on dt")).toHaveText(["When", "Where", "Team", "Prizes"]);
-  await spot.locator("[data-go]").nth(1).click();
+  await spot.getByRole("button", { name: "Next event" }).click();
   await expect(title).not.toHaveText(first);
+  await spot.getByRole("button", { name: "Previous event" }).click();
+  await expect(title).toHaveText(first);
   await spot.locator("[data-go]").nth(3).click();
   await expect(spot.locator("[data-go]").nth(3)).toHaveAttribute("aria-pressed", "true");
-  await expect(spot.locator(".slide").nth(3)).toBeVisible();
+  await expect(spot.locator(".slide").nth(3)).toHaveClass(/\bon\b/);
+  // a poster at the side comes to the middle when tapped
+  await spot.locator(".slide").nth(4).click({ position: { x: 8, y: 40 } });
+  await expect(spot.locator(".slide").nth(4)).toHaveClass(/\bon\b/);
   // it moves on by itself, and stops when asked
   await spot.getByRole("button", { name: "Stop changing events" }).click();
-  expect(await spot.locator('[aria-pressed="true"] i').last().evaluate((e) => getComputedStyle(e, "::after").animationPlayState)).toBe("paused");
+  expect(await spot.locator('.rail [aria-pressed="true"] i').evaluate((e) => getComputedStyle(e, "::after").animationPlayState)).toBe("paused");
   await spot.getByRole("button", { name: "Stop changing events" }).click();
   await page.mouse.move(0, 0);
   await page.evaluate(() => (document.activeElement as HTMLElement).blur());

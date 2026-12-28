@@ -86,6 +86,7 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
       </div>
       <p id="near-note" class="note" role="status" hidden></p>
       <ul class="chips" id="chips">
+        <li class="open-filters"><button type="button" data-filters><Icon name="sliders" />Filters</button></li>
         {chips.map((c) => <li><a href={c.href} aria-current={c.on ? "true" : undefined}>{c.label}</a></li>)}
       </ul>
     </div>

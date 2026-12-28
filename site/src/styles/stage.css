@@ -1,0 +1,147 @@
+/* the floating header, the stage at the top of the list, and the foot of the page */
+body { overflow-x: clip; }
+
+/* header: floats as a capsule, and docks into a bar once the stage has gone */
+header.bar { position: sticky; z-index: 9; top: .625rem; flex-wrap: nowrap; width: calc(100% - 1.25rem); max-width: calc(var(--max, 70rem) + .5rem); min-height: 3.75rem; margin: .625rem auto 0; padding-inline: .875rem .5rem; border: 1px solid var(--line); border-radius: 1.125rem; background: color-mix(in srgb, var(--card) 76%, transparent); box-shadow: var(--shadow); -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7); transition: top .3s var(--ease), max-width .45s var(--ease), width .45s var(--ease), border-radius .3s, background-color .3s, border-color .3s; }
+.past-stage header.bar { top: 0; width: 100%; max-width: 100%; padding-inline: max(1rem, (100% - var(--max, 70rem)) / 2 + 1rem); border-width: 0 0 1px; border-radius: 0; background: color-mix(in srgb, var(--bg) 88%, transparent); }
+html:not(.past-stage) body:has(.intro:not(.compact)) header.bar { color-scheme: dark; border-color: rgb(255 255 255 / .1); background: rgb(255 255 255 / .05); color: var(--ink); }
+
+/* the stage: a dark room lit by whichever event is in the middle */
+.intro:not(.compact) { color-scheme: dark; color: var(--ink); isolation: isolate; padding-block: 2rem 1.75rem; }
+.intro:not(.compact)::before { content: ""; position: absolute; z-index: -2; inset: -5rem calc(50% - 50vw) 0; border-radius: 0 0 2.5rem 2.5rem; background: #0a0910; }
+.intro:not(.compact) .pitch { justify-items: center; text-align: center; }
+.intro:not(.compact) h1 { max-width: 100%; font-size: clamp(2.25rem, 4.4vw, 3.5rem); line-height: 1.04; letter-spacing: -.045em; text-wrap: balance; }
+.intro:not(.compact) .pitch > p:not(.note) { margin-top: .875rem; }
+.intro:not(.compact) .finder { max-width: 44rem; margin-top: 2.25rem; border-color: rgb(255 255 255 / .14); border-radius: 1.125rem; background: rgb(255 255 255 / .07); box-shadow: 0 24px 60px -24px rgb(0 0 0 / .8); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); text-align: left; }
+.intro:not(.compact) .finder:focus-within { border-color: var(--accent); box-shadow: 0 0 0 5px rgb(168 150 255 / .2); }
+.intro:not(.compact) .chips { justify-content: safe center; }
+.intro:not(.compact) .chips a { border-color: rgb(255 255 255 / .14); border-radius: 2rem; background: rgb(255 255 255 / .05); }
+.intro:not(.compact) .chips a:hover { translate: 0 -2px; border-color: rgb(255 255 255 / .4); background: rgb(255 255 255 / .12); }
+.intro:not(.compact) .note { text-align: center; }
+.crew.peek { width: 6.5rem; }
+.open-filters { display: none; }
+
+/* the light behind: the artwork itself, far out of focus */
+.glow { position: absolute; z-index: -1; inset: -5rem calc(50% - 50vw) 0; overflow: hidden; border-radius: 0 0 2.5rem 2.5rem; pointer-events: none; }
+.glow img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; scale: 1.3; visibility: hidden; opacity: 0; filter: blur(80px) saturate(1.8); transition: opacity 1.1s, visibility 1.1s; }
+.glow img.on { visibility: visible; opacity: .5; }
+.glow::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(10 9 16 / .72), rgb(10 9 16 / .2) 55%, #0a0910); }
+
+#spotlight { width: 100%; min-width: 0; }
+.spot { --w: min(34rem, 82vw); margin-top: 1rem; }
+.flow { position: relative; display: flex; gap: 1.25rem; margin: 0 calc(50% - 50vw); padding: .75rem calc(50vw - var(--w) / 2) 1.5rem; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.slide { flex: 0 0 var(--w); min-width: 0; scroll-snap-align: center; }
+.slide article { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; height: 100%; overflow: hidden; border: 1px solid rgb(255 255 255 / .12); border-radius: 1.5rem; background: #15141d; box-shadow: 0 40px 70px -40px rgb(0 0 0 / .95); transition: scale .6s var(--ease), opacity .6s, background-color .4s, border-color .4s; }
+.js .slide:not(.on) { cursor: pointer; }
+.js .slide:not(.on) article { scale: .9; opacity: .5; border-color: transparent; background: transparent; box-shadow: none; }
+.js .slide:not(.on):hover article { opacity: .8; }
+.js .slide:not(.on) .slide-text { visibility: hidden; opacity: 0; translate: 0 .75rem; }
+.slide-art { display: block; }
+.slide-art .poster { aspect-ratio: 16 / 9; border-radius: 0; background: #22202d; transition: border-radius .4s; }
+.js .slide:not(.on) .poster { border-radius: 1.5rem; }
+.slide-art .poster .front { transition: scale .8s var(--ease), opacity .35s; }
+.slide.on .slide-art:hover .front { scale: 1.04; }
+.slide-art .poster span { font-size: 3.5rem; }
+.slide-text { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; min-width: 0; padding: 1.25rem 1.5rem 1.5rem; transition: opacity .5s .1s, translate .6s var(--ease) .1s, visibility .5s; }
+.slide-due { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; color: #c3c1d2; font-size: .8125rem; }
+.slide-due b { padding: .25rem .75rem; border-radius: 2rem; background: rgb(255 255 255 / .12); color: #fff; font-weight: 600; }
+.slide-due.urgent b { background: #c92c60; }
+.slide h2 { margin-top: .75rem; font-size: clamp(1.375rem, 2.6vw, 1.875rem); line-height: 1.15; }
+.slide h2 a { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: #fff; text-decoration: none; }
+.slide h2 a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.slide-by { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; margin-top: .25rem; color: #c3c1d2; }
+.slide dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem 1rem; width: 100%; margin: 1.125rem 0 0; padding-top: 1.125rem; border-top: 1px solid rgb(255 255 255 / .12); }
+.slide dt { color: #a3a1b6; font-size: .75rem; }
+.slide dd { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: .0625rem 0 0; font-size: .9375rem; font-weight: 600; }
+.slide-actions { display: flex; flex-wrap: wrap; gap: .625rem; width: 100%; margin-top: 1.375rem; }
+.spot :focus-visible { outline-color: #fff; }
+.spot .button { flex: 1; justify-content: center; border-radius: .75rem; background: #fff; color: #14131a; }
+.spot .button:hover { background: #dcd5ff; color: #14131a; }
+.spot .button .icon { transition: translate .25s var(--spring); }
+.spot .button:hover .icon { translate: 4px 0; }
+.spot .keep, .spot .keep:hover, .spot .keep[aria-pressed="true"] { border-color: rgb(255 255 255 / .22); border-radius: .75rem; background: rgb(255 255 255 / .07); color: #fff; }
+.spot .keep:hover { border-color: rgb(255 255 255 / .4); background: rgb(255 255 255 / .16); }
+
+/* the dock: every event on the stage, and the ways to move */
+.dock { display: none; align-items: center; justify-content: center; gap: .5rem; }
+.js .dock { display: flex; }
+.turn, .hold { display: inline-grid; flex: none; place-items: center; width: 2.75rem; min-height: 2.75rem; padding: 0; border: 1px solid rgb(255 255 255 / .18); border-radius: 50%; background: rgb(255 255 255 / .06); color: #fff; }
+.turn:hover, .hold:hover { border-color: rgb(255 255 255 / .45); background: rgb(255 255 255 / .16); color: #fff; }
+.turn.prev .icon { rotate: 180deg; }
+.hold .icon:last-child, .hold[aria-pressed="true"] .icon:first-child { display: none; }
+.hold[aria-pressed="true"] .icon:last-child { display: block; }
+.rail { display: flex; flex: 0 1 auto; gap: .5rem; min-width: 0; margin: 0; padding: .375rem .25rem; list-style: none; overflow-x: auto; scrollbar-width: none; }
+.rail li { display: grid; flex: 0 0 3.25rem; }
+.rail button { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: stretch; gap: .375rem; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; }
+.rail .poster { aspect-ratio: 1; border: 1px solid rgb(255 255 255 / .16); border-radius: .875rem; filter: brightness(.6); transition: filter .25s, translate .3s var(--spring), scale .3s var(--spring); }
+.rail button:hover .poster { translate: 0 -3px; filter: none; }
+.rail [aria-pressed="true"] .poster { scale: 1.08; filter: none; }
+.rail .poster span { font-size: .875rem; }
+.rail i { height: 3px; overflow: hidden; border-radius: 3px; background: rgb(255 255 255 / .14); }
+.rail i::after { content: ""; display: block; height: 100%; background: #fff; scale: 0 1; transform-origin: left; }
+.rail [aria-pressed="true"] i::after { scale: 1 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .js .rail [aria-pressed="true"] i::after { animation: fill 7s linear forwards; }
+  /* nothing moves on while it is being read, pointed at, or out of sight */
+  .spot:hover i::after, .spot:focus-within i::after, .spot:has(.hold[aria-pressed="true"]) i::after, .past-stage .spot i::after { animation-play-state: paused; }
+}
+@media (prefers-reduced-motion: reduce) { .js .hold { display: none; } }
+@keyframes fill { from { scale: 0 1; } to { scale: 1 1; } }
+.intro.compact .spot { display: none; }
+
+/* an event with no picture still looks like itself */
+.poster { background: var(--soft); }
+.poster span { color: var(--accent); }
+
+@media (min-width: 40rem) {
+  .slide dl { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .spot .button { flex: 0 1 auto; }
+}
+
+/* the foot of the page */
+.foot { position: relative; overflow: hidden; color-scheme: dark; margin: 5rem .625rem .625rem; border-radius: 1.75rem; background: var(--foot); color: #bdbbcb; font-size: .875rem; }
+.foot h2 { color: #fff; font-size: 1rem; }
+.foot .wrap a { color: #e9e7f5; text-decoration: none; background: linear-gradient(currentColor 0 0) left 100% / 0 1px no-repeat; transition: background-size .28s var(--ease), color .18s; }
+.foot .wrap a:hover { color: #fff; background-size: 100% 1px; }
+.foot :focus-visible { outline-color: #b7a8ff; }
+.foot-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.25rem 1.25rem; padding-block: 3.5rem 1rem; }
+.foot-say { grid-column: 1 / -1; }
+.foot-say p { max-width: 34ch; margin-top: .75rem; }
+.foot-say .foot-line { margin-top: 0; color: #fff; font: 800 clamp(1.75rem, 3vw, 2.25rem)/1.1 var(--display); letter-spacing: -.035em; }
+.foot-say .fresh { display: flex; align-items: center; gap: .5rem; color: #e9e7f5; }
+.fresh i { width: .5rem; height: .5rem; border-radius: 50%; background: #21b98a; }
+.foot-cols ul { display: grid; gap: .125rem; margin: .625rem 0 0; padding: 0; list-style: none; }
+.foot-cols li a { display: inline-block; padding-block: .3125rem; }
+@media (min-width: 56rem) {
+  .foot-cols { grid-template-columns: 1.6fr 1fr 1.2fr 1fr; }
+  .foot-say { grid-column: auto; }
+}
+.word { position: relative; margin-top: 3.5rem; }
+.word svg { display: block; width: 100%; overflow: visible; }
+.word text { fill: #2a2740; font: 800 222px var(--display); letter-spacing: -.02em; }
+.word .crew { position: absolute; left: 46%; bottom: 84%; width: clamp(5.5rem, 15%, 11rem); color: #fff; }
+.credit { padding-block: 1.25rem 1.5rem; border-top: 1px solid rgb(255 255 255 / .1); font-size: .8125rem; }
+
+@media (max-width: 23.99rem) {
+  .brand { font-size: 1rem; }
+  .brand .mark { width: 1.5rem; height: 1.5rem; }
+  .bar nav a { padding: 0 .375rem; }
+  .google { gap: .375rem; }
+}
+/* on a phone the artwork needs less room, and the header keeps to one line */
+.bar nav { flex: none; flex-wrap: nowrap; align-items: center; }
+@media (max-width: 39.99rem) {
+  header.bar { padding-inline: .75rem .375rem; }
+  .brand { font-size: 1.125rem; }
+  .bar nav .google { margin-left: .125rem; padding: 0 .625rem; }
+  html:not(.rows) .cover .poster { aspect-ratio: 2 / 1; }
+  .intro:not(.compact) { padding-top: 2rem; }
+  .crew.peek { width: 5rem; }
+}
+@media (max-width: 55.99rem) {
+  html:not(.at-foot) body:has(#filters) .top { display: none; }
+  /* on the stage the filters are one of the quick choices, so nothing floats over the artwork */
+  .js .intro:not(.compact) .open-filters { display: block; }
+  .open-filters button { min-height: 2.5rem; padding: 0 .875rem; border-color: rgb(255 255 255 / .3); border-radius: 2rem; background: rgb(255 255 255 / .12); color: #fff; font-size: .875rem; }
+  html.js:not(.past-stage) body:has(.intro:not(.compact)) .filterbar:not(.open) .all { visibility: hidden; }
+}

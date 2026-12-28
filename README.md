@@ -129,7 +129,7 @@ Commit and push; the next update picks it up (or run the workflow by hand). With
 3. Redis (optional): any hosted Redis, for example Upstash. Without it the site caches in memory.
 4. In the repo's Settings → Secrets and variables → Actions add `MONGODB_URI` and `REDIS_URL`.
 5. Run the **update** workflow once by hand. From then on it runs itself twice a day. Without the secret, a manual run only rehearses on a throwaway database.
-6. On a Node host: `npm ci && npm run build && npm start`, from the repo root, with `MONGODB_URI`, `REDIS_URL`, `HOST=0.0.0.0`, `PORT`, `SITE_URL` (public address) and `REPO_URL`. For sign-in and teams, add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (see above).
+6. On a Node host: `npm ci && npm run build && npm start`, from the repo root, with `MONGODB_URI`, `REDIS_URL`, `HOST=0.0.0.0`, `PORT`, `SITE_URL` (public address) and `REPO_URL`. To see source health at `/status`, set `STATUS_PASSWORD`. For sign-in and teams, add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (see above).
 7. Visit counts (optional, no cookies): create a Cloudflare Web Analytics site and set `CF_BEACON_TOKEN`.
 8. Check 50 events by hand, then share the address.
 
