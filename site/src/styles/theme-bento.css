@@ -40,7 +40,7 @@ button:hover, .plain:hover, .pages a:hover { scale: 1.04; }
 @media (min-width: 56rem) { .intro { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: .875rem; } .freak { display: grid; } }
 @media (max-width: 55.99rem) {
   .intro h1 { min-height: 0; padding: 0; }
-  .intro .freak { display: grid; position: static; width: auto; order: -1; padding-block: .75rem; }
+  .intro .freak { display: grid; position: relative; inset: auto; width: auto; order: -1; padding-block: .75rem; }
   .intro .freak img { width: min(11rem, 50vw); justify-self: center; }
   .intro .sticker { display: block; font-size: .75rem; }
 }
