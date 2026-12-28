@@ -2,21 +2,20 @@
 import Filter from "../components/Filter.astro";
 import Icon from "../components/Icon.astro";
 import Options from "../components/Options.astro";
-import Radar from "../components/Radar.astro";
+import Mark from "../components/Mark.astro";
+import Poster from "../components/Poster.astro";
 import Radios from "../components/Radios.astro";
 import Ticket from "../components/Ticket.astro";
 import Layout from "../layouts/Layout.astro";
 import { readConfig, readSite } from "../../../src/store.ts";
-import { dateHeading, daysLeft, isNew, lastMinute, RADII, readQuery, view } from "../lib/view.ts";
-import { DESIGNS, designOf } from "../lib/designs.ts";
+import { closes, dateHeading, daysLeft, isNew, lastMinute, MODE_NAMES, place, radar, RADII, readQuery, view } from "../lib/view.ts";
+import { authConfig } from "../../../src/auth.ts";
 
 const { events: all, status } = await readSite();
 const config = readConfig();
 const now = new Date();
 const query = readQuery(Astro.url.searchParams);
-const design = DESIGNS[designOf(Astro.locals.design)]!;
-// rows to swipe through need everything at once
-const result = view(all, query, now, config, design.rails ? 400 : undefined);
+const result = view(all, query, now, config);
 const { facets, distance } = result;
 if (result.place) query.near = result.place;
 
@@ -46,21 +45,42 @@ const quick = ([key, value, label]: [string, string, string]) => {
     }),
   };
 };
-const chips = ([["mode", "online", "Online"], ["mode", "in-person", "In person"], ["closes", "7", "Closing this week"], ["fee", "free", "Free entry"], ["team", "1", "Solo friendly"], ["prize", "1", "With prizes"], ["fresh", "1", "Just added"]] as [string, string, string][]).map(quick);
+const chips = ([["mode", "online", "Online", "globe", "#2f6fed"], ["mode", "in-person", "In person", "pin", "#e0548a"], ["closes", "7", "Closing this week", "calendar", "#d9622b"], ["fee", "free", "Free entry", "ticket", "#12916a"], ["team", "1", "Solo friendly", "team", "#8a55d6"], ["prize", "1", "With prizes", "trophy", "#b5850b"], ["fresh", "1", "Just added", "spark", "#5436e0"]] as const).map(([key, value, label, icon, colour]) => ({ ...quick([key, value, label]), icon, colour }));
 
-// under the deadline sort, say how urgent each stretch of the grid is
-const bucket = (deadline: string | null) => {
-  const left = daysLeft(lastMinute(deadline), now);
-  return left === null ? "No deadline announced" : left <= 3 ? "Last call" : left <= 7 ? "This week" : left <= 31 ? "This month" : "Plenty of time";
-};
-const groups: { name: string | null; events: typeof result.events }[] = [];
+// under the deadline sort the list is a timeline: one heading for each closing day
+const groups: { name: [string, string] | null; events: typeof result.events }[] = [];
 for (const e of result.events) {
-  const name = query.sort === "deadline" && !query.on ? bucket(e.registrationDeadline) : null;
-  if (groups.length && groups.at(-1)!.name === name) groups.at(-1)!.events.push(e);
+  const name = query.sort === "deadline" && !query.on ? dateHeading(lastMinute(e.registrationDeadline), now, "No deadline announced") : null;
+  if (groups.length && groups.at(-1)!.name?.join() === name?.join()) groups.at(-1)!.events.push(e);
   else groups.push({ name, events: [e] });
 }
 const closing = result.scope.filter((e) => (daysLeft(lastMinute(e.registrationDeadline), now) ?? Infinity) <= 7).length;
-const prized = result.scope.filter((e) => e.prize !== null).length;
+
+// only these platforms send wide artwork; the rest send logos, which look right small and poor large
+const browsing = !narrowed && !query.world && result.page === 1;
+const featured = browsing
+  ? result.scope
+      .filter((e) => e.poster && e.registrationDeadline && ["devfolio", "hackclub", "commudle"].includes(e.links[0]!.source))
+      .sort((a, b) => a.registrationDeadline!.localeCompare(b.registrationDeadline!))
+      .slice(0, 3)
+  : [];
+// the faces of the tribe: pictures of what is open, one per organiser, around the headline
+const tiles = browsing
+  ? [...new Map(result.scope.filter((e) => e.poster && !featured.includes(e)).map((e) => [e.organiser ?? e.id, e])).values()]
+      .sort((a, b) => (a.registrationDeadline ?? "9").localeCompare(b.registrationDeadline ?? "9"))
+      .slice(0, 12)
+  : [];
+const days = radar(result.scope, now, 14);
+const most = Math.max(1, ...days.map((d) => d.count));
+const dayPart = (date: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", ...options }).format(new Date(`${date}T00:00:00.000Z`));
+const counts = new Map<string, number>();
+for (const e of result.scope) if (e.city && e.mode !== "online") counts.set(e.city, (counts.get(e.city) ?? 0) + 1);
+const online = result.scope.filter((e) => e.mode === "online").length;
+const places = [
+  { name: "Online", count: online, href: "/?mode=online", icon: "globe" as const },
+  ...[...counts].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([city, count]) => ({ name: city, count, href: `/?city=${encodeURIComponent(city)}`, icon: "pin" as const })),
+].filter((x) => x.count > 0);
+const HUES = [252, 338, 18, 162, 208, 284, 38, 130, 352];
 const sortLabel = { deadline: "by registration deadline", starts: "by start date", new: "newest first", near: "nearest first" }[query.sort as "deadline"];
 const picked = [query.mode, query.city, query.state, query.source, query.topic].reduce((n, l) => n + l.length, 0) + [query.team, query.fee, query.prize, query.on, query.closes, query.starts, query.fresh, query.open, query.near, query.world].filter(Boolean).length;
 
@@ -69,33 +89,71 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
 ---
 <Layout status={status}>
   <div class:list={["intro", (narrowed || query.world) && "compact"]}>
+    {tiles.length > 5 && (
+      <ul class="tribe" aria-label="Open now">
+        {tiles.map((e, i) => (
+          <li class={`t${i}`}>
+            <a href={`/event/${e.id}`} aria-label={e.title} data-name={e.title}><b aria-hidden="true">{[...e.title.replace(/[^\p{L}\p{N}]/gu, "")][0]?.toUpperCase()}</b><img src={e.poster!} alt="" width="72" height="72" referrerpolicy="no-referrer" /></a>
+          </li>
+        ))}
+      </ul>
+    )}
     <div class="pitch">
-      <h1><span>{design.headline[0]} </span><span>{design.headline[1]}</span></h1>
-      <p><b>{result.open.length}</b> open hackathons from {platforms} platforms and {cities} cities, India first.</p>
+      <h1><span>Find your hackathon.</span> <span>Find your tribe.</span></h1>
+      <p><b>{result.open.length}</b> open right now across India and online, <b>{closing}</b> closing this week.</p>
       <div class="finder">
         <label class="searchbox">
-          <span class="prompt" aria-hidden="true">&gt;_</span>
+          <Icon name="search" />
           <input type="search" id="q" name="q" form="filters" value={query.q} placeholder="Name, city or organiser" aria-label="Search by name, city or organiser" autocomplete="off" />
           <kbd aria-hidden="true">/</kbd>
         </label>
-        <button form="filters" class="go">Search</button>
         <button type="button" class="near" data-near-me><Icon name="locate" />Near me</button>
+        <button form="filters" class="go">Search</button>
       </div>
       <p id="near-note" class="note" role="status" hidden></p>
       <ul class="chips" id="chips">
-        {chips.map((c) => <li><a href={c.href} aria-current={c.on ? "true" : undefined}>{c.label}</a></li>)}
+        {chips.map((c) => <li><a href={c.href} aria-current={c.on ? "true" : undefined}><span style={`color:${c.colour};display:contents`}><Icon name={c.icon} /></span>{c.label}</a></li>)}
       </ul>
-    </div>
-    <div class="freak" aria-hidden="true">
-      <img src="/mascot/happy.webp" alt="" width="800" height="800" fetchpriority="high" />
-      <p class="sticker one"><b>{closing}</b> close this week</p>
-      <p class="sticker two"><b>{prized}</b> with prizes</p>
     </div>
   </div>
 
-  {design.charts && !narrowed && !query.world && result.page === 1 && <Radar events={result.scope} now={now} />}
+  {!query.saved && (browsing || !!query.on) && (
+    <section class="days">
+      <h2>Closing this fortnight</h2>
+      <ul>
+        {days.map((d, i) => (
+          <li>
+            <a href={query.on === d.date ? "/" : `/?on=${d.date}`} aria-current={query.on === d.date ? "true" : undefined} title={`Registrations closing on ${dayPart(d.date, { weekday: "long", day: "numeric", month: "long" })}`}>
+              <small>{i === 0 ? "Today" : dayPart(d.date, { weekday: "short" })}</small>
+              <b>{dayPart(d.date, { day: "numeric" })}</b>
+              <i style={`--h:${d.count / most};--i:${i}`}></i>
+              <span>{d.count}<em class="skip"> closing</em></span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  {featured.length === 3 && (
+    <section class="featured">
+      <h2>Closing soon</h2>
+      <ul>
+        {featured.map((e) => (
+          <li class="feature">
+            <Poster src={e.poster} title={e.title} eager />
+            <p class:list={["due", (daysLeft(lastMinute(e.registrationDeadline), now) ?? 9) <= 3 && "urgent"]}>{closes(lastMinute(e.registrationDeadline))}</p>
+            <h3><a href={`/event/${e.id}`}>{e.title}</a></h3>
+            <p class="sub">{e.city || !e.mode ? place(e) : MODE_NAMES[e.mode]}{e.prize && `, ${e.prize.replace(" in listed cash prizes", " in cash prizes")}`}</p>
+            <span class="go-on" aria-hidden="true"><Icon name="arrow" /></span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
 
   <div class="layout">
+  <div class="list">
   <form method="get" action="/" id="filters" class="filterbar" role="search" aria-label="Filter hackathons">
     {query.saved && <input type="hidden" name="saved" value={query.saved.join(",")} />}
     <button type="button" class="all" aria-expanded="false" aria-controls="panel"><Icon name="sliders" />Filters<b class="badge" data-picked>{picked || ""}</b></button>
@@ -150,7 +208,6 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
     </div>
   </form>
 
-  <div class="list">
   <p id="announce" class="skip" role="status"></p>
   <div id="results">
     <p class="count">
@@ -171,7 +228,7 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
 
     {result.total === 0 && (
       <div class="quiet">
-        <img src={`/mascot/${query.saved && result.savedOpen === 0 ? "sleepy" : "confused"}.webp`} alt="" width="180" height="180" />
+        <Mark size={96} lost />
         {query.saved && result.savedOpen === 0 ? (
           <>
             <h2>Nothing saved yet</h2>
@@ -191,9 +248,9 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
 
     {groups.map((group, g) => (
       <section class="day">
-        {group.name && <h2 class="when-head">{group.name}</h2>}
+        {group.name && <h2 class="when-head">{group.name[0]} <span>{group.name[1]}</span></h2>}
         <ul class="tickets">
-          {group.events.map((e, i) => <Ticket e={e} config={config} away={result.located ? distance.get(e.id) : undefined} fresh={isNew(e, result.open, now)} eager={g === 0 && i < 3} />)}
+          {group.events.map((e, i) => <Ticket e={e} config={config} away={result.located ? distance.get(e.id) : undefined} fresh={isNew(e, result.open, now)} eager={g === 0 && i < 3} dated={!!group.name && !!e.registrationDeadline} />)}
         </ul>
       </section>
     ))}
@@ -206,10 +263,28 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
       </nav>
     )}
     {result.total > 6 && (
-      <p class="end" hidden={result.page < result.pages}><img src="/mascot/sleepy.webp" alt="" width="120" height="120" loading="lazy" />That is every one of them. Go build.</p>
+      <p class="end" hidden={result.page < result.pages}><Mark size={40} />That is every one of them. Go build.</p>
     )}
   </div>
   </div>
+
+  <aside class="side-col" aria-label="Browse">
+    <section class="side-card">
+      <h2>Browse by city</h2>
+      <ul class="cities">
+        {places.map((x, i) => (
+          <li><a href={x.href}><i style={`--h:${HUES[i % HUES.length]}`}><Icon name={x.icon} /></i><span>{x.name}<small>{x.count} {x.count === 1 ? "hackathon" : "hackathons"}</small></span></a></li>
+        ))}
+      </ul>
+    </section>
+    {authConfig() && (
+      <section class="side-card mate">
+        <h2>Need teammates?</h2>
+        <p>See who is looking, or start a team of your own.</p>
+        <a class="button" href="/teams">Find a team</a>
+      </section>
+    )}
+  </aside>
   </div>
 </Layout>
 

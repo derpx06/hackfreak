@@ -24,6 +24,7 @@ function sortBy(value: string) {
 
 // on small screens the panel is a sheet behind one button
 document.documentElement.classList.add("js");
+setTimeout(() => document.documentElement.classList.add("live"), 600);
 const opener = form.querySelector<HTMLButtonElement>(".all")!;
 const done = form.querySelector<HTMLButtonElement>(".done")!;
 function sheet(open: boolean) {
@@ -88,7 +89,7 @@ async function more() {
   const link = nextLink();
   if (!link || loading) return;
   loading = true;
-  link.classList.add("loading"); // a small Glitch runs inside the button
+  link.classList.add("loading"); // the button shows that it is working
   const turn = latest;
   let failed = false;
   try {
@@ -131,7 +132,7 @@ document.addEventListener("click", (event) => {
 });
 
 // back from an event page: put the list back as it was, unless the browser already kept the whole page
-const LIST = "hackfreak:list";
+const LIST = "hacktribe:list";
 addEventListener("pagehide", () => {
   try {
     sessionStorage.setItem(LIST, JSON.stringify({ search: location.search, html: document.getElementById("results")!.innerHTML, y: scrollY }));

@@ -1,9 +1,9 @@
-/** Glitch keeps you company while something loads. Anything quick finishes before he appears. */
+/** Something to watch while things load. Anything quick finishes before it appears. */
 let timer: ReturnType<typeof setTimeout>;
 let shownAt = 0;
 const box = () => document.querySelector<HTMLElement>(".loader");
 
-/** `full` covers the page, for leaving it; otherwise he floats over it and everything stays usable. */
+/** `full` covers the page, for leaving it; otherwise it floats over it and everything stays usable. */
 export function busy(text: string, { kind = "run", delay = 150, full = false }: { kind?: "run" | "search"; delay?: number; full?: boolean } = {}) {
   clearTimeout(timer);
   timer = setTimeout(() => {
@@ -14,12 +14,12 @@ export function busy(text: string, { kind = "run", delay = 150, full = false }: 
     el.toggleAttribute("data-full", full);
     el.querySelector("p")!.textContent = text;
     el.hidden = false;
-    // a page load the visitor stopped would otherwise leave him running for ever
+    // a page load the visitor stopped would otherwise leave it turning for ever
     timer = setTimeout(() => done(true), 15_000);
   }, delay);
 }
 
-/** Once seen he stays long enough not to flicker. */
+/** Once seen it stays long enough not to flicker. */
 export function done(atOnce = false) {
   clearTimeout(timer);
   const el = box();

@@ -4,16 +4,11 @@ import { database } from "../../src/store.ts";
 
 // no layout and no database behind it: either may be what broke
 const DOWN = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Back soon</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;padding:1rem;text-align:center;background:#0d0824;color:#f7f5ff;font:1rem/1.6 system-ui,sans-serif}img{width:14rem;height:auto}a{padding:.75rem 1.25rem;border-radius:.75rem;background:#b6ff3b;color:#101800;font-weight:600;text-decoration:none}</style>
-<img src="/mascot/dead.webp" alt="" width="224" height="224"><h1>Back soon</h1><p>Glitch is rebooting. The event list cannot be loaded right now, so try again in a few minutes.</p><p><a href="">Try again</a></p>`;
+<style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;padding:1rem;text-align:center;font:1rem/1.6 system-ui,sans-serif}a{padding:.75rem 1.25rem;border-radius:.75rem;background:#5436e0;color:#fff;font-weight:600;text-decoration:none}</style>
+<svg width="96" height="96" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="9" r="7" fill="#6a4bff"/><circle cx="8.5" cy="22" r="7" fill="#ff5c7a"/><circle cx="26" cy="25" r="5" fill="#21b98a"/></svg>
+<h1>Back soon</h1><p>The event list cannot be loaded right now, so try again in a few minutes.</p><p><a href="">Try again</a></p>`;
 
 export const onRequest = defineMiddleware(async (context, next) => {
-  if (import.meta.env.DEV) {
-    // the design on trial, remembered while browsing
-    const asked = context.url.searchParams.get("design");
-    if (asked) context.cookies.set("design", asked, { path: "/", sameSite: "lax" });
-    context.locals.design = asked ?? context.cookies.get("design")?.value;
-  }
   const auth = authConfig();
   const { method, headers } = context.request;
   if (method !== "GET" && method !== "HEAD") {

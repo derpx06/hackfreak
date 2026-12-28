@@ -1,4 +1,4 @@
-# HackFreak
+# HackTribe
 
 Open hackathons from 12 platforms, India first. Every register link goes to the original platform.
 
@@ -17,7 +17,7 @@ The site is on http://localhost:4321 (`PORT=8080 docker compose ...` for another
 - Filters that combine: mode, city, state, distance, registration and start dates, team size, entry fee, prize, theme, platform. Several values at once, and the address can be shared.
 - Save hackathons (kept in your browser), add a deadline to your calendar, share a page.
 - Find a team (when Google sign-in is set up): start a team on an event, ask to join one, accept or decline. Contact links show only between teammates.
-- A dark card grid with a closing-date radar and a city map, for phone and desktop, keyboard and screen reader friendly. Filtering works without JavaScript.
+- A date timeline with search, a fortnight of deadlines and filters, in light and dark, for phone and desktop, keyboard and screen reader friendly. Filtering works without JavaScript.
 
 ## Run it
 
@@ -39,7 +39,7 @@ Off until `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `SITE_URL` are all set;
 In [Google Cloud Console](https://console.cloud.google.com):
 
 1. Pick or create a project (top bar), then open **Google Auth Platform** (search for it).
-2. **Get started**: app name `HackFreak`, your support email, audience **External**, your contact email, accept the policy, **Create**.
+2. **Get started**: app name `HackTribe`, your support email, audience **External**, your contact email, accept the policy, **Create**.
 3. **Data Access** → **Add or remove scopes**: tick `openid` and `.../auth/userinfo.profile` only, **Update**, **Save**. The site never asks for email addresses.
 4. **Audience** → **Publish app**. While it stays in "Testing", only the test users you list there can be relied on.
 5. **Clients** → **Create client** → application type **Web application**. Under **Authorised redirect URIs** add, exactly:

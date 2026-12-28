@@ -117,7 +117,7 @@ export function isNew(e: Hackathon, all: Hackathon[], now = new Date()): boolean
 
 export type Option = { value: string; label: string; count: number; on: boolean };
 
-export function view(all: Hackathon[], query: Query, now = new Date(), config: SourceConfig = {}, perPage = PER_PAGE) {
+export function view(all: Hackathon[], query: Query, now = new Date(), config: SourceConfig = {}) {
   const open = all.filter((e) => isLive(e, now)); // something may have closed since the last update
   const from = query.near ? origin(query.near, open) : null;
   const matched = open.find((e) => e.city?.toLowerCase() === query.near.toLowerCase())?.city ?? null;
@@ -172,13 +172,13 @@ export function view(all: Hackathon[], query: Query, now = new Date(), config: S
     source: facet("source", (e) => e.links.map((l) => l.source), (v) => platformName(v, config), query.source),
   };
 
-  const pages = Math.max(1, Math.ceil(found.length / perPage));
+  const pages = Math.max(1, Math.ceil(found.length / PER_PAGE));
   const page = Math.min(query.page, pages);
   return {
     total: found.length,
     page,
     pages,
-    events: found.slice((page - 1) * perPage, page * perPage),
+    events: found.slice((page - 1) * PER_PAGE, page * PER_PAGE),
     facets,
     distance,
     located: from !== null,
@@ -202,21 +202,6 @@ export function radar(events: Hackathon[], now = new Date(), days = 14): { date:
   });
 }
 
-/**
- * India's cities with something on, placed by latitude and longitude. No outline is drawn:
- * borders are sensitive, and the dots already make the shape.
- */
-export function cityDots(events: Hackathon[]): { city: string; count: number; x: number; y: number }[] {
-  const found = new Map<string, { city: string; count: number; x: number; y: number }>();
-  for (const e of events) {
-    if (e.country !== "India" || !e.city || e.lat === null || e.lng === null || e.mode === "online") continue;
-    // degrees to a 100 by 106 box, narrowed for how far north this is
-    const at = found.get(e.city) ?? { city: e.city, count: 0, x: ((e.lng - 68) / 29.5) * 100, y: ((36 - e.lat) / 29) * 106 };
-    at.count++;
-    found.set(e.city, at);
-  }
-  return [...found.values()].filter((c) => c.x >= 0 && c.x <= 100 && c.y >= 0 && c.y <= 106).sort((a, b) => b.count - a.count || a.city.localeCompare(b.city));
-}
 
 /** "5 Jan", "5 to 6 Jan" or "30 Dec to 2 Jan 2027": when the event itself runs. */
 export function runs(e: Pick<Hackathon, "startsAt" | "endsAt">): string | null {
@@ -291,8 +276,8 @@ export function calendar(e: Hackathon, page: string, now = new Date()): string |
   if (!deadline) return null;
   const end = Date.parse(deadline);
   const lines = [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//HackFreak//Deadlines//EN", "BEGIN:VEVENT",
-    `UID:${e.id}@hackfreak`, `DTSTAMP:${stamp(now.getTime())}`, `DTSTART:${stamp(end - 3_600_000)}`, `DTEND:${stamp(end)}`,
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//HackTribe//Deadlines//EN", "BEGIN:VEVENT",
+    `UID:${e.id}@hacktribe`, `DTSTAMP:${stamp(now.getTime())}`, `DTSTART:${stamp(end - 3_600_000)}`, `DTEND:${stamp(end)}`,
     `SUMMARY:${escapeIcs(`Register: ${e.title}`)}`,
     `DESCRIPTION:${escapeIcs(`Registration closes ${moment(deadline)}. Check the official page: ${e.links[0]!.url}`)}`,
     `URL:${page}`,

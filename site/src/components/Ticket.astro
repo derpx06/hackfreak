@@ -4,8 +4,9 @@ import Poster from "./Poster.astro";
 import { closes, daysLeft, lastMinute, MODE_NAMES, place, platformName, runs, teamSize, time } from "../lib/view.ts";
 import type { Hackathon, SourceConfig } from "../../../src/schema.ts";
 
-interface Props { e: Hackathon; config: SourceConfig; away?: number | undefined; fresh?: boolean; eager?: boolean }
-const { e, config, away, fresh = false, eager = false } = Astro.props;
+/** `dated`: the list above already names the closing day, so the card only gives the time. */
+interface Props { e: Hackathon; config: SourceConfig; away?: number | undefined; fresh?: boolean; eager?: boolean; dated?: boolean }
+const { e, config, away, fresh = false, eager = false, dated = false } = Astro.props;
 const deadline = lastMinute(e.registrationDeadline);
 const left = daysLeft(deadline);
 const team = teamSize(e);
@@ -14,17 +15,10 @@ const cash = e.prize?.endsWith(" in listed cash prizes");
 const platforms = [...new Set(e.links.map((l) => platformName(l.source, config)))].join(", ");
 ---
 <li class="ticket">
-  <div class="cover">
-    <Poster src={e.poster} title={e.title} eager={eager} />
-    <p class:list={["due", left !== null && left <= 3 && "urgent"]}>
-      {deadline ? (left !== null && left <= 1 ? `${closes(deadline)}, ${time(deadline)}` : closes(deadline)) : "Deadline not announced"}
-    </p>
-    <p class="marks">
-      {e.mode && <span class={`mode ${e.mode}`}>{MODE_NAMES[e.mode]}</span>}
-      {fresh && <span class="new">New</span>}
-    </p>
-  </div>
   <div class="body">
+    <p class:list={["due", left !== null && left <= 3 && "urgent"]}>
+      {deadline ? (dated ? `Closes ${time(deadline)}` : closes(deadline)) : "Deadline not announced"}
+    </p>
     <h3><a href={`/event/${e.id}`}>{e.title}</a></h3>
     <p class="by">{e.organiser ?? platforms}</p>
     <ul class="meta">
@@ -32,13 +26,14 @@ const platforms = [...new Set(e.links.map((l) => platformName(l.source, config))
       {when && <li><Icon name="calendar" /><span>{when}</span></li>}
       {(team || e.isFree !== null) && <li><Icon name="team" /><span>{[team, e.isFree === null ? null : e.isFree ? "Free entry" : "Paid entry"].filter(Boolean).join(", ")}</span></li>}
     </ul>
-    {e.audience && <p class="limit">{e.audience} only</p>}
+    <p class="marks">
+      {fresh && <span class="tag new">New</span>}
+      {e.mode && place(e) !== MODE_NAMES[e.mode] && <span class="tag">{MODE_NAMES[e.mode]}</span>}
+      {e.prize && <span class="tag cash">{cash ? `${e.prize.replace(" in listed cash prizes", "")} cash prizes` : e.prize}</span>}
+      {e.audience && <span class="tag">{e.audience} only</span>}
+      <span class="tag">{platforms}</span>
+    </p>
   </div>
-  <p class="foot">
-    <span class:list={["prize", !e.prize && "none"]}>
-      {e.prize ? (cash ? <><b>{e.prize.replace(" in listed cash prizes", "")}</b> cash prizes</> : <b>{e.prize}</b>) : "Prize not announced"}
-    </span>
-    <span class="from">{platforms}</span>
-  </p>
+  <div class="cover" style={`--shared:p-${e.id}`}><Poster src={e.poster} title={e.title} eager={eager} /></div>
   <button type="button" class="save" data-save={e.id} aria-pressed="false" aria-label={`Save ${e.title}`}><Icon name="save" /></button>
 </li>

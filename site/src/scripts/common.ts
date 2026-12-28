@@ -1,8 +1,8 @@
-/** Saving, sharing and the search shortcut. Saved events stay in this browser only. */
+/** Saving, sharing, the countdown and the search shortcut. Saved events stay in this browser only. */
 import { countdown } from "../lib/countdown.ts";
 import { busy, done } from "./loader.ts";
 
-const KEY = "hackfreak:saved";
+const KEY = "hacktribe:saved";
 
 function saved(): string[] {
   try {
@@ -42,7 +42,12 @@ document.addEventListener("click", async (event) => {
       return toast("This browser will not let the site save events.");
     }
     paintSaved();
-    toast(on ? "Saved" : "Removed from saved");
+    for (const el of [save, ...document.querySelectorAll("[data-saved-count]")]) {
+      el.classList.remove("pop");
+      void (el as HTMLElement).offsetWidth; // so that it can pop again
+      el.classList.add("pop");
+    }
+    toast(on ? "Saved. You will find it under Saved." : "Removed from saved");
   }
   if (target.closest("[data-share]")) {
     const url = location.href;
@@ -71,7 +76,18 @@ document.addEventListener("keydown", (event) => {
 const timers = [...document.querySelectorAll<HTMLElement>("[data-countdown]")];
 if (timers.length)
   setInterval(() => {
-    for (const el of timers) el.textContent = countdown(el.dataset.countdown!);
+    for (const el of timers)
+      el.replaceChildren(
+        ...countdown(el.dataset.countdown!)
+          .split(" ")
+          .map((part) => {
+            const box = document.createElement("span");
+            const number = document.createElement("b");
+            number.textContent = part.replace(/\D+$/, "");
+            box.append(number, `${part.replace(/^\d+/, "")} `);
+            return box;
+          }),
+      );
   }, 1000);
 
 // another page is on its way; this sits on window so that anything that handles a click itself goes first
@@ -91,7 +107,7 @@ addEventListener("online", offline);
 addEventListener("offline", offline);
 offline();
 
-// Glitch and what he says lean after the mouse, each at its own depth
+// the pictures around the headline drift a little with the mouse
 const hero = document.querySelector<HTMLElement>(".intro");
 if (hero && matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)").matches)
   hero.addEventListener("pointermove", (event) => {

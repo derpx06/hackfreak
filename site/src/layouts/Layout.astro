@@ -1,9 +1,10 @@
 ---
 import "@fontsource-variable/inter";
-import "@fontsource/bangers";
-import "@fontsource-variable/jetbrains-mono";
-import { DESIGNS, designOf } from "../lib/designs.ts";
+import "@fontsource-variable/bricolage-grotesque";
+import "../styles/site.css";
 import teams from "../styles/teams.css?url";
+import Icon from "../components/Icon.astro";
+import Mark from "../components/Mark.astro";
 import { authConfig } from "../../../src/auth.ts";
 import { readConfig, readSiteConfig } from "../../../src/store.ts";
 import type { Status } from "../../../src/schema.ts";
@@ -18,12 +19,10 @@ const base = process.env.SITE_URL ?? Astro.url.origin;
 const repo = process.env.REPO_URL || site.repoUrl;
 const platforms = Object.entries(config).filter(([name, c]) => c.enabled && status?.sources[name]?.kept).map(([, c]) => c.name);
 const beacon = process.env.CF_BEACON_TOKEN;
-const chosen = designOf(Astro.locals.design);
-const design = DESIGNS[chosen]!;
 const auth = authConfig();
 ---
 <!doctype html>
-<html lang="en" data-design={chosen} data-filters={design.sheet ? "sheet" : undefined} data-rails={design.rails ? "" : undefined}>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -36,11 +35,10 @@ const auth = authConfig();
     <meta property="og:url" content={new URL(Astro.url.pathname, base).href} />
     <meta property="og:image" content={image ?? new URL("/og.png", base).href} />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content={design.color} />
-    {design.css.map((href) => <link rel="stylesheet" href={href} />)}
+    <meta name="theme-color" content="#f7f7f9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f0f13" media="(prefers-color-scheme: dark)" />
     {auth && <link rel="stylesheet" href={teams} />}
-    <link rel="icon" href="/favicon.png" type="image/png" />
-    <link rel="prefetch" href="/mascot/run.webp" as="image" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!-- the designed tile shows until a poster has really loaded; a failed one is removed -->
     <script is:inline>
       document.addEventListener("error", (e) => e.target.tagName === "IMG" && e.target.remove(), true);
@@ -50,48 +48,32 @@ const auth = authConfig();
   </head>
   <body>
     <a class="skip" href="#main">Skip to the list</a>
-    {import.meta.env.DEV && (
-      <nav class="switch" aria-label="Design preview">
-        <b>Design</b>
-        {Object.entries(DESIGNS).map(([name, d], i) => (
-          <a href={`${Astro.url.pathname}?design=${name}`} aria-current={name === chosen ? "true" : undefined}>{i + 1}. {d.label}</a>
-        ))}
-        <style is:inline>
-          .switch { display: flex; gap: .25rem; align-items: center; padding: .375rem .75rem; overflow-x: auto; white-space: nowrap; background: #000; color: #fff; font: 600 .8125rem/1.6 system-ui, sans-serif; }
-          .switch b { margin-right: .5rem; color: #999; }
-          .switch a { padding: .25rem .625rem; border-radius: 1rem; color: #fff; text-decoration: none; }
-          .switch a:hover { background: #333; }
-          .switch a[aria-current="true"] { background: #fff; color: #000; }
-        </style>
-      </nav>
-    )}
     <header class="wrap bar">
-      <a href="/" class="brand"><img src="/mascot/head.webp" alt="" width="36" height="36" />{site.name}</a>
+      <a href="/" class="brand"><Mark size={28} />{site.name}</a>
       <nav aria-label="Site">
-        <a href="/?saved=" data-saved-link>Saved <b data-saved-count></b></a>
-        <a href="/status">Status</a>
-        {auth && <a href="/teams">Teams</a>}
+        <a href="/?saved=" data-saved-link aria-current={Astro.url.searchParams.has("saved") ? "page" : undefined}>Saved <b data-saved-count></b></a>
+        {auth && <a href="/teams" aria-current={Astro.url.pathname.startsWith("/teams") ? "page" : undefined}>Teams</a>}
+        <a href="/status" aria-current={Astro.url.pathname === "/status" ? "page" : undefined}>Status</a>
         {auth && (Astro.locals.user ? <a href="/my-teams">My teams</a> : <a href={`/auth/login?next=${encodeURIComponent(Astro.url.pathname + Astro.url.search)}`} rel="nofollow">Sign in</a>)}
       </nav>
     </header>
     <main class="wrap" id="main"><slot /></main>
     <footer class="wrap">
-      <img class="foot-freak" src="/mascot/happy.webp" alt="" width="120" height="120" loading="lazy" />
-      <p>Made for people who would rather build than sleep. Always confirm dates on the official page.</p>
+      <p class="foot-brand"><Mark size={22} />{site.name}</p>
+      <p>Made for people who build together. Always confirm dates on the official page.</p>
       <p>{status && `Last updated ${moment(status.updatedAt)}.`} {platforms.length > 0 && <>Listings from {platforms.join(", ")}.</>}</p>
       <p>Includes data from <a href="https://hackathons.hackclub.com" rel="noopener noreferrer" target="_blank">Hack Club Hackathons</a>. City locations from <a href="https://www.geonames.org" rel="noopener noreferrer" target="_blank">GeoNames</a> (CC BY 4.0).</p>
       <p class="links">
         <a href="/status">Source health</a>
         {repo && <a href={`${repo}/issues/new?template=report.yml`} rel="noopener noreferrer" target="_blank">Report a wrong or unwanted listing</a>}
       </p>
+      <a class="top" href="#main" aria-label="Back to the top"><Icon name="up" /></a>
     </footer>
     <p class="toast" role="status" hidden></p>
-    <p class="offline" role="status" hidden><img src="/mascot/head.webp" alt="" width="36" height="36" />You are offline. Glitch will wait here.</p>
+    <p class="offline" role="status" hidden><Mark size={20} />You are offline. The list will wait here.</p>
     <div class="loader" role="status" hidden>
       <div class="stage">
-        <span class="runner" aria-hidden="true"></span>
-        <span class="ground" aria-hidden="true"></span>
-        <img class="looker" src="/mascot/search.webp" alt="" width="200" height="200" fetchpriority="low" />
+        <Mark size={72} class="spin" />
         <p></p>
       </div>
     </div>

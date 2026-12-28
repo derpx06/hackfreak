@@ -228,7 +228,7 @@ test("handles unknown addresses and serves health, sitemap and safety headers", 
 
 for (const scheme of ["light", "dark"] as const)
   test(`has no accessibility violations (${scheme})`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme });
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" }); // audit what has settled, not a drawer half way in
     for (const path of ["/", "/?q=orbit", "/?q=nothingatall", "/status", "/event/nope"]) {
       await page.goto(path);
       if (path === "/") {
@@ -251,7 +251,7 @@ test("finds me even if the list was redrawn while the browser was asking", async
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Near me" }).click();
-  await expect(page.locator(".looker")).toBeVisible();
+  await expect(page.locator(".loader")).toBeVisible();
   await page.getByRole("searchbox", { name: "Search by name, city or organiser" }).fill("sprint");
   await expect(page).toHaveURL(/q=sprint/);
   await expect(page).toHaveURL(/near=18\.52/);
@@ -273,12 +273,12 @@ test("keeps the header on one line on the narrowest phones", async ({ page }) =>
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/?q=orbit");
   await page.getByRole("button", { name: "Save Code Orbit Online" }).click();
-  const brand = await page.getByRole("link", { name: "HackFreak" }).boundingBox();
+  const brand = await page.getByRole("link", { name: "HackTribe" }).boundingBox();
   expect(brand!.height).toBeLessThan(50);
   await noSideScroll(page);
 });
 
-test("Glitch runs while the list or the next page is on its way", async ({ page }) => {
+test("shows a loader while the list or the next page is on its way", async ({ page }) => {
   await page.goto("/");
   const loader = page.locator(".loader");
   await expect(loader).toBeHidden();
@@ -288,7 +288,7 @@ test("Glitch runs while the list or the next page is on its way", async ({ page 
   });
   await page.getByRole("searchbox").fill("orbit");
   await expect(loader).toContainText("Sniffing out hackathons");
-  await expect(page.locator(".runner")).toBeVisible();
+  await expect(loader.locator(".mark")).toBeVisible();
   await expect(titles(page)).toHaveText(["Code Orbit Online"]);
   await expect(loader).toBeHidden();
 
@@ -299,11 +299,11 @@ test("Glitch runs while the list or the next page is on its way", async ({ page 
   await expect(loader).toContainText("Fetching the details");
 });
 
-test("every state has its Glitch, and going offline is said out loud", async ({ page, context, request }) => {
-  for (const name of ["happy", "confused", "dead", "sleepy", "search", "run", "head"]) expect((await request.get(`/mascot/${name}.webp`)).status(), name).toBe(200);
-  for (const [path, mood] of [["/?q=nothingatall", "confused"], ["/?saved=", "sleepy"], ["/nothing/here", "dead"], ["/event/nope", "dead"]] as const) {
+test("every empty state says what to do next, and going offline is said out loud", async ({ page, context }) => {
+  for (const [path, way] of [["/?q=nothingatall", "Clear all filters"], ["/?saved=", "Browse hackathons"], ["/nothing/here", "See open hackathons"], ["/event/nope", "See open hackathons"]] as const) {
     await page.goto(path);
-    await expect(page.locator(".quiet img")).toHaveAttribute("src", `/mascot/${mood}.webp`);
+    await expect(page.locator(".quiet .mark")).toBeVisible();
+    await expect(page.locator(".quiet").getByRole("link", { name: way })).toBeVisible();
     await noSideScroll(page);
   }
   await page.goto("/");
@@ -312,4 +312,14 @@ test("every state has its Glitch, and going offline is said out loud", async ({ 
   await expect(page.locator(".offline")).toBeVisible();
   await context.setOffline(false);
   await expect(page.locator(".offline")).toBeHidden();
+});
+
+test("opens the closing day picked from the fortnight strip", async ({ page }) => {
+  await page.goto("/");
+  const day = page.locator(".days a").nth(2);
+  const count = parseInt((await day.locator("span").textContent())!, 10);
+  await day.click();
+  await expect(page).toHaveURL(/on=\d{4}-\d\d-\d\d/);
+  await expect(titles(page)).toHaveCount(count);
+  await expect(page.locator('.days a[aria-current="true"]')).toHaveCount(1);
 });

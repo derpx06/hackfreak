@@ -8,8 +8,7 @@ const config = readConfig();
 const WORDS = { ok: "Working", held: "Showing older data", failed: "Not reachable, showing older data", disabled: "Switched off" };
 ---
 <Layout status={status} title="Source health">
-  <div class="page-head with-freak">
-  <img src="/mascot/search.webp" alt="" width="160" height="160" />
+  <div class="page-head">
   <h1>Source health</h1>
   <p>Listings are refreshed automatically twice a day. {status && <>The last sync ran {moment(status.updatedAt)}.</>}</p>
   </div>

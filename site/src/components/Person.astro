@@ -4,9 +4,11 @@ import type { Person } from "../../../src/teams.ts";
 interface Props { p: Person }
 const { p } = Astro.props;
 const from = [p.college, p.city].filter(Boolean).join(", ");
+// a steady colour per name, under the Google picture or in its place
+const hue = [...p.name].reduce((n, c) => (n * 31 + c.codePointAt(0)!) % 360, 0);
 ---
 <div class="person">
-  {p.picture && <img src={p.picture} alt="" width="40" height="40" referrerpolicy="no-referrer" loading="lazy" />}
+  <span class="avatar" style={`--h:${hue}`} aria-hidden="true">{[...p.name][0]?.toUpperCase()}{p.picture && <img src={p.picture} alt="" width="40" height="40" referrerpolicy="no-referrer" loading="lazy" />}</span>
   <p>
     <b>{p.name}</b>
     {from && <span>{from}</span>}
