@@ -1,0 +1,78 @@
+---
+/**
+ * The tribe: the three dots of the logo, grown eyes. Violet has an antenna, coral wears headphones, green wears
+ * glasses. No hands. `watch` follows the pointer, `run` hops along, `lost` looks about, `sleep` and `happy` say so.
+ */
+interface Props { state?: "watch" | "run" | "lost" | "sleep" | "happy"; size?: number; class?: string }
+const { state = "watch", size = 160, class: name } = Astro.props;
+// gradient names must differ between the copies on one page
+const id = `c${Math.random().toString(36).slice(2, 7)}`;
+
+const pals = [
+  // body, feet, eyes [x, x, y, rx, ry, pupil], mouth, light, dark
+  { body: "M62 98C62 52 77 24 100 24s38 28 38 74c0 8-11 10-38 10s-38-2-38-10Z", feet: [84, 116, 108, 10, 5], eyes: [88, 112, 58, 8.5, 10, 5.2], mouth: "M93 75q7 7 14 0", light: "#9c85ff", dark: "#4a2fd0" },
+  { body: "M16 100c0-33 13-54 32-54s32 21 32 54c0 7-10 9-32 9s-32-2-32-9Z", feet: [35, 61, 109, 8, 4], eyes: [39, 57, 74, 6.5, 7.8, 4], mouth: "M43 87q5 5 10 0", light: "#ff94a8", dark: "#e43d63" },
+  { body: "M122 101c0-27 12-43 29-43s29 16 29 43c0 6-9 8-29 8s-29-2-29-8Z", feet: [139, 163, 109, 7, 3.5], eyes: [143, 160, 80, 5.5, 6.5, 3.3], mouth: "M147.500 91q4 4 8 0", light: "#5fe0b0", dark: "#0f8a62" },
+];
+---
+<svg class:list={["mark", "crew", state, name]} width={size} height={Math.round(size * 0.6)} viewBox="0 0 196 118" aria-hidden="true" focusable="false">
+  <defs>
+    {pals.map((p, i) => (
+      <radialGradient id={`${id}-${i}`} cx="35%" cy="25%" r="85%">
+        <stop offset="0" stop-color={p.light} />
+        <stop offset="1" stop-color={p.dark} />
+      </radialGradient>
+    ))}
+  </defs>
+  <g class="floor"><ellipse cx="100" cy="112" rx="40" ry="4" /><ellipse cx="48" cy="112" rx="32" ry="3.500" /><ellipse cx="151" cy="112" rx="28" ry="3" /></g>
+  {pals.map((p, i) => {
+    const [l, r, y, rx, ry, pupil] = p.eyes as [number, number, number, number, number, number];
+    const [fl, fr, fy, frx, fry] = p.feet as [number, number, number, number, number];
+    return (
+      <g class={`pal pal${i}`}>
+        <ellipse cx={fl} cy={fy} rx={frx} ry={fry} fill={p.dark} />
+        <ellipse cx={fr} cy={fy} rx={frx} ry={fry} fill={p.dark} />
+        {i === 0 && <path d="M100 26c0-10 4-14 11-15" fill="none" stroke={p.dark} stroke-width="3.500" stroke-linecap="round" />}
+        {i === 0 && <circle class="bulb" cx="113" cy="11" r="5.500" fill="#ffb938" />}
+        <path d={p.body} fill={`url(#${id}-${i})`} />
+        <ellipse cx={l - rx * 0.7} cy={y - ry * 2} rx={rx * 0.8} ry={ry * 0.45} fill="#fff" opacity=".3" transform={`rotate(-30 ${l - rx * 0.7} ${y - ry * 2})`} />
+        <ellipse cx={l - rx * 1.05} cy={y + ry * 1.15} rx={rx * 0.62} ry={ry * 0.34} fill="#ff9db4" opacity=".55" />
+        <ellipse cx={r + rx * 1.05} cy={y + ry * 1.15} rx={rx * 0.62} ry={ry * 0.34} fill="#ff9db4" opacity=".55" />
+        {state === "sleep" || state === "happy" ? (
+          <g fill="none" stroke="#1b1630" stroke-width="2.600" stroke-linecap="round">
+            {[l, r].map((x) => <path d={`M${x - rx * 0.8} ${y}q${rx * 0.8} ${state === "happy" ? -ry * 0.9 : ry * 0.7} ${rx * 1.6} 0`} />)}
+          </g>
+        ) : (
+          <g class="eyes">
+            {[l, r].map((x) => (
+              <g>
+                <ellipse cx={x} cy={y} rx={rx} ry={ry} fill="#fff" />
+                <g class="look">
+                  <circle cx={x} cy={y + 1} r={pupil} fill="#1b1630" />
+                  <circle cx={x + pupil * 0.38} cy={y + 1 - pupil * 0.4} r={pupil * 0.36} fill="#fff" />
+                </g>
+              </g>
+            ))}
+          </g>
+        )}
+        <path d={p.mouth} fill="none" stroke="#1b1630" stroke-width="2.600" stroke-linecap="round" />
+        {i === 1 && (
+          <g>
+            <path d="M19 74C17 33 79 33 77 74" fill="none" stroke="#2c2748" stroke-width="5" stroke-linecap="round" />
+            <rect x="12" y="66" width="11" height="20" rx="5.500" fill="#2c2748" />
+            <rect x="73" y="66" width="11" height="20" rx="5.500" fill="#2c2748" />
+          </g>
+        )}
+        {i === 2 && (
+          <g fill="none" stroke="#14101f" stroke-width="2">
+            <circle cx={l} cy={y} r="8" />
+            <circle cx={r} cy={y} r="8" />
+            <path d={`M${l + 8} ${y - 1}q${(r - l - 16) / 2} -2 ${r - l - 16} 0`} />
+          </g>
+        )}
+      </g>
+    );
+  })}
+  {state === "lost" && <path class="wonder" d="M150 26c0-6 4-9 9-9s9 3 9 8c0 7-8 7-8 13 M160 46v.5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" />}
+  {state === "sleep" && <path class="wonder" d="M150 30h10l-10 11h10 M167 15h7l-7 8h7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />}
+</svg>

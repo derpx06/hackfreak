@@ -9,12 +9,14 @@ async function openFilter(page: Page, name: string) {
   const all = page.getByRole("button", { name: /^Filters/ });
   if (await all.isVisible()) await all.click();
   const drop = page.locator(`[data-drop="${name}"]`);
+  if (!(await drop.isVisible())) await page.getByRole("button", { name: "More filters" }).click();
   if ((await drop.getAttribute("open")) === null) await drop.locator("summary").click();
   return drop;
 }
 async function closeFilters(page: Page) {
   const done = page.locator(".done");
   if (await done.isVisible()) await done.click();
+  else await page.keyboard.press("Escape");
 }
 
 /** Fails on anything the page itself logs as an error. */
@@ -122,6 +124,7 @@ test("shows India and online by default, everything with Worldwide", async ({ pa
   await page.goto("/?q=toronto");
   await expect(page.getByRole("heading", { name: "Nothing matches" })).toBeVisible();
   if (await page.getByRole("button", { name: /^Filters/ }).isVisible()) await page.getByRole("button", { name: /^Filters/ }).click();
+  else await page.getByRole("button", { name: "More filters" }).click();
   await page.getByRole("checkbox", { name: "Worldwide" }).check();
   await expect(titles(page)).toHaveText(["Toronto Hack Night"]);
 });
@@ -287,7 +290,7 @@ test("shows a loader while the list or the next page is on its way", async ({ pa
     await route.continue();
   });
   await page.getByRole("searchbox").fill("orbit");
-  await expect(loader).toContainText("Sniffing out hackathons");
+  await expect(loader).toContainText("Searching");
   await expect(loader.locator(".mark")).toBeVisible();
   await expect(titles(page)).toHaveText(["Code Orbit Online"]);
   await expect(loader).toBeHidden();
@@ -296,7 +299,7 @@ test("shows a loader while the list or the next page is on its way", async ({ pa
   await page.evaluate(() => addEventListener("click", (e) => e.preventDefault()));
   await page.getByRole("link", { name: "Code Orbit Online" }).click();
   await expect(loader).toHaveAttribute("data-full", "");
-  await expect(loader).toContainText("Fetching the details");
+  await expect(loader).toContainText("Loading the event");
 });
 
 test("every empty state says what to do next, and going offline is said out loud", async ({ page, context }) => {
@@ -314,12 +317,78 @@ test("every empty state says what to do next, and going offline is said out loud
   await expect(page.locator(".offline")).toBeHidden();
 });
 
-test("opens the closing day picked from the fortnight strip", async ({ page }) => {
+test("shows a grid, switches to a list and remembers it", async ({ page }) => {
   await page.goto("/");
-  const day = page.locator(".days a").nth(2);
-  const count = parseInt((await day.locator("span").textContent())!, 10);
-  await day.click();
-  await expect(page).toHaveURL(/on=\d{4}-\d\d-\d\d/);
-  await expect(titles(page)).toHaveCount(count);
-  await expect(page.locator('.days a[aria-current="true"]')).toHaveCount(1);
+  const columns = () => page.evaluate(() => new Set([...document.querySelectorAll(".ticket")].slice(0, 6).map((e) => Math.round(e.getBoundingClientRect().x))).size);
+  const wide = (page.viewportSize()?.width ?? 0) > 700;
+  await expect(page.getByRole("button", { name: "Grid" })).toHaveAttribute("aria-pressed", "true");
+  expect(await columns()).toBeGreaterThan(wide ? 2 : 0);
+  await page.getByRole("button", { name: "List" }).click();
+  await expect(page.getByRole("button", { name: "List" })).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(columns).toBe(1);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "List" })).toHaveAttribute("aria-pressed", "true");
+  expect(await columns()).toBe(1);
+  // the choice survives the filters redrawing the results
+  await page.getByRole("searchbox").fill("sprint");
+  await expect(page).toHaveURL(/q=sprint/);
+  await expect(page.getByRole("button", { name: "List" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("shows one event large in the hero, turns through the others and folds away for a search", async ({ page }) => {
+  await page.goto("/");
+  const spot = page.getByRole("region", { name: "Closing soon" });
+  const title = spot.locator(".slide.on h2");
+  const first = (await title.textContent())!;
+  await expect(spot.locator(".slide.on dt")).toHaveText(["When", "Where", "Team", "Prizes"]);
+  await spot.locator("[data-go]").nth(1).click();
+  await expect(title).not.toHaveText(first);
+  await spot.locator("[data-go]").nth(3).click();
+  await expect(spot.locator("[data-go]").nth(3)).toHaveAttribute("aria-pressed", "true");
+  await expect(spot.locator(".slide").nth(3)).toBeVisible();
+  // it moves on by itself, and stops when asked
+  await spot.getByRole("button", { name: "Stop changing events" }).click();
+  expect(await spot.locator('[aria-pressed="true"] i').last().evaluate((e) => getComputedStyle(e, "::after").animationPlayState)).toBe("paused");
+  await spot.getByRole("button", { name: "Stop changing events" }).click();
+  await page.mouse.move(0, 0);
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  const before = (await title.textContent())!;
+  await expect(title).not.toHaveText(before, { timeout: 10_000 });
+  await noSideScroll(page);
+  await page.getByRole("searchbox").fill("orbit");
+  await expect(spot).toHaveCount(0);
+  await page.getByRole("searchbox").fill("");
+  await expect(spot).toBeVisible();
+});
+
+test("keeps one filter dropdown open at a time on a wide screen", async ({ page }) => {
+  await page.goto("/");
+  test.skip((page.viewportSize()?.width ?? 0) < 900, "narrow screens use a sheet");
+  await expect(page.locator("[data-drop][open]")).toHaveCount(0);
+  await openFilter(page, "city");
+  await openFilter(page, "source");
+  await expect(page.locator("[data-drop][open]")).toHaveCount(1);
+  const panel = await page.locator('[data-drop="source"] .panel').boundingBox();
+  expect(panel!.x + panel!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  await page.mouse.click(5, 500);
+  await expect(page.locator("[data-drop][open]")).toHaveCount(0);
+});
+
+test("follows the system's theme until one is chosen, and remembers it", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  const button = page.getByRole("button", { name: "Dark theme" });
+  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  const dark = await background();
+  await button.click();
+  await expect(button).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(background).not.toBe(dark);
+  await page.reload();
+  await expect(button).toHaveAttribute("aria-pressed", "false");
+  expect(await background()).not.toBe(dark);
+  // choosing the system's own theme goes back to following it
+  await button.click();
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(button).toHaveAttribute("aria-pressed", "false");
 });

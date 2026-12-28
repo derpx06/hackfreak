@@ -1,0 +1,64 @@
+---
+/** One open event at a time, large and fully described, with the others waiting underneath. */
+import Icon from "./Icon.astro";
+import Poster from "./Poster.astro";
+import { closes, daysLeft, lastMinute, moment, place, platformName, runs, teamSize } from "../lib/view.ts";
+import type { Hackathon, SourceConfig } from "../../../src/schema.ts";
+
+interface Props { events: Hackathon[]; config: SourceConfig }
+const { events, config } = Astro.props;
+const slides = events.map((e) => {
+  const deadline = lastMinute(e.registrationDeadline)!;
+  return {
+    e,
+    deadline,
+    urgent: (daysLeft(deadline) ?? 9) <= 3,
+    platforms: [...new Set(e.links.map((l) => platformName(l.source, config)))].join(", "),
+    facts: [
+      ["When", runs(e)],
+      ["Where", place(e)],
+      ["Team", teamSize(e)],
+      ["Prizes", e.prize?.replace(" in listed cash prizes", " in cash") ?? null],
+    ] as const,
+  };
+});
+---
+<section class="spot" aria-roledescription="carousel" aria-label="Closing soon">
+  <div class="scene">
+    {slides.map(({ e, deadline, urgent, platforms, facts }, i) => (
+      <article class:list={["slide", i === 0 && "on"]} aria-label={`${i + 1} of ${slides.length}`}>
+        {e.poster && <img class="ambient" src={e.poster} alt="" loading={i ? "lazy" : "eager"} referrerpolicy="no-referrer" />}
+        <div class="slide-text">
+          <p class:list={["slide-due", urgent && "urgent"]}><b>{closes(deadline)}</b> <span>{moment(deadline)}</span> {e.isFree !== null && <span>{e.isFree ? "Free entry" : "Paid entry"}</span>}</p>
+          <h2><a href={`/event/${e.id}`}>{e.title}</a></h2>
+          <p class="slide-by">{e.organiser ?? platforms}</p>
+          <dl>
+            {facts.map(([name, value]) => (
+              <div>
+                <dt>{name}</dt>
+                <dd>{value ?? "Not announced"}</dd>
+              </div>
+            ))}
+          </dl>
+          <p class="slide-actions">
+            <a class="button" href={`/event/${e.id}`}>View details<Icon name="arrow" /></a>
+            <button type="button" class="keep" data-save={e.id} aria-pressed="false" aria-label={`Save ${e.title}`}><Icon name="save" />Save</button>
+          </p>
+        </div>
+        <a class="slide-art" href={`/event/${e.id}`} tabindex="-1" aria-hidden="true"><Poster src={e.poster} title={e.title} eager={i === 0} /></a>
+      </article>
+    ))}
+    <button type="button" class="hold" aria-pressed="false" aria-label="Stop changing events"><Icon name="pause" /><Icon name="play" /></button>
+  </div>
+  <ul class="rail">
+    {slides.map(({ e, deadline }, i) => (
+      <li>
+        <button type="button" data-go={i} aria-pressed={i === 0 ? "true" : "false"} title={e.title}>
+          <i aria-hidden="true"></i>
+          <Poster src={e.poster} title={e.title} />
+          <span class="skip">{e.title}. {closes(deadline)}</span>
+        </button>
+      </li>
+    ))}
+  </ul>
+</section>

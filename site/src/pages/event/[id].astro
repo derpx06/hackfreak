@@ -1,5 +1,5 @@
 ---
-import Mark from "../../components/Mark.astro";
+import Crew from "../../components/Crew.astro";
 import EventTeams from "../../components/EventTeams.astro";
 import Icon from "../../components/Icon.astro";
 import Poster from "../../components/Poster.astro";
@@ -71,7 +71,7 @@ const similar = e
   <a class="back" href="/">All hackathons</a>
   {!e ? (
     <div class="quiet">
-      <Mark size={96} lost />
+      <Crew state="lost" size={190} />
       <h1>This event has closed or moved</h1>
       <p>Registration may have ended since you saw it.</p>
       <a class="button" href="/">See open hackathons</a>

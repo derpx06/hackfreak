@@ -3,6 +3,8 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/bricolage-grotesque";
 import "../styles/site.css";
 import teams from "../styles/teams.css?url";
+import Crew from "../components/Crew.astro";
+import GoogleButton from "../components/GoogleButton.astro";
 import Icon from "../components/Icon.astro";
 import Mark from "../components/Mark.astro";
 import { authConfig } from "../../../src/auth.ts";
@@ -41,9 +43,16 @@ const auth = authConfig();
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!-- the designed tile shows until a poster has really loaded; a failed one is removed -->
     <script is:inline>
+      // before anything is drawn: scripts are on, and the layout this person last chose
+      document.documentElement.classList.add("js");
+      let theme = null;
+      try { theme = localStorage.getItem("hacktribe:theme"); } catch {}
+      document.documentElement.dataset.theme = theme === "light" || theme === "dark" ? theme : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      try { localStorage.getItem("hacktribe:view") === "rows" && document.documentElement.classList.add("rows"); } catch {}
       document.addEventListener("error", (e) => e.target.tagName === "IMG" && e.target.remove(), true);
       // image load events never reach window, so this one must sit on document
-      document.addEventListener("load", (e) => e.target.tagName === "IMG" && e.target.classList.add("ok"), true);
+      // pictures fill their frame; only a very wide banner is shown whole, or its words would be cut off
+      document.addEventListener("load", (e) => e.target.tagName === "IMG" && e.target.classList.add("ok", ...[[1.4, "wide"], [2.2, "banner"]].filter(([r]) => e.target.naturalWidth > e.target.naturalHeight * r).map(([, c]) => c)), true);
     </script>
   </head>
   <body>
@@ -54,26 +63,57 @@ const auth = authConfig();
         <a href="/?saved=" data-saved-link aria-current={Astro.url.searchParams.has("saved") ? "page" : undefined}>Saved <b data-saved-count></b></a>
         {auth && <a href="/teams" aria-current={Astro.url.pathname.startsWith("/teams") ? "page" : undefined}>Teams</a>}
         <a href="/status" aria-current={Astro.url.pathname === "/status" ? "page" : undefined}>Status</a>
-        {auth && (Astro.locals.user ? <a href="/my-teams">My teams</a> : <a href={`/auth/login?next=${encodeURIComponent(Astro.url.pathname + Astro.url.search)}`} rel="nofollow">Sign in</a>)}
+        {auth && Astro.locals.user && <a href="/my-teams">My teams</a>}
+        <button type="button" class="theme" aria-label="Dark theme" aria-pressed="false" title="Light or dark"><Icon name="sun" /><Icon name="moon" /></button>
+        {auth ? !Astro.locals.user && <GoogleButton next={Astro.url.pathname + Astro.url.search} /> : import.meta.env.DEV && <GoogleButton />}
       </nav>
     </header>
     <main class="wrap" id="main"><slot /></main>
-    <footer class="wrap">
-      <p class="foot-brand"><Mark size={22} />{site.name}</p>
-      <p>Made for people who build together. Always confirm dates on the official page.</p>
-      <p>{status && `Last updated ${moment(status.updatedAt)}.`} {platforms.length > 0 && <>Listings from {platforms.join(", ")}.</>}</p>
-      <p>Includes data from <a href="https://hackathons.hackclub.com" rel="noopener noreferrer" target="_blank">Hack Club Hackathons</a>. City locations from <a href="https://www.geonames.org" rel="noopener noreferrer" target="_blank">GeoNames</a> (CC BY 4.0).</p>
-      <p class="links">
-        <a href="/status">Source health</a>
-        {repo && <a href={`${repo}/issues/new?template=report.yml`} rel="noopener noreferrer" target="_blank">Report a wrong or unwanted listing</a>}
-      </p>
+    <div class="wrap foot-crew"><Crew size={150} /></div>
+    <footer class="foot">
+      <div class="wrap">
+        <div class="foot-cols">
+          <div>
+            <p class="foot-brand"><Mark size={30} />{site.name}</p>
+            <p>Open hackathons for students, gathered into one list. Always confirm dates on the official page.</p>
+            {status && <p class="fresh">Last updated {moment(status.updatedAt)}</p>}
+          </div>
+          <nav aria-labelledby="f-browse">
+            <h2 id="f-browse">Browse</h2>
+            <ul>
+              <li><a href="/?mode=online">Online hackathons</a></li>
+              <li><a href="/?mode=in-person">In-person hackathons</a></li>
+              <li><a href="/?closes=7">Closing in a week</a></li>
+              <li><a href="/?fee=free">Free hackathons</a></li>
+              <li><a href="/?team=1">Solo hackathons</a></li>
+            </ul>
+          </nav>
+          <nav aria-labelledby="f-cities">
+            <h2 id="f-cities">Cities</h2>
+            <ul>
+              {["Bengaluru", "Delhi", "Mumbai", "Pune", "Hyderabad", "Chennai"].map((city) => <li><a href={`/?city=${city}`}>Hackathons in {city}</a></li>)}
+            </ul>
+          </nav>
+          <nav aria-labelledby="f-site">
+            <h2 id="f-site">This site</h2>
+            <ul>
+              <li><a href="/?saved=" data-saved-link>Your saved list</a></li>
+              <li><a href="/status">Source health</a></li>
+              {repo && <li><a href={`${repo}/issues/new?template=report.yml`} rel="noopener noreferrer" target="_blank">Report a wrong or unwanted listing</a></li>}
+              {repo && <li><a href={repo} rel="noopener noreferrer" target="_blank">Source code</a></li>}
+            </ul>
+          </nav>
+        </div>
+
+        <p class="credit">{platforms.length > 0 && <>Listings from {platforms.join(", ")}. </>}Includes data from <a href="https://hackathons.hackclub.com" rel="noopener noreferrer" target="_blank">Hack Club Hackathons</a>. City locations from <a href="https://www.geonames.org" rel="noopener noreferrer" target="_blank">GeoNames</a> (CC BY 4.0).</p>
+      </div>
       <a class="top" href="#main" aria-label="Back to the top"><Icon name="up" /></a>
     </footer>
     <p class="toast" role="status" hidden></p>
-    <p class="offline" role="status" hidden><Mark size={20} />You are offline. The list will wait here.</p>
+    <p class="offline" role="status" hidden><Crew state="sleep" size={56} />You are offline. The list will wait here.</p>
     <div class="loader" role="status" hidden>
       <div class="stage">
-        <Mark size={72} class="spin" />
+        <Crew state="run" size={180} />
         <p></p>
       </div>
     </div>

@@ -1,10 +1,10 @@
 ---
-/** Three dots that make a tribe. `lost` lets one wander off, for pages with nothing on them. */
-interface Props { size?: number; lost?: boolean; class?: string }
-const { size = 32, lost = false, class: name } = Astro.props;
+/** The logo: three dots that make a tribe. */
+interface Props { size?: number }
+const { size = 32 } = Astro.props;
 ---
-<svg class:list={["mark", lost && "lost", name]} width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+<svg class="mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
   <circle class="a" cx="16" cy="9" r="7" />
   <circle class="b" cx="8.500" cy="22" r="7" />
-  <circle class="c" cx={lost ? 26 : 23.500} cy={lost ? 25 : 22} r={lost ? 5 : 7} />
+  <circle class="c" cx="23.500" cy="22" r="7" />
 </svg>

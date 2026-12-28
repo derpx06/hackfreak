@@ -1,14 +1,14 @@
 ---
-import Mark from "../components/Mark.astro";
+import Crew from "../components/Crew.astro";
 import Layout from "../layouts/Layout.astro";
 import { readSite } from "../../../src/store.ts";
 const { status } = await readSite();
 ---
 <Layout status={status} title="Page not found">
   <div class="quiet">
-    <Mark size={96} lost />
+    <Crew state="lost" size={190} />
     <h1>Page not found</h1>
-    <p>This one rage-quit. The hackathons are still here.</p>
+    <p>It may have moved, or the address has a typo.</p>
     <a class="button" href="/">See open hackathons</a>
   </div>
 </Layout>

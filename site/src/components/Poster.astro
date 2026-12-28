@@ -1,11 +1,11 @@
 ---
-/** The event's picture over a blurred copy of itself; without one, a tile with its initials. */
+/** A coloured, patterned card for each event: a logo sits on it as an app tile, wide artwork fills it. */
 interface Props { src: string | null; title: string; eager?: boolean }
 const { src, title, eager = false } = Astro.props;
 const words = title.match(/[\p{L}\p{N}]+/gu) ?? ["?"];
 const initials = [...words[0]!][0]! + (words[1] ? [...words[1]][0]! : "");
 // a steady colour per event, so cards without a picture still differ from each other
-const hue = [...title].reduce((n, c) => (n * 31 + c.codePointAt(0)!) % 6, 0);
+const hue = [...title].reduce((n, c) => (n * 31 + c.codePointAt(0)!) % 8, 0);
 ---
 <div class={`poster tone-${hue}`}>
   <span aria-hidden="true">{initials.toUpperCase()}</span>

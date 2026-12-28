@@ -1,7 +1,7 @@
 ---
 import Icon from "./Icon.astro";
 import Poster from "./Poster.astro";
-import { closes, daysLeft, lastMinute, MODE_NAMES, place, platformName, runs, teamSize, time } from "../lib/view.ts";
+import { closes, daysLeft, lastMinute, place, platformName, runs, teamSize, time } from "../lib/view.ts";
 import type { Hackathon, SourceConfig } from "../../../src/schema.ts";
 
 /** `dated`: the list above already names the closing day, so the card only gives the time. */
@@ -15,23 +15,22 @@ const cash = e.prize?.endsWith(" in listed cash prizes");
 const platforms = [...new Set(e.links.map((l) => platformName(l.source, config)))].join(", ");
 ---
 <li class="ticket">
-  <div class="body">
+  <div class:list={["body", dated && "dated"]}>
     <p class:list={["due", left !== null && left <= 3 && "urgent"]}>
-      {deadline ? (dated ? `Closes ${time(deadline)}` : closes(deadline)) : "Deadline not announced"}
+      {deadline ? <><span class="rel">{closes(deadline)}</span><span class="at">Closes {time(deadline)}</span></> : "Deadline not announced"}
     </p>
     <h3><a href={`/event/${e.id}`}>{e.title}</a></h3>
     <p class="by">{e.organiser ?? platforms}</p>
     <ul class="meta">
-      <li class="where"><Icon name="pin" /><span>{place(e)}{away !== undefined && <b>{away < 1 ? "under 1" : Math.round(away)} km</b>}</span></li>
+      <li class="where"><Icon name="pin" /><span>{place(e)}{e.mode === "hybrid" && ", hybrid"}{away !== undefined && <b>{away < 1 ? "under 1" : Math.round(away)} km</b>}</span></li>
       {when && <li><Icon name="calendar" /><span>{when}</span></li>}
-      {(team || e.isFree !== null) && <li><Icon name="team" /><span>{[team, e.isFree === null ? null : e.isFree ? "Free entry" : "Paid entry"].filter(Boolean).join(", ")}</span></li>}
+      {team && <li><Icon name="team" /><span>{team}</span></li>}
     </ul>
     <p class="marks">
+      {e.isFree !== null && <span class={e.isFree ? "tag free" : "tag"}>{e.isFree ? "Free entry" : "Paid entry"}</span>}
+      {e.prize && <span class="tag cash"><Icon name="trophy" />{cash ? `${e.prize.replace(" in listed cash prizes", "")} in cash` : e.prize}</span>}
       {fresh && <span class="tag new">New</span>}
-      {e.mode && place(e) !== MODE_NAMES[e.mode] && <span class="tag">{MODE_NAMES[e.mode]}</span>}
-      {e.prize && <span class="tag cash">{cash ? `${e.prize.replace(" in listed cash prizes", "")} cash prizes` : e.prize}</span>}
       {e.audience && <span class="tag">{e.audience} only</span>}
-      <span class="tag">{platforms}</span>
     </p>
   </div>
   <div class="cover" style={`--shared:p-${e.id}`}><Poster src={e.poster} title={e.title} eager={eager} /></div>

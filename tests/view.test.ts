@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { calendar, closes, daysLeft, isNew, km, place, lastMinute, moment, view, readQuery, dateHeading, radar, runs } from "../site/src/lib/view.ts";
+import { calendar, closes, daysLeft, isNew, km, place, lastMinute, moment, view, readQuery, dateHeading, runs } from "../site/src/lib/view.ts";
 import { merge } from "../src/pipeline/merge.ts";
 import { listing, NOW } from "./helpers.ts";
 
@@ -105,16 +105,6 @@ it("heads a date in India time, with the year only when it differs", () => {
   expect(dateHeading("2026-12-31T06:00:00.000Z", now)[0]).toBe("31 Dec");
   expect(dateHeading("2027-01-05T06:00:00.000Z", now)[0]).toBe("5 Jan 2027");
   expect(dateHeading(null, now, "Deadline not announced")).toEqual(["Deadline not announced", ""]);
-});
-
-it("counts the days registrations close on, and filters to one of them", () => {
-  const events = merge(
-    [listing({ url: "https://a.org/1", title: "One", registrationDeadline: "2026-12-29T10:00:00.000Z" }), listing({ url: "https://a.org/2", title: "Two", registrationDeadline: "2026-12-29T20:00:00.000Z" })],
-    [], NOW,
-  ).events;
-  expect(radar(events, NOW, 3).map((d) => d.count)).toEqual([0, 1, 1]); // 20:00 UTC is already the 30th in India
-  expect(view(events, readQuery(new URLSearchParams("on=2026-12-30")), NOW).events.map((e) => e.title)).toEqual(["Two"]);
-  expect(readQuery(new URLSearchParams("on=tomorrow")).on).toBe("");
 });
 
 it("says when an event runs", () => {

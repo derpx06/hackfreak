@@ -18,7 +18,7 @@ async function student(browser: Browser, who: string, javaScriptEnabled = true) 
   const context = await browser.newContext({ javaScriptEnabled, viewport: viewport!, baseURL: baseURL! });
   const page = await context.newPage();
   await page.goto("/?q=orbit");
-  await page.getByRole("link", { name: "Sign in", exact: true }).click();
+  await page.getByRole("link", { name: "Sign in with Google", exact: true }).click();
   await page.getByLabel("Who").fill(who);
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "Your profile" })).toBeVisible();
@@ -117,7 +117,7 @@ test("two students find each other: create, ask, accept, then contacts show", as
   await owner.getByLabel("Yes, delete everything").check();
   await owner.getByRole("button", { name: "Delete my account" }).click();
   await expect(owner.getByRole("status")).toContainText("is deleted");
-  await expect(owner.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
+  await expect(owner.getByRole("link", { name: "Sign in with Google", exact: true })).toBeVisible();
   await stranger.reload();
   await expect(seen).toHaveCount(0);
 
@@ -138,7 +138,7 @@ test("signing out ends the session, and only this site can post", async ({ brows
 
   await page.goto("/profile");
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in with Google", exact: true })).toBeVisible();
   // the old cookie is dead on the server, not only forgotten by the browser
   const after = await request.get("/my-teams", { headers: { cookie: `session=${cookie!.value}` }, maxRedirects: 0 });
   expect(after.status()).toBe(302);
@@ -152,7 +152,8 @@ test("a sign-in that was not started here is refused", async ({ page }) => {
 
 test("without Google settings there is no sign-in and no teams", async ({ page }) => {
   await page.goto("http://127.0.0.1:4331/?q=orbit");
-  await expect(page.getByRole("link", { name: "Sign in", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Sign in/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Sign in/ })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Teams" })).toHaveCount(0);
   await page.getByRole("link", { name: "Code Orbit Online" }).click();
   await expect(page.getByRole("heading", { name: "Find a team" })).toHaveCount(0);

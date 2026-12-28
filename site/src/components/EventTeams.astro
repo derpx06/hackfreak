@@ -1,5 +1,6 @@
 ---
 /** Finding a team, on an event's page. If the database cannot answer, the rest of the page still shows. */
+import GoogleButton from "./GoogleButton.astro";
 import Said from "./Said.astro";
 import TeamCard from "./TeamCard.astro";
 import { safePath } from "../../../src/auth.ts";
@@ -37,7 +38,7 @@ const spots = room(event);
 
     {!onOne &&
       (!user ? (
-        <p class="start"><a class="button" href={`/auth/login?next=${encodeURIComponent(back)}`} rel="nofollow">Sign in to start a team</a></p>
+        <p class="start"><GoogleButton next={back} then="to start a team" /></p>
       ) : !user.adultAt ? (
         <p class="start"><a class="button" href={`/profile?next=${encodeURIComponent(back)}`}>Finish your profile to start a team</a></p>
       ) : (

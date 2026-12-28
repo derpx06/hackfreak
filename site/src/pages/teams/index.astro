@@ -1,5 +1,5 @@
 ---
-import Mark from "../../components/Mark.astro";
+import Crew from "../../components/Crew.astro";
 import Said from "../../components/Said.astro";
 import TeamCard from "../../components/TeamCard.astro";
 import Layout from "../../layouts/Layout.astro";
@@ -38,7 +38,7 @@ const back = safePath(`/teams${query && `?${query}`}`);
     <div class="teams">{found.map((t) => <TeamCard team={t} back={back} level="h2" named />)}</div>
   ) : (
     <div class="quiet">
-      <Mark size={96} lost />
+      <Crew state="lost" size={190} />
       <h2>{event || skill ? "No team matches" : "No teams yet"}</h2>
       <p>Pick a hackathon and be the first to start one.</p>
       <a class="button" href={event || skill ? "/teams" : "/"}>{event || skill ? "See all teams" : "See hackathons"}</a>

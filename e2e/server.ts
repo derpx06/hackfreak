@@ -36,7 +36,8 @@ const rows = [
   sample(3, { title: "<img src=x onerror=alert(1)> Pwnathon" }),
   sample(4, { title: "Toronto Hack Night", city: "Toronto", country: "CA" }),
   sample(6, { title: "Mumbai AI Sprint", city: "Mumbai", isFree: false }),
-  ...Array.from({ length: 35 }, (_, i) => sample(i + 10, {})),
+  // a few with pictures (which fail to load), enough for the wall on the front page
+  ...Array.from({ length: 35 }, (_, i) => sample(i + 10, i < 9 ? { poster: `https://organiser.invalid/wall-${i}.png` } : {})),
 ];
 const store = createStore();
 await update({

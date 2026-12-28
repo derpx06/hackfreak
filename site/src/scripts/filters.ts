@@ -22,12 +22,15 @@ function sortBy(value: string) {
   if (radio) radio.checked = true;
 }
 
-// on small screens the panel is a sheet behind one button
-document.documentElement.classList.add("js");
+// on small screens the panel is a sheet behind one button; on wide ones it is a row of dropdowns
+const root = document.documentElement;
+const wide = matchMedia("(min-width: 56rem)");
+const drops = () => [...form.querySelectorAll<HTMLDetailsElement>("[data-drop]")];
 setTimeout(() => document.documentElement.classList.add("live"), 600);
 const opener = form.querySelector<HTMLButtonElement>(".all")!;
 const done = form.querySelector<HTMLButtonElement>(".done")!;
 function sheet(open: boolean) {
+  if (open) for (const d of drops()) d.open = ["mode", "city", "when"].includes(d.dataset.drop!) || !!d.querySelector(".badge");
   form.classList.toggle("open", open);
   opener.setAttribute("aria-expanded", String(open));
   document.documentElement.classList.toggle("locked", open);
@@ -37,16 +40,95 @@ opener.addEventListener("click", () => sheet(true));
 done.addEventListener("click", () => sheet(false));
 form.addEventListener("click", (event) => event.target === form && sheet(false)); // the dimmed backdrop
 
+// one dropdown at a time, kept inside the window, shut by a click elsewhere or Escape
+for (const drop of drops())
+  drop.addEventListener("toggle", () => {
+    if (!wide.matches || !drop.open) return;
+    for (const other of drops()) if (other !== drop) other.open = false;
+    drop.classList.remove("flip");
+    drop.classList.toggle("flip", drop.querySelector(".panel")!.getBoundingClientRect().right > root.clientWidth - 8);
+  });
+document.addEventListener("click", (event) => {
+  if (wide.matches && !(event.target as HTMLElement).closest(".drop")) for (const d of drops()) d.open = false;
+});
+wide.addEventListener("change", () => {
+  sheet(false);
+  for (const d of drops()) d.open = false;
+});
+
+// the floating filter button gets out of the way of the foot of the page
+new IntersectionObserver(([foot]) => root.classList.toggle("at-foot", foot!.isIntersecting)).observe(document.querySelector(".foot")!);
+
+// the less used sections stay folded away until asked for, or until one of them is in use
+const more = form.querySelector<HTMLButtonElement>(".more-filters")!;
+more.addEventListener("click", () => more.setAttribute("aria-pressed", String(form.classList.toggle("all-filters"))));
+
+// grid or list, remembered in this browser
+function paintView() {
+  for (const b of document.querySelectorAll<HTMLButtonElement>("[data-view]")) b.setAttribute("aria-pressed", String((b.dataset.view === "rows") === root.classList.contains("rows")));
+}
+paintView();
+document.addEventListener("click", (event) => {
+  const view = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-view]")?.dataset.view;
+  if (!view) return;
+  const change = () => {
+    root.classList.toggle("rows", view === "rows");
+    paintView();
+  };
+  try {
+    localStorage.setItem("hacktribe:view", view);
+  } catch {
+    // refused: the choice lasts for this page only
+  }
+  // the pictures travel to their new places
+  if (document.startViewTransition) document.startViewTransition(change);
+  else change();
+});
+
+// the spotlight: the next event takes the stage when the line over its thumbnail has filled
+function show(spot: Element, index: number) {
+  const thumbs = [...spot.querySelectorAll<HTMLElement>("[data-go]")];
+  const at = (index + thumbs.length) % thumbs.length;
+  spot.querySelectorAll(".slide").forEach((slide, i) => slide.classList.toggle("on", i === at));
+  thumbs.forEach((thumb, i) => thumb.setAttribute("aria-pressed", String(i === at)));
+  // keep its thumbnail in view without moving the page
+  const rail = spot.querySelector<HTMLElement>(".rail")!;
+  const item = thumbs[at]!.parentElement!;
+  rail.scrollTo({ left: item.offsetLeft - (rail.clientWidth - item.clientWidth) / 2, behavior: "smooth" });
+}
+const current = (spot: Element) => Number(spot.querySelector<HTMLElement>('[data-go][aria-pressed="true"]')!.dataset.go);
+document.addEventListener("click", (event) => {
+  const button = (event.target as HTMLElement).closest<HTMLButtonElement>(".spot button");
+  const spot = button?.closest(".spot");
+  if (!button || !spot) return;
+  if (button.dataset.go) show(spot, Number(button.dataset.go));
+  else if (button.classList.contains("hold")) button.setAttribute("aria-pressed", String(button.getAttribute("aria-pressed") !== "true"));
+});
+document.addEventListener("animationend", (event) => {
+  const spot = event.animationName === "fill" && (event.target as HTMLElement).closest(".spot");
+  if (spot) show(spot, current(spot) + 1);
+});
+
 async function apply(url: string, push = true, delay = 150) {
   const turn = ++latest;
   document.querySelector("#results")?.setAttribute("aria-busy", "true");
-  busy("Sniffing out hackathons", { delay });
+  busy("Searching", { delay });
   try {
     const response = await fetch(url);
     if (!response.ok) throw new Error(String(response.status));
     const next = new DOMParser().parseFromString(await response.text(), "text/html");
     if (turn !== latest) return; // a newer choice is on its way
-    for (const id of ["results", "chips"]) document.getElementById(id)!.replaceWith(next.getElementById(id)!);
+    const intro = document.querySelector(".intro")!;
+    const nextIntro = next.querySelector(".intro")!.className;
+    const swap = () => {
+      intro.className = nextIntro;
+      for (const id of ["results", "chips", "spotlight"]) document.getElementById(id)!.replaceWith(next.getElementById(id)!);
+      paintView();
+      paintSaved();
+    };
+    // when the hero folds away or comes back, the search box glides there
+    if (intro.className !== nextIntro && document.startViewTransition) await document.startViewTransition(swap).updateCallbackDone;
+    else swap();
     for (const drop of form.querySelectorAll<HTMLDetailsElement>("[data-drop]")) {
       const fresh = next.querySelector<HTMLElement>(`[data-drop="${drop.dataset.drop}"]`)!;
       drop.querySelector("summary")!.innerHTML = fresh.querySelector("summary")!.innerHTML;
@@ -65,7 +147,6 @@ async function apply(url: string, push = true, delay = 150) {
     watch();
     // said out loud by screen readers; this element is never replaced
     document.getElementById("announce")!.textContent = document.querySelector("#results .count span")?.textContent ?? "";
-    paintSaved();
     loaded();
   } catch {
     location.assign(url); // fall back to an ordinary page load
@@ -75,7 +156,7 @@ async function apply(url: string, push = true, delay = 150) {
 // the next page joins the list as its end comes near; without this script the links still work
 let loading = false;
 const nextLink = () => document.querySelector<HTMLAnchorElement>('#results .pages [rel="next"]');
-const watcher = new IntersectionObserver((seen) => seen.some((s) => s.isIntersecting) && more(), { rootMargin: "0px 0px 400px" });
+const watcher = new IntersectionObserver((seen) => seen.some((s) => s.isIntersecting) && nextPage(), { rootMargin: "0px 0px 400px" });
 
 function watch() {
   watcher.disconnect(); // observing again reports a link that is still in view
@@ -85,7 +166,7 @@ function watch() {
   watcher.observe(link);
 }
 
-async function more() {
+async function nextPage() {
   const link = nextLink();
   if (!link || loading) return;
   loading = true;
@@ -98,8 +179,8 @@ async function more() {
     const next = new DOMParser().parseFromString(await response.text(), "text/html");
     if (turn !== latest) return; // the filters changed meanwhile
     const results = document.getElementById("results")!;
-    for (const section of next.querySelectorAll("#results > section")) {
-      const last = [...results.querySelectorAll(":scope > section")].at(-1)!;
+    for (const section of next.querySelectorAll("#results .deck > section")) {
+      const last = [...results.querySelectorAll(".deck > section")].at(-1)!;
       // a deadline group cut in two by the page break becomes one again
       if (last.querySelector("h2")?.textContent === section.querySelector("h2")?.textContent) last.querySelector("ul")!.append(...section.querySelector("ul")!.children);
       else last.after(section);
@@ -128,7 +209,7 @@ document.addEventListener("click", (event) => {
   const link = (event.target as HTMLElement).closest('#results .pages [rel="next"]');
   if (!link || link.textContent !== "Show more" || event.ctrlKey || event.metaKey || event.shiftKey) return;
   event.preventDefault();
-  more();
+  nextPage();
 });
 
 // back from an event page: put the list back as it was, unless the browser already kept the whole page
@@ -180,7 +261,13 @@ form.addEventListener("input", (event) => {
 });
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && form.classList.contains("open")) sheet(false);
+  if (event.key !== "Escape") return;
+  if (form.classList.contains("open")) return sheet(false);
+  const shut = drops().find((d) => d.open);
+  if (wide.matches && shut) {
+    shut.open = false;
+    shut.querySelector("summary")!.focus();
+  }
 });
 
 // "near me": the position is rounded to about a kilometre before it leaves the browser; it stays in the address bar

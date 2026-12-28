@@ -34,7 +34,6 @@ export type Query = {
   fee: string; // "free" | "paid" | ""
   prize: boolean;
   closes: number; // days, 0 = any
-  on: string; // registration closes on this day in India, "2026-12-30"
   starts: number; // days, 0 = any
   fresh: boolean; // added in the last three days
   open: boolean; // leave out events limited to a group such as high school
@@ -63,7 +62,6 @@ export function readQuery(p: URLSearchParams): Query {
     fee: oneOf(p.get("fee") ?? "", ["free", "paid"], ""),
     prize: p.get("prize") === "1",
     closes: oneOf(number("closes"), [3, 7, 30], 0),
-    on: /^\d{4}-\d{2}-\d{2}$/.test(p.get("on") ?? "") ? p.get("on")! : "",
     starts: oneOf(number("starts"), [7, 30, 90], 0),
     fresh: p.get("fresh") === "1",
     open: p.get("open") === "1",
@@ -139,7 +137,6 @@ export function view(all: Hackathon[], query: Query, now = new Date(), config: S
     fee: (e) => !query.fee || e.isFree === (query.fee === "free"),
     prize: (e) => !query.prize || e.prize !== null,
     closes: (e) => !query.closes || (daysLeft(e.registrationDeadline ? lastMinute(e.registrationDeadline) : null, now) ?? Infinity) <= query.closes,
-    on: (e) => !query.on || indiaDate(lastMinute(e.registrationDeadline)) === query.on,
     starts: (e) => !query.starts || inDays(e.startsAt, query.starts, now),
     fresh: (e) => !query.fresh || fresh.has(e.id),
     open: (e) => !query.open || e.audience === null,
@@ -190,18 +187,6 @@ export function view(all: Hackathon[], query: Query, now = new Date(), config: S
     scope: query.world ? open : open.filter(nearIndia),
   };
 }
-
-export const indiaDate = (iso: string | null) => (iso ? new Date(Date.parse(iso) + 5.5 * 3_600_000).toISOString().slice(0, 10) : null);
-
-/** How many registrations close on each of the next days, today first. */
-export function radar(events: Hackathon[], now = new Date(), days = 14): { date: string; count: number }[] {
-  const dates = events.map((e) => indiaDate(lastMinute(e.registrationDeadline)));
-  return Array.from({ length: days }, (_, i) => {
-    const date = indiaDate(new Date(now.getTime() + i * DAY).toISOString())!;
-    return { date, count: dates.filter((d) => d === date).length };
-  });
-}
-
 
 /** "5 Jan", "5 to 6 Jan" or "30 Dec to 2 Jan 2027": when the event itself runs. */
 export function runs(e: Pick<Hackathon, "startsAt" | "endsAt">): string | null {

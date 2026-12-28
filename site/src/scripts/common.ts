@@ -26,7 +26,7 @@ function toast(text: string) {
   el.textContent = text;
   el.hidden = false;
   clearTimeout(Number(el.dataset.timer));
-  el.dataset.timer = String(setTimeout(() => (el.hidden = true), 2500));
+  el.dataset.timer = String(setTimeout(() => (el.hidden = true), Math.max(2500, text.length * 60)));
 }
 
 document.addEventListener("click", async (event) => {
@@ -49,6 +49,8 @@ document.addEventListener("click", async (event) => {
     }
     toast(on ? "Saved. You will find it under Saved." : "Removed from saved");
   }
+  const note = target.closest<HTMLElement>("[data-note]");
+  if (note) toast(note.dataset.note!);
   if (target.closest("[data-share]")) {
     const url = location.href;
     try {
@@ -96,7 +98,7 @@ addEventListener("click", (event) => {
   if (!link || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   if (link.target || link.download || link.origin !== location.origin || link.pathname.endsWith(".ics")) return;
   if (link.hash && link.pathname === location.pathname && link.search === location.search) return;
-  busy(link.pathname.startsWith("/event/") ? "Fetching the details" : "On the way", { delay: 120, full: true });
+  busy(link.pathname.startsWith("/event/") ? "Loading the event" : "Loading", { delay: 120, full: true });
 });
 
 const offline = () => {
@@ -107,13 +109,55 @@ addEventListener("online", offline);
 addEventListener("offline", offline);
 offline();
 
-// the pictures around the headline drift a little with the mouse
-const hero = document.querySelector<HTMLElement>(".intro");
-if (hero && matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)").matches)
-  hero.addEventListener("pointermove", (event) => {
-    hero.style.setProperty("--mx", ((event.clientX / innerWidth) * 2 - 1).toFixed(2));
-    hero.style.setProperty("--my", ((event.clientY / innerHeight) * 2 - 1).toFixed(2));
+// light or dark: the system's choice until the reader makes one, and again once they agree with it
+const THEME = "hacktribe:theme";
+const night = matchMedia("(prefers-color-scheme: dark)");
+const system = () => (night.matches ? "dark" : "light");
+function dress(theme: string) {
+  const root = document.documentElement;
+  root.dataset.theme = theme;
+  document.querySelector(".theme")?.setAttribute("aria-pressed", String(theme === "dark"));
+  for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) meta.content = getComputedStyle(document.body).backgroundColor;
+}
+dress(document.documentElement.dataset.theme ?? system());
+document.querySelector(".theme")?.addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  try {
+    if (next === system()) localStorage.removeItem(THEME);
+    else localStorage.setItem(THEME, next);
+  } catch {
+    // refused: the choice lasts for this page only
+  }
+  if (document.startViewTransition) document.startViewTransition(() => dress(next));
+  else dress(next);
+});
+night.addEventListener("change", () => {
+  let chosen: string | null = null;
+  try {
+    chosen = localStorage.getItem(THEME);
+  } catch {
+    // as above
+  }
+  if (!chosen) dress(system());
+});
+
+// the tribe on the search box watches the pointer, and looks down when someone starts typing
+const peek = document.querySelector<SVGElement>(".crew.peek");
+if (peek && matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)").matches) {
+  const gaze = (x: number, y: number) => {
+    peek.style.setProperty("--lx", x.toFixed(1));
+    peek.style.setProperty("--ly", y.toFixed(1));
+  };
+  document.addEventListener("pointermove", (event) => {
+    if (document.activeElement?.id === "q") return;
+    const box = peek.getBoundingClientRect();
+    const dx = event.clientX - (box.left + box.width / 2);
+    const dy = event.clientY - (box.top + box.height / 2);
+    const far = Math.hypot(dx, dy) || 1;
+    gaze((dx / far) * 3, (dy / far) * 3);
   });
+  document.addEventListener("focusin", (event) => (event.target as HTMLElement).id === "q" && gaze(-2.5, 3));
+}
 
 paintSaved();
 // coming back with the back button brings the page as it was left

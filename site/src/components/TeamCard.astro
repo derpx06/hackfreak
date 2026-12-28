@@ -1,4 +1,5 @@
 ---
+import GoogleButton from "./GoogleButton.astro";
 import Act from "./Act.astro";
 import Person from "./Person.astro";
 import { readSiteConfig } from "../../../src/store.ts";
@@ -90,7 +91,7 @@ const next = encodeURIComponent(back);
 
   {joinable &&
     (!user ? (
-      <p><a class="button" href={`/auth/login?next=${next}`} rel="nofollow">Sign in to ask to join</a></p>
+      <p><GoogleButton next={back} then="to ask to join" /></p>
     ) : !user.adultAt ? (
       <p><a class="button" href={`/profile?next=${next}`}>Finish your profile to ask to join</a></p>
     ) : (

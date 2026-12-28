@@ -17,7 +17,7 @@ The site is on http://localhost:4321 (`PORT=8080 docker compose ...` for another
 - Filters that combine: mode, city, state, distance, registration and start dates, team size, entry fee, prize, theme, platform. Several values at once, and the address can be shared.
 - Save hackathons (kept in your browser), add a deadline to your calendar, share a page.
 - Find a team (when Google sign-in is set up): start a team on an event, ask to join one, accept or decline. Contact links show only between teammates.
-- A date timeline with search, a fortnight of deadlines and filters, in light and dark, for phone and desktop, keyboard and screen reader friendly. Filtering works without JavaScript.
+- A grid or list of events with a spotlight on what closes soonest, search and filters, in light and dark, for phone and desktop, keyboard and screen reader friendly. Filtering works without JavaScript.
 
 ## Run it
 
