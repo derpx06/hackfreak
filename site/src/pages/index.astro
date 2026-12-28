@@ -2,13 +2,14 @@
 import Filter from "../components/Filter.astro";
 import Icon from "../components/Icon.astro";
 import Options from "../components/Options.astro";
+import Picked from "../components/Picked.astro";
 import Crew from "../components/Crew.astro";
 import Radios from "../components/Radios.astro";
 import Spotlight from "../components/Spotlight.astro";
 import Ticket from "../components/Ticket.astro";
 import Layout from "../layouts/Layout.astro";
 import { readConfig, readSite } from "../../../src/store.ts";
-import { dateHeading, daysLeft, isNew, lastMinute, place, RADII, readQuery, view } from "../lib/view.ts";
+import { dateHeading, daysLeft, isNew, lastMinute, MODE_NAMES, place, platformName, RADII, readQuery, topicName, view } from "../lib/view.ts";
 
 const { events: all, status } = await readSite();
 const config = readConfig();
@@ -45,6 +46,41 @@ const quick = ([key, value, label]: [string, string, string]) => {
   };
 };
 const chips = ([["mode", "online", "Online"], ["closes", "7", "Closing this week"], ["fee", "free", "Free entry"], ["team", "1", "Solo friendly"]] as [string, string, string][]).map(quick);
+
+// everything applied, by the filter it belongs to; each entry links to the list without it
+const chosen: { by: string; label: string; href: string }[] = [];
+const pick = (by: string, key: string, label: string, value?: string) =>
+  chosen.push({ by, label, href: link((p) => {
+    const kept = value === undefined ? [] : p.getAll(key).filter((v) => v !== value);
+    p.delete(key);
+    for (const v of kept) p.append(key, v);
+    if (key === "near") {
+      p.delete("within");
+      if (p.get("sort") === "near") p.delete("sort");
+    }
+  }) });
+const SPAN: Record<number, string> = { 3: "3 days", 7: "a week", 30: "a month", 90: "3 months" };
+if (query.q) pick("q", "q", `“${query.q}”`);
+for (const v of query.mode) pick("mode", "mode", MODE_NAMES[v as keyof typeof MODE_NAMES], v);
+for (const v of query.city) pick("city", "city", v, v);
+for (const v of query.state) pick("state", "state", v, v);
+if (query.world) pick("world", "world", "Worldwide");
+if (query.near) pick("distance", "near", `${query.within} km of ${query.near.includes(",") ? "me" : query.near}`);
+if (query.closes) pick("when", "closes", `Closes within ${SPAN[query.closes]}`);
+if (query.starts) pick("when", "starts", `Starts within ${SPAN[query.starts]}`);
+if (query.fresh) pick("when", "fresh", "Added in the last 3 days");
+if (query.team) pick("team", "team", query.team === 1 ? "Solo" : `Team of ${query.team}`);
+if (query.fee) pick("entry", "fee", query.fee === "free" ? "Free entry" : "Paid entry");
+if (query.prize) pick("entry", "prize", "Has a prize");
+if (query.open) pick("entry", "open", "Not school-only");
+for (const v of query.topic) pick("topic", "topic", topicName(v), v);
+for (const v of query.source) pick("source", "source", platformName(v, config), v);
+const said = (by: string) => chosen.filter((c) => c.by === by).map((c) => c.label).join(", ");
+const clearAll = link((p) => {
+  const saved = p.get("saved");
+  for (const key of [...p.keys()]) p.delete(key);
+  if (saved !== null) p.set("saved", saved);
+});
 
 // under the deadline sort the list is a timeline: one heading for each closing day
 const groups: { name: [string, string] | null; events: typeof result.events }[] = [];
@@ -95,24 +131,28 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
   <div class="list">
   <form method="get" action="/" id="filters" class="filterbar" role="search" aria-label="Filter hackathons">
     {query.saved && <input type="hidden" name="saved" value={query.saved.join(",")} />}
-    <label class="find"><Icon name="search" /><input type="search" value={query.q} placeholder="Search hackathons" aria-label="Search hackathons" autocomplete="off" /></label>
+    <label class="find"><Icon name="search" /><input type="search" value={query.q} placeholder="Search" aria-label="Search hackathons" autocomplete="off" /></label>
+    <button type="button" class="near near-too" data-near-me><Icon name="locate" /><span>Near me</span></button>
     <button type="button" class="all" aria-expanded="false" aria-controls="panel"><Icon name="sliders" />Filters<b class="badge" data-picked>{picked || ""}</b></button>
     <div class="side" id="panel">
     <div class="side-head">
       <h2>Filters</h2>
-      <button type="button" class="done">Done</button>
+      <button type="button" class="shut" aria-label="Close filters"><Icon name="close" /></button>
     </div>
-    <Filter name="mode" icon="globe" label="Mode" active={query.mode.length} open>
+    <section class="applied" id="sheet-picked" aria-label="Applied filters">
+      {chosen.length > 0 && <Fragment><h3>Applied</h3><a class="clear" href={clearAll}>Clear all</a><Picked items={chosen} /></Fragment>}
+    </section>
+    <Filter name="mode" said={said("mode")} icon="globe" label="Mode" active={query.mode.length} open>
       <Options name="mode" options={facets.mode} />
     </Filter>
-    <Filter name="city" icon="pin" label="City" active={query.city.length} open>
+    <Filter name="city" said={said("city")} icon="pin" label="City" active={query.city.length} open>
       <Options name="city" options={facets.city} search="Find a city" />
     </Filter>
-    <Filter extra name="state" icon="map" label="State" active={query.state.length}>
+    <Filter extra name="state" said={said("state")} icon="map" label="State" active={query.state.length}>
       <Options name="state" options={facets.state} search="Find a state" />
     </Filter>
     <label class="world extra"><span>Worldwide</span><input type="checkbox" name="world" value="1" checked={query.world} /></label>
-    <Filter extra name="distance" icon="locate" label="Distance" active={result.located ? `${query.within} km` : ""}>
+    <Filter extra name="distance" said={said("distance")} icon="locate" label="Distance" active={result.located ? `${query.within} km` : ""}>
       <label class="stack">Measure from
         <select name="near">
           <option value="">Anywhere</option>
@@ -122,30 +162,31 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
       </label>
       <Radios name="within" legend="No further than" value={String(query.within)} choices={RADII.map((r) => [String(r), `${r} km`])} />
     </Filter>
-    <Filter name="when" icon="calendar" label="Dates" open active={(query.closes ? 1 : 0) + (query.starts ? 1 : 0) + (query.fresh ? 1 : 0)}>
+    <Filter name="when" said={said("when")} icon="calendar" label="Dates" open active={(query.closes ? 1 : 0) + (query.starts ? 1 : 0) + (query.fresh ? 1 : 0)}>
       <Radios name="closes" legend="Registration closes" value={query.closes ? String(query.closes) : ""} choices={[["", "Any time"], ["3", "Within 3 days"], ["7", "Within a week"], ["30", "Within a month"]]} />
       <Radios name="starts" legend="Event starts" value={query.starts ? String(query.starts) : ""} choices={[["", "Any time"], ["7", "Within a week"], ["30", "Within a month"], ["90", "Within 3 months"]]} />
       <label><input type="checkbox" name="fresh" value="1" checked={query.fresh} /> <span>Added in the last 3 days</span></label>
     </Filter>
-    <Filter name="team" icon="team" label="Team" active={query.team ? (query.team === 1 ? "Solo" : query.team) : ""}>
+    <Filter name="team" said={said("team")} icon="team" label="Team" active={query.team ? (query.team === 1 ? "Solo" : query.team) : ""}>
       <Radios name="team" legend="How many of you are there?" value={query.team ? String(query.team) : ""} choices={[["", "Any number"], ["1", "Just me"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"], ["6", "6"]]} />
     </Filter>
-    <Filter name="entry" icon="ticket" label="Entry" active={(query.fee ? 1 : 0) + (query.prize ? 1 : 0) + (query.open ? 1 : 0)}>
+    <Filter name="entry" said={said("entry")} icon="ticket" label="Entry" active={(query.fee ? 1 : 0) + (query.prize ? 1 : 0) + (query.open ? 1 : 0)}>
       <Radios name="fee" legend="Entry" value={query.fee} choices={[["", "Free or paid"], ["free", "Free"], ["paid", "Paid"]]} />
       <label><input type="checkbox" name="prize" value="1" checked={query.prize} /> <span>Has an announced prize</span></label>
       <label><input type="checkbox" name="open" value="1" checked={query.open} /> <span>Hide school-only events</span></label>
     </Filter>
-    <Filter extra name="topic" icon="spark" label="Theme" active={query.topic.length}>
+    <Filter extra name="topic" said={said("topic")} icon="spark" label="Theme" active={query.topic.length}>
       <Options name="topic" options={facets.topic} />
       <p class="hint">Themes are read from the event's name.</p>
     </Filter>
-    <Filter extra name="source" icon="layers" label="Platform" active={query.source.length}>
-      <Options name="source" options={facets.source} />
+    <Filter extra name="source" said={said("source")} icon="layers" label="Platform" active={query.source.length}>
+      <Options name="source" options={facets.source} search="Find a platform" />
     </Filter>
-    <button type="button" class="more-filters" aria-pressed="false">More filters</button>
+    <button type="button" class="every" aria-controls="panel"><Icon name="sliders" />All filters<b class="badge" data-picked>{picked || ""}</b></button>
     <Filter name="sort" icon="sort" label="Sort">
       <Radios name="sort" legend="Order by" value={query.sort} choices={[["deadline", "Deadline, soonest first"], ["starts", "Start date"], ["new", "Newly added"], ["near", "Nearest to me"]]} />
     </Filter>
+    <div class="side-foot"><button type="button" class="done">Show {result.total} {result.total === 1 ? "hackathon" : "hackathons"}</button></div>
     </div>
   </form>
   <script is:inline>
@@ -165,6 +206,7 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
         <button type="button" data-view="rows" aria-pressed="false"><Icon name="list" />List</button>
       </div>
     )}
+    <Picked items={chosen} />
     {result.located && (
       <p class="hint">
         Online events are not tied to a place, so they are left out. Distances are approximate.

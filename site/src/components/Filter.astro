@@ -2,11 +2,11 @@
 /** One section of the filter panel. */
 import type { ComponentProps } from "astro/types";
 import Icon from "./Icon.astro";
-interface Props { name: string; label: string; icon: ComponentProps<typeof Icon>["name"]; active?: number | string; open?: boolean; extra?: boolean }
-const { name, label, icon, active, open = false, extra = false } = Astro.props;
+interface Props { name: string; label: string; icon: ComponentProps<typeof Icon>["name"]; active?: number | string; open?: boolean; extra?: boolean; said?: string }
+const { name, label, icon, active, open = false, extra = false, said } = Astro.props;
 ---
 <details class:list={["drop", extra && "extra"]} data-drop={name} open={open || !!active}>
-  <summary><Icon name={icon} />{label}{!!active && <b class="badge">{active}</b>}</summary>
+  <summary><Icon name={icon} />{label}{!!active && <b class="badge">{active}</b>}{said && <span class="said">{said}</span>}</summary>
   <div class="panel">
     <slot />
     <button class="apply">Show results</button>

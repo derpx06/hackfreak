@@ -9,7 +9,10 @@ async function openFilter(page: Page, name: string) {
   const all = page.getByRole("button", { name: /^Filters/ });
   if (await all.isVisible()) await all.click();
   const drop = page.locator(`[data-drop="${name}"]`);
-  if (!(await drop.isVisible())) await page.getByRole("button", { name: "More filters" }).click();
+  // in the sheet one filter is open at a time: go back to the list first
+  const back = page.locator(".filterbar.open [data-drop][open] > summary");
+  if ((await back.count()) && (await drop.getAttribute("open")) === null) await back.click();
+  if (!(await drop.isVisible())) await page.getByRole("button", { name: /^All filters/ }).click();
   if ((await drop.getAttribute("open")) === null) await drop.locator("summary").click();
   return drop;
 }
@@ -124,7 +127,7 @@ test("shows India and online by default, everything with Worldwide", async ({ pa
   await page.goto("/?q=toronto");
   await expect(page.getByRole("heading", { name: "Nothing matches" })).toBeVisible();
   if (await page.getByRole("button", { name: /^Filters/ }).isVisible()) await page.getByRole("button", { name: /^Filters/ }).click();
-  else await page.getByRole("button", { name: "More filters" }).click();
+  else await page.getByRole("button", { name: /^All filters/ }).click();
   await page.getByRole("checkbox", { name: "Worldwide" }).check();
   await expect(titles(page)).toHaveText(["Toronto Hack Night"]);
 });
@@ -176,7 +179,7 @@ test("works from the keyboard", async ({ page }) => {
   if (!(await button.isVisible())) return; // on a wide screen the panel is simply there
   await page.evaluate(() => (document.activeElement as HTMLElement).blur());
   await button.press("Enter");
-  await expect(page.getByRole("button", { name: /^(Done|Show \d+)$/ })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Close filters" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("checkbox", { name: "Worldwide" })).toBeHidden();
   await expect(button).toBeFocused();
@@ -286,6 +289,9 @@ test("keeps the header on one line on the narrowest phones", async ({ page }) =>
   await page.getByRole("button", { name: "Save Code Orbit Online" }).click();
   const brand = await page.getByRole("link", { name: "HackTribe" }).boundingBox();
   expect(brand!.height).toBeLessThan(50);
+  await expect(page.locator(".brand .name")).toBeInViewport({ ratio: 1 });
+  expect((await page.locator(".brand .name").boundingBox())!.width).toBeGreaterThan(60);
+  expect(brand!.x + brand!.width).toBeLessThanOrEqual((await page.getByRole("navigation", { name: "Site", exact: true }).boundingBox())!.x);
   await noSideScroll(page);
 });
 
@@ -343,13 +349,22 @@ test("shows a grid, switches to a list and remembers it", async ({ page }) => {
   await expect(page.getByRole("button", { name: "List" })).toHaveAttribute("aria-pressed", "true");
 });
 
-test("shows what closes soon in one row of equal cards that moves along", async ({ page }) => {
+test("shows what closes soon one large at a time, with the rest queued", async ({ page }) => {
   await page.goto("/");
   const spot = page.getByRole("region", { name: "Closing soon" });
   const row = spot.locator(".reel");
   const at = () => row.evaluate((e) => Math.round(e.scrollLeft));
   const widths = await spot.locator(".reel li").evaluateAll((cards) => [...new Set(cards.map((c) => Math.round(c.getBoundingClientRect().width)))]);
   expect(widths).toHaveLength(1);
+  const queue = spot.getByRole("list", { name: "Up next" });
+  if (await queue.isVisible()) {
+    const heights = await queue.locator("button").evaluateAll((all) => [...new Set(all.map((b) => Math.round(b.getBoundingClientRect().height)))]);
+    expect(heights).toHaveLength(1);
+    await queue.locator("button").nth(2).click();
+    await expect(queue.locator("button").nth(2)).toHaveAttribute("aria-current", "true");
+    await queue.locator("button").nth(0).click();
+    await expect.poll(at).toBe(0);
+  }
   // nothing lies over the row: the buttons sit above it
   const next = spot.getByRole("button", { name: "Next events" });
   expect((await next.boundingBox())!.y + (await next.boundingBox())!.height).toBeLessThanOrEqual((await row.boundingBox())!.y + 1);
@@ -361,7 +376,7 @@ test("shows what closes soon in one row of equal cards that moves along", async 
   await spot.getByRole("button", { name: "Stop moving" }).click();
   await page.mouse.move(0, 0);
   await page.evaluate(() => (document.activeElement as HTMLElement).blur());
-  await page.waitForTimeout(5200);
+  await page.waitForTimeout(3900);
   expect(await at()).toBe(0);
   await spot.getByRole("button", { name: "Stop moving" }).click();
   await page.mouse.move(0, 0);
@@ -383,6 +398,12 @@ test("the tribe answers a poke, and the foot ends on the name", async ({ page })
   await expect(pal).toHaveClass(/\bwow\b/);
   await expect(pal).not.toHaveClass(/\bwow\b/, { timeout: 4000 });
   // the name is the last thing on the page
+  const letter = page.locator(".word i").first();
+  const faint = await letter.evaluate((el) => getComputedStyle(el).color);
+  const stood = (await page.locator(".word .crew").boundingBox())!.x;
+  await letter.hover();
+  await expect.poll(() => letter.evaluate((el) => getComputedStyle(el).color)).not.toBe(faint);
+  await expect.poll(async () => (await page.locator(".word .crew").boundingBox())!.x).toBeLessThan(stood - 50);
   const gap = await page.evaluate(() => document.body.scrollHeight - (document.querySelector(".word")!.getBoundingClientRect().bottom + scrollY));
   expect(gap).toBeLessThanOrEqual(2);
 });
@@ -408,7 +429,7 @@ test("looks further than 100 km when nothing is near, and offers cities when the
 test("an event can be sent round, and one held in person shows where", async ({ page, context }) => {
   // only the map's address is checked: nothing here depends on reaching Google
   await page.goto("/?q=Delhi+Buildathon");
-  await page.getByRole("link", { name: "Delhi Buildathon" }).click();
+  await page.getByRole("link", { name: "Delhi Buildathon", exact: true }).click();
   const share = page.getByRole("region", { name: "Save and share" });
   await expect(share.getByRole("link", { name: "Share on WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=Delhi%20Buildathon.*%2Fevent%2Fdelhi-buildathon/);
   for (const name of ["Share on WhatsApp", "Share on Telegram", "Share on LinkedIn", "Share on X"]) await expect(share.getByRole("link", { name })).toHaveAttribute("rel", "noopener noreferrer");
@@ -476,4 +497,33 @@ test("shows the first cards without scrolling, and keeps search in reach further
   await expect(titles(page)).toHaveText(["Code Orbit Online"]);
   await expect(page.locator("#q")).toHaveValue("orbit");
   await expect(page.locator(".card, .ticket").first()).toBeInViewport();
+});
+
+test("lists the filters in a sheet, gives each its own screen and clears them all", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /^(All filters|Filters)/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Filters" });
+  await expect(sheet.locator("[data-drop][open]")).toHaveCount(0);
+  await expect(sheet.locator(".applied")).toBeHidden();
+  const mode = sheet.locator('[data-drop="mode"]');
+  await mode.locator("summary").click();
+  await expect(sheet.locator('[data-drop="city"]')).toBeHidden();
+  await mode.getByRole("checkbox", { name: /^Online/ }).check();
+  await expect(sheet.getByRole("button", { name: "Show 1 hackathon" })).toBeVisible();
+  await mode.locator("summary").click(); // back to the list
+  await expect(sheet.locator('[data-drop="city"]')).toBeVisible();
+  await expect(mode.locator(".said")).toHaveText("Online");
+  await expect(sheet.getByRole("link", { name: "Remove Online" })).toBeVisible();
+  expect((await new AxeBuilder({ page }).include(".side").analyze()).violations).toEqual([]);
+  await sheet.getByRole("link", { name: "Clear all" }).click();
+  await expect(sheet.locator(".applied")).toBeHidden();
+  await expect(page).not.toHaveURL(/mode=/);
+  await mode.locator("summary").click();
+  await expect(mode.getByRole("checkbox", { name: /^Online/ })).not.toBeChecked();
+  // the same chips stand above the list, and take themselves off there too
+  await mode.getByRole("checkbox", { name: /^Online/ }).check();
+  await page.getByRole("button", { name: "Close filters" }).click();
+  await page.locator("#results").getByRole("link", { name: "Remove Online" }).click();
+  await expect(page).not.toHaveURL(/mode=/);
+  await expect(page.locator(".picked")).toHaveCount(0);
 });

@@ -1,0 +1,152 @@
+/* Filters. Without JavaScript, a plain form above the list. With it: a bar under the header, and one sheet (from the
+   bottom on a phone, from the side on anything wider) that lists the filters and shows one at a time. */
+
+/* ---- the parts ---- */
+.filterbar { min-width: 0; }
+.side { margin-block: .5rem 1rem; padding: 0 1.25rem 1rem; border: 1px solid var(--line); border-radius: 1.125rem; background: var(--card); }
+.side-head { display: flex; align-items: center; justify-content: space-between; min-height: 4.25rem; border-bottom: 1px solid var(--line); background: var(--card); }
+.side h2 { font-size: 1.375rem; }
+.world { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 3.25rem; font-weight: 600; cursor: pointer; }
+input[name="world"] { appearance: none; position: relative; width: 2.5rem; height: 1.5rem; border-radius: 2rem; background: color-mix(in srgb, var(--muted) 35%, var(--card)); cursor: pointer; transition: background-color .2s; }
+input[name="world"]::after { content: ""; position: absolute; top: .1875rem; left: .1875rem; width: 1.125rem; height: 1.125rem; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: translate .28s var(--spring); }
+input[name="world"]:checked { background: var(--accent); }
+input[name="world"]:checked::after { translate: 1rem 0; }
+.drop { border-top: 1px solid var(--line); }
+.drop > summary { display: flex; align-items: center; gap: .625rem; min-height: 3.5rem; font-weight: 600; cursor: pointer; list-style: none; user-select: none; transition: color .18s, background-color .18s; }
+.drop > summary > .icon { color: var(--muted); }
+.drop > summary:hover { color: var(--accent); }
+.drop > summary::-webkit-details-marker { display: none; }
+.drop > summary::after { content: ""; width: .4375rem; height: .4375rem; margin: -.25rem .25rem 0 auto; border: solid var(--muted); border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate .25s var(--ease), margin .25s var(--ease); }
+.drop[open] > summary::after { margin-top: .25rem; rotate: 225deg; }
+.drop::details-content { height: 0; overflow: clip; transition: height .25s var(--ease), content-visibility .25s allow-discrete; }
+.drop[open]::details-content { height: auto; }
+.panel { padding-bottom: 1rem; }
+.panel label { display: flex; align-items: center; gap: .625rem; min-height: 2.5rem; cursor: pointer; }
+.panel fieldset { display: flex; flex-wrap: wrap; gap: .375rem; min-width: 0; margin: 0 0 .75rem; padding: 0; border: 0; }
+.panel fieldset:last-of-type { margin-bottom: 0; }
+.panel legend { margin-bottom: .5rem; padding: 0; color: var(--muted); font-size: .8125rem; font-weight: 600; }
+.panel label.stack { flex-direction: column; align-items: stretch; gap: .375rem; margin-bottom: .75rem; color: var(--muted); font-size: .8125rem; font-weight: 600; }
+.panel label.stack select { color: var(--ink); font-weight: 400; }
+.narrow { margin-bottom: .5rem; }
+.options { max-height: 14rem; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; scrollbar-width: thin; }
+.options label { padding: 0 .5rem; border-radius: .625rem; transition: background-color .15s; }
+.options label:hover { background: var(--bg); }
+.options label:has(:checked) { background: var(--soft); font-weight: 600; }
+.options input { appearance: none; display: grid; place-content: center; width: 1.25rem; height: 1.25rem; border: 1.5px solid color-mix(in srgb, var(--muted) 55%, var(--card)); border-radius: .375rem; background: var(--card); transition: background-color .15s, border-color .15s; }
+.options input::after { content: ""; width: .3rem; height: .6rem; margin-top: -.125rem; border: solid var(--accent-ink); border-width: 0 2px 2px 0; rotate: 45deg; scale: 0; transition: scale .2s var(--spring); }
+.options input:checked { border-color: var(--accent); background: var(--accent); }
+.options input:checked::after { scale: 1; }
+.options span { flex: 1; min-width: 0; }
+.options small { min-width: 1.75rem; padding: .0625rem .375rem; border-radius: 1rem; background: var(--bg); color: var(--muted); font-size: .75rem; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+.none, .panel .hint { color: var(--muted); font-size: .75rem; }
+/* short lists of choices are buttons rather than rows */
+.panel fieldset label, [data-drop="mode"] .options label, [data-drop="topic"] .options label { position: relative; gap: .5rem; min-height: 2.5rem; padding: 0 .875rem; border: 1px solid var(--line); border-radius: 2rem; background: var(--card); font-size: .8125rem; font-weight: 600; transition: background-color .18s, border-color .18s, color .18s, scale .12s; }
+.panel fieldset label:hover, [data-drop="mode"] .options label:hover, [data-drop="topic"] .options label:hover { border-color: var(--accent); }
+.panel fieldset label:active, .options label:active { scale: .96; }
+.panel fieldset label:has(:checked), [data-drop="mode"] .options label:has(:checked), [data-drop="topic"] .options label:has(:checked) { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.panel fieldset input, [data-drop="mode"] .options input, [data-drop="topic"] .options input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; opacity: 0; cursor: pointer; }
+.panel fieldset label:has(:focus-visible), [data-drop="mode"] .options label:has(:focus-visible), [data-drop="topic"] .options label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+[data-drop="mode"] .options, [data-drop="topic"] .options { display: flex; flex-wrap: wrap; gap: .375rem; max-height: none; }
+[data-drop="mode"] .options small, [data-drop="topic"] .options small { min-width: 0; padding: 0; background: none; color: inherit; opacity: .75; }
+.apply { width: 100%; margin-top: .75rem; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { translate: 0 100%; } }
+@keyframes slide { from { translate: 100% 0; } }
+@keyframes drop-in { from { opacity: 0; translate: 0 -.375rem; scale: .98; } }
+.side-head .shut, .side-foot, .all, .every, .near-too, .said, .picked .sr, .js .apply { display: none; }
+
+/* ---- what is applied: a row of chips that take themselves off ---- */
+.picked { display: flex; flex-wrap: wrap; gap: .375rem; margin: 0; padding: 0; list-style: none; }
+.picked a { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.5rem; padding: 0 .75rem 0 .875rem; border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 2rem; background: var(--soft); color: var(--ink); font-size: .8125rem; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.picked a:hover { border-color: var(--accent); }
+.picked .icon { width: .875rem; height: .875rem; flex: none; }
+#results > .picked { margin-bottom: .875rem; }
+.applied { display: none; }
+
+/* ---- the bar ---- */
+.js .filterbar { position: sticky; z-index: 7; top: 4.25rem; display: flex; align-items: center; gap: .5rem; min-height: 3.75rem; }
+.js .filterbar:not(.open)::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); border-bottom: 1px solid transparent; }
+.find { display: none; align-items: center; gap: .5rem; width: 0; min-height: 2.75rem; overflow: hidden; border: 1px solid transparent; border-radius: 2rem; background: var(--card); color: var(--muted); visibility: hidden; opacity: 0; transition: width .4s var(--ease), padding .4s var(--ease), margin .4s var(--ease), opacity .3s, visibility .4s; }
+.js .find { display: flex; flex: none; }
+.find .icon { flex: none; }
+.find input { flex: 1; min-width: 0; height: 2.5rem; border: 0; background: none; color: var(--ink); font-size: .9375rem; outline: none; }
+.find input::placeholder { color: var(--muted); }
+.past-stage .find, .find:focus-within { width: 15rem; padding: 0 .875rem; border-color: var(--edge); visibility: visible; opacity: 1; }
+.find:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--soft); }
+html:not(.past-stage) .find:not(:focus-within) { margin-right: -.5rem; }
+.past-stage .near-too { display: inline-flex; flex: none; font-size: .875rem; }
+
+@media (min-width: 56rem) {
+  .js .filterbar:not(.open) { align-items: flex-start; padding-block: .625rem; }
+  .js .filterbar:not(.open) > .side { display: flex; flex: 1; flex-wrap: wrap; align-content: center; gap: .5rem; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+  .js .filterbar:not(.open) :is(.side-head, .side-foot, .applied, .extra) { display: none; }
+  .js .filterbar:not(.open) .drop { position: relative; min-height: 2.75rem; border: 1px solid var(--line); border-radius: 2rem; background: var(--card); box-shadow: var(--shadow); font-size: .875rem; transition: border-color .18s, background-color .18s; }
+  .js .filterbar:not(.open) .drop:hover { border-color: color-mix(in srgb, var(--muted) 60%, var(--line)); }
+  .js .filterbar:not(.open) .drop:is(:has(.badge), [open]) { border-color: var(--accent); background: var(--soft); }
+  .js .filterbar:not(.open) .drop > summary { gap: .5rem; min-height: calc(2.75rem - 2px); padding: 0 .875rem; border-radius: 2rem; white-space: nowrap; }
+  .js .filterbar:not(.open) .drop > summary > .icon { display: none; }
+  .js .filterbar:not(.open) .drop > summary::after { margin-right: 0; margin-left: .125rem; }
+  .js .filterbar:not(.open) .drop[open] > summary::after { margin-top: .25rem; }
+  .js .filterbar:not(.open) .drop::details-content { height: auto; overflow: visible; transition: none; }
+  .js .filterbar:not(.open) .panel { position: absolute; z-index: 12; top: calc(100% + .5rem); left: 0; width: 19rem; max-height: min(30rem, 100dvh - 13rem); overflow-y: auto; overscroll-behavior: contain; scroll-margin-bottom: 1rem; padding: .875rem; border: 1px solid var(--line); border-radius: 1.125rem; background: var(--card); box-shadow: var(--lift); font-size: .875rem; animation: drop-in .24s var(--ease); }
+  .js .filterbar:not(.open) .flip .panel { right: 0; left: auto; }
+  .js .filterbar:not(.open) .every { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 1rem; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 2rem; background: var(--card); color: var(--ink); font-size: .875rem; font-weight: 600; white-space: nowrap; }
+  .every .badge:empty { display: none; }
+  .js .filterbar:not(.open) .drop[data-drop="sort"] { margin-left: auto; }
+}
+/* a narrower laptop keeps the bar on one line: these two wait in "All filters" */
+@media (min-width: 56rem) and (max-width: 74.99rem) {
+  .js .filterbar:not(.open) :is([data-drop="team"], [data-drop="entry"]) { display: none; }
+}
+@media (max-width: 55.99rem) {
+  .js .filterbar:not(.open) > .side { display: none; }
+  .js .filterbar:not(.open) .all { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; border: 1px solid var(--edge); border-radius: 2rem; background: var(--card); color: var(--ink); white-space: nowrap; }
+  html.js:not(.past-stage) .filterbar:not(.open) .all { flex: 1; }
+  .past-stage .find, .find:focus-within { flex: 1; width: auto; }
+}
+/* on a phone the words matter more than the second icon: the search box gets the room */
+@media (max-width: 39.99rem) {
+  .past-stage .near-too { padding-inline: .75rem; }
+  .past-stage .find { padding-inline: .875rem; }
+  .past-stage .find .icon { display: none; }
+  .js .past-stage .filterbar:not(.open) .all { padding-inline: .875rem; }
+  .past-stage .filterbar:not(.open) .all .icon { display: none; }
+}
+@media (max-width: 21.99rem) {
+  .past-stage .near-too { width: 2.75rem; padding: 0; }
+  .near-too span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* ---- the sheet ---- */
+.js .filterbar.open { position: fixed; z-index: 20; inset: 0; display: flex; align-items: flex-end; justify-content: flex-end; margin: 0; padding: 0; background: rgb(12 8 28 / .45); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: fade .25s both; }
+.js .filterbar.open > :not(.side) { display: none; }
+.js .filterbar.open .side { display: flex; flex-direction: column; width: 100%; height: 88dvh; margin: 0; padding: 0 1.25rem; overflow-y: auto; overscroll-behavior: contain; border-radius: 1.5rem 1.5rem 0 0; animation: rise .4s var(--ease) both; }
+.js .filterbar.open .side > * { flex: none; }
+.js .filterbar.open .every { display: none; }
+.js .filterbar.open .side-head { position: sticky; z-index: 2; top: 0; }
+.js .filterbar.open .shut { display: inline-grid; place-items: center; width: 2.75rem; min-height: 2.75rem; padding: 0; border-radius: 50%; }
+.js .filterbar.open .side-foot { display: block; position: sticky; z-index: 2; bottom: 0; margin: auto -1.25rem 0; padding: .75rem 1.25rem calc(.75rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--card); }
+.js .filterbar.open .done { display: block; width: 100%; min-height: 3rem; border: 0; border-radius: 2rem; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.js .filterbar.open .applied:has(*) { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .25rem .5rem; padding-block: .625rem .875rem; }
+.applied h3 { font-size: .9375rem; }
+.applied .clear { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--accent); font-size: .875rem; font-weight: 700; }
+.applied .picked { grid-column: 1 / -1; }
+/* the list: each row says what is picked in it */
+.js .filterbar.open .drop::details-content { transition: none; }
+.js .filterbar.open .drop > summary { border-radius: 0; background: transparent; }
+.js .filterbar.open .drop > summary::after { margin: 0 .25rem 0 auto; rotate: -45deg; }
+.js .filterbar.open .drop:not([open]) .said { display: block; min-width: 0; margin-left: auto; overflow: hidden; color: var(--accent); font-size: .875rem; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.js .filterbar.open .drop:not([open]) > summary:has(.said) .badge { display: none; }
+.js .filterbar.open .drop:not([open]) > summary:has(.said)::after { margin-left: .25rem; }
+/* one filter open: it has the sheet to itself, and its row is the way back */
+.js .filterbar.open .side:has(details[open]) > :not(details[open], .side-head, .side-foot) { display: none; }
+.js .filterbar.open .drop[open] { border-top: 0; }
+.js .filterbar.open .drop[open] > summary { position: sticky; z-index: 1; top: 4.25rem; border-bottom: 1px solid var(--line); background: var(--card); font-size: 1.0625rem; }
+.js .filterbar.open .drop[open] > summary::after { order: -1; margin: 0 .25rem; rotate: 135deg; }
+.js .filterbar.open .drop[open] > summary > .icon { display: none; }
+.js .filterbar.open .drop[open] .panel { padding-top: .875rem; }
+.js .filterbar.open .options { max-height: none; overflow: visible; }
+@media (min-width: 40rem) {
+  .js .filterbar.open { align-items: stretch; }
+  .js .filterbar.open .side { width: 28rem; height: auto; border-radius: 1.5rem 0 0 1.5rem; animation-name: slide; }
+}

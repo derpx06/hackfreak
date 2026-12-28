@@ -14,13 +14,13 @@ The site is on http://localhost:4321 (`PORT=8080 docker compose ...` for another
 
 - Search as you type (press `/`), with spelling mistakes forgiven.
 - Near me: your position, rounded to about a kilometre, or any city, within 25 to 500 km.
-- Filters that combine: mode, city, state, distance, registration and start dates, team size, entry fee, prize, theme, platform. Several values at once, and the address can be shared.
+- Filters that combine: mode, city, state, distance, registration and start dates, team size, entry fee, prize, theme, platform. Several values at once, and the address can be shared. What is applied shows as chips that come off one at a time or all at once; "All filters" opens them as a list, one screen each.
 - Save hackathons (kept in your browser), add a deadline to your calendar, and send one to your team on WhatsApp, Telegram, LinkedIn, X or email.
 - Events held in person show a small Google Maps preview with directions. The preview loads from Google, so Google sees that visit to that page; nothing else on the site does this.
 - Find teammates (when sign-in is set up): sign in with Google or GitHub, sync your public projects, add LinkedIn, and switch on "Looking for a team" for any hackathon or chosen ones. Browse people by hackathon, role, skill, college or city, best fit first with the reason shown.
 - Say hi, or invite someone to your team. Chat opens only after they say yes. Block and report on every profile and chat.
 - Teams: start one on an event, ask to join, accept or decline.
-- A grid or list of events under a "Closing soon" row, search and filters, in light and dark, for phone and desktop, keyboard and screen reader friendly. Filtering works without JavaScript.
+- A grid or list of events under a "Closing soon" feature with the next ones queued beside it, search and filters, in light and dark, for phone and desktop, keyboard and screen reader friendly. Filtering works without JavaScript.
 
 ## Run it
 

@@ -1,12 +1,23 @@
 ---
-/** Closing soon: one row of equal cards that moves along by itself. Nothing is laid over anything. */
+/** Closing soon: one hackathon large enough to read from across the room, and the rest queued beside it. */
 import Icon from "./Icon.astro";
 import Poster from "./Poster.astro";
-import { closes, daysLeft, lastMinute, moment, place, platformName, runs } from "../lib/view.ts";
+import { closes, daysLeft, lastMinute, moment, place, platformName, runs, teamSize } from "../lib/view.ts";
 import type { Hackathon, SourceConfig } from "../../../src/schema.ts";
 
 interface Props { events: Hackathon[]; config: SourceConfig; open: number; week: number }
 const { events, config, open, week } = Astro.props;
+const slides = events.map((e) => {
+  const deadline = lastMinute(e.registrationDeadline)!;
+  return {
+    e,
+    deadline,
+    urgent: (daysLeft(deadline) ?? 9) <= 3,
+    by: e.organiser ?? [...new Set(e.links.map((l) => platformName(l.source, config)))].join(", "),
+    team: teamSize(e),
+    cash: e.prize?.replace(" in listed cash prizes", " in cash"),
+  };
+});
 ---
 <section class="spot" aria-roledescription="carousel" aria-labelledby="soon">
   <div class="reel-head">
@@ -18,26 +29,43 @@ const { events, config, open, week } = Astro.props;
       <button type="button" class="hold" aria-pressed="false" aria-label="Stop moving"><Icon name="pause" /><Icon name="play" /></button>
     </div>
   </div>
-  <ul class="reel">
-    {events.map((e, i) => {
-      const deadline = lastMinute(e.registrationDeadline)!;
-      const by = e.organiser ?? [...new Set(e.links.map((l) => platformName(l.source, config)))].join(", ");
-      return (
-        <li aria-label={`${i + 1} of ${events.length}`}>
+  <div class="feature">
+    <ul class="reel">
+      {slides.map(({ e, deadline, urgent, by, team, cash }, i) => (
+        <li aria-label={`${i + 1} of ${slides.length}`}>
           <article>
-            <Poster src={e.poster} title={e.title} eager={i < 5} />
+            <div class="art"><Poster src={e.poster} title={e.title} eager={i < 2} /></div>
             <div class="reel-body">
-              <p class:list={["due", (daysLeft(deadline) ?? 9) <= 3 && "urgent"]} title={moment(deadline)}>{closes(deadline)}</p>
+              <p class:list={["due", urgent && "urgent"]} title={moment(deadline)}>{closes(deadline)}</p>
               <h3><a href={`/event/${e.id}`}>{e.title}</a></h3>
               <p class="by">{by}</p>
-              <p class="facts"><span><Icon name="calendar" />{runs(e) ?? "Dates not announced"}</span><span><Icon name="pin" /><em>{place(e) ?? "Place not announced"}</em></span></p>
+              <p class="facts">
+                <span><Icon name="calendar" />{runs(e) ?? "Dates not announced"}</span>
+                <span><Icon name="pin" /><em>{place(e) ?? "Place not announced"}</em></span>
+                {team && <span class="people"><Icon name="team" />{team}</span>}
+              </p>
+              <p class="marks">
+                {e.isFree !== null && <span class={e.isFree ? "tag free" : "tag"}>{e.isFree ? "Free entry" : "Paid entry"}</span>}
+                {cash && <span class="tag cash"><Icon name="trophy" />{cash}</span>}
+              </p>
+              <span class="go" aria-hidden="true">View details<Icon name="arrow" /></span>
             </div>
             <button type="button" class="keep" data-save={e.id} aria-pressed="false" aria-label={`Save ${e.title}`}><Icon name="save" /></button>
           </article>
         </li>
-      );
-    })}
-  </ul>
-  {/* how far along the row is */}
+      ))}
+    </ul>
+    <ol class="queue" aria-label="Up next">
+      {slides.map(({ e, deadline, urgent }, i) => (
+        <li>
+          <button type="button" data-go={i} aria-current={i === 0 ? "true" : "false"}>
+            <Poster src={e.poster} title={e.title} />
+            <span><b>{e.title}</b><small class:list={[urgent && "urgent"]}>{closes(deadline)}</small></span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  </div>
+  {/* how far along the row is, where there is no queue to show it */}
   <div class="track" aria-hidden="true"><i></i></div>
 </section>

@@ -1,0 +1,11 @@
+---
+/** What is applied, each a link to the same list without it, so it works with or without scripts. */
+import Icon from "./Icon.astro";
+interface Props { items: { label: string; href: string }[] }
+const { items } = Astro.props;
+---
+{items.length > 0 && (
+  <ul class="picked">
+    {items.map((c) => <li><a href={c.href} aria-label={`Remove ${c.label}`}>{c.label}<Icon name="close" /></a></li>)}
+  </ul>
+)}

@@ -1,5 +1,5 @@
 /** Filters apply as you tick them, without closing the dropdown. Without this script the form still works. */
-import { paintSaved } from "./common.ts";
+import { artOf, light, paintSaved } from "./common.ts";
 import { busy, done as loaded } from "./loader.ts";
 
 const form = document.querySelector<HTMLFormElement>("#filters")!;
@@ -29,42 +29,55 @@ const drops = () => [...form.querySelectorAll<HTMLDetailsElement>("[data-drop]")
 setTimeout(() => document.documentElement.classList.add("live"), 600);
 const opener = form.querySelector<HTMLButtonElement>(".all")!;
 const done = form.querySelector<HTMLButtonElement>(".done")!;
+const shut = form.querySelector<HTMLButtonElement>(".shut")!;
+const side = form.querySelector<HTMLElement>(".side")!;
+const isOpen = () => form.classList.contains("open");
+/** While the sheet is up, the page behind it cannot be tabbed or read into. */
+const behind = () => {
+  for (const el of document.querySelectorAll(".skip, header.bar, .intro, #results, footer.foot")) el.toggleAttribute("inert", isOpen());
+};
 let from: HTMLElement = opener;
 function sheet(open: boolean) {
-  if (open) for (const d of drops()) d.open = ["mode", "city", "when"].includes(d.dataset.drop!) || !!d.querySelector(".badge");
+  // the sheet opens as a plain list of the filters; each one then has the sheet to itself
+  for (const d of drops()) d.open = false;
   form.classList.toggle("open", open);
   opener.setAttribute("aria-expanded", String(open));
   document.documentElement.classList.toggle("locked", open);
-  (open ? done : from).focus();
+  behind();
+  if (open) {
+    side.setAttribute("role", "dialog");
+    side.setAttribute("aria-label", "Filters");
+  } else side.removeAttribute("role"), side.removeAttribute("aria-label");
+  (open ? shut : from).focus();
 }
 document.addEventListener("click", (event) => {
-  const button = (event.target as HTMLElement).closest<HTMLElement>(".filterbar .all");
+  const button = (event.target as HTMLElement).closest<HTMLElement>(".filterbar .all, .filterbar .every");
   if (!button) return;
   from = button;
   sheet(true);
 });
-done.addEventListener("click", () => sheet(false));
+for (const button of [done, shut]) button.addEventListener("click", () => sheet(false));
 form.addEventListener("click", (event) => event.target === form && sheet(false)); // the dimmed backdrop
 
 // one dropdown at a time, kept inside the window, shut by a click elsewhere or Escape
 for (const drop of drops())
   drop.addEventListener("toggle", () => {
-    if (!wide.matches || !drop.open) return;
+    if (!drop.open) return;
+    if (isOpen()) return void (side.scrollTop = 0);
+    if (!wide.matches) return;
     for (const other of drops()) if (other !== drop) other.open = false;
     drop.classList.remove("flip");
     drop.classList.toggle("flip", drop.querySelector(".panel")!.getBoundingClientRect().right > root.clientWidth - 8);
+    // with the bar low on the screen the list would open below the edge, so bring it up
+    drop.querySelector(".panel")!.scrollIntoView({ block: "nearest" });
   });
 document.addEventListener("click", (event) => {
-  if (wide.matches && !(event.target as HTMLElement).closest(".drop")) for (const d of drops()) d.open = false;
+  if (wide.matches && !isOpen() && !(event.target as HTMLElement).closest(".drop")) for (const d of drops()) d.open = false;
 });
 wide.addEventListener("change", () => {
   sheet(false);
   for (const d of drops()) d.open = false;
 });
-
-// the less used sections stay folded away until asked for, or until one of them is in use
-const more = form.querySelector<HTMLButtonElement>(".more-filters")!;
-more.addEventListener("click", () => more.setAttribute("aria-pressed", String(form.classList.toggle("all-filters"))));
 
 // grid or list, remembered in this browser
 function paintView() {
@@ -109,13 +122,24 @@ function turn(by: number) {
   const left = by > 0 && row.scrollLeft >= end - 4 ? 0 : by < 0 && row.scrollLeft <= 4 ? end : row.scrollLeft + by * stride(row);
   row.scrollTo({ left, behavior: calm.matches ? "auto" : "smooth" });
 }
-/** The line under the row: how much of it is showing, and from where. */
+/** Says where the row is: the line under it, the queue beside it, and the light behind the page. */
+let shownSlide = 0;
 function trace() {
   const row = reel();
   const bar = document.querySelector<HTMLElement>(".track i");
   if (!row || !bar) return;
   bar.style.width = `${(row.clientWidth / row.scrollWidth) * 100}%`;
   bar.style.left = `${(row.scrollLeft / row.scrollWidth) * 100}%`;
+  const at = Math.round(row.scrollLeft / stride(row)) || 0;
+  const queue = document.querySelector<HTMLElement>(".queue");
+  const now = queue?.querySelector<HTMLElement>(`[data-go="${at}"]`);
+  if (!queue || !now || now.getAttribute("aria-current") === "true") return;
+  queue.querySelector('[aria-current="true"]')?.setAttribute("aria-current", "false");
+  now.setAttribute("aria-current", "true");
+  // only the queue scrolls to follow, never the page; one row is left above to show what came before
+  queue.scrollTo({ top: now.parentElement!.offsetTop - now.offsetHeight, behavior: calm.matches ? "auto" : "smooth" });
+  if (at !== shownSlide) light(artOf(row.children[at]));
+  shownSlide = at;
 }
 document.addEventListener("scroll", (event) => (event.target as HTMLElement).classList?.contains("reel") && trace(), true);
 addEventListener("resize", trace);
@@ -123,6 +147,8 @@ trace();
 document.addEventListener("click", (event) => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>(".spot button");
   if (!button) return;
+  const row = reel();
+  if (button.dataset.go && row) row.scrollTo({ left: Number(button.dataset.go) * stride(row), behavior: calm.matches ? "auto" : "smooth" });
   if (button.dataset.turn) turn(Number(button.dataset.turn));
   else if (button.classList.contains("hold")) button.setAttribute("aria-pressed", String(button.getAttribute("aria-pressed") !== "true"));
 });
@@ -130,7 +156,7 @@ setInterval(() => {
   const spot = document.querySelector(".spot");
   const busy = !spot || calm.matches || document.hidden || root.classList.contains("past-stage") || spot.matches(":hover, :focus-within") || spot.querySelector('.hold[aria-pressed="true"]');
   if (!busy) turn(1);
-}, 4500);
+}, 3200);
 
 // the header wears the stage's colours until the stage has scrolled away
 const past = new IntersectionObserver(([stage]) => root.classList.toggle("past-stage", !stage!.isIntersecting), { rootMargin: "-72px 0px 0px" });
@@ -149,10 +175,11 @@ async function apply(url: string, push = true, delay = 150) {
     const nextIntro = next.querySelector(".intro")!.className;
     const swap = () => {
       intro.className = nextIntro;
-      for (const id of ["results", "chips", "spotlight"]) document.getElementById(id)!.replaceWith(next.getElementById(id)!);
+      for (const id of ["results", "chips", "spotlight", "sheet-picked"]) document.getElementById(id)!.replaceWith(next.getElementById(id)!);
       paintView();
       paintSaved();
       trace();
+      behind();
     };
     // when the hero folds away or comes back, the search box glides there
     if (intro.className !== nextIntro && document.startViewTransition) {
@@ -160,6 +187,15 @@ async function apply(url: string, push = true, delay = 150) {
       glide.ready.catch(() => {}); // a skipped animation is not a failure: the new list is what matters
       await glide.updateCallbackDone;
     } else swap();
+    // the controls follow the address: a chip or "Clear all" changes it without touching them
+    const theirs = next.querySelector("#filters")!;
+    for (const box of form.querySelectorAll<HTMLInputElement>('input[type="checkbox"], input[type="radio"]'))
+      box.checked = !!theirs.querySelector<HTMLInputElement>(`input[name="${box.name}"][value="${CSS.escape(box.value)}"]`)?.checked;
+    const place = form.querySelector<HTMLSelectElement>('select[name="near"]')!;
+    const wanted = theirs.querySelector<HTMLSelectElement>('select[name="near"]')!.value;
+    if (![...place.options].some((o) => o.value === wanted)) place.add(new Option(wanted.includes(",") ? "My location" : wanted, wanted));
+    place.value = wanted;
+    for (const box of [q, seek]) if (box !== document.activeElement) box.value = new URL(url, location.href).searchParams.get("q") ?? "";
     for (const drop of form.querySelectorAll<HTMLDetailsElement>("[data-drop]")) {
       const fresh = next.querySelector<HTMLElement>(`[data-drop="${drop.dataset.drop}"]`)!;
       drop.querySelector("summary")!.innerHTML = fresh.querySelector("summary")!.innerHTML;
@@ -172,7 +208,8 @@ async function apply(url: string, push = true, delay = 150) {
         }
     }
     for (const badge of form.querySelectorAll("[data-picked]")) badge.textContent = next.querySelector("[data-picked]")!.textContent;
-    done.textContent = `Show ${document.querySelector("#results .count b")!.textContent}`; // the list has moved here
+    const total = document.querySelector("#results .count b")!.textContent;
+    done.textContent = `Show ${total} ${total === "1" ? "hackathon" : "hackathons"}`; // the list has moved here
     if (push) history.pushState(null, "", url);
     shown = location.search;
     watch();
@@ -263,6 +300,15 @@ if ((performance.getEntriesByType("navigation")[0] as PerformanceNavigationTimin
 }
 watch();
 
+// a chip or "Clear all" is a link to the list without it: follow it in place
+document.addEventListener("click", (event) => {
+  const link = (event.target as HTMLElement).closest<HTMLAnchorElement>(".picked a, .applied .clear, #results .count a");
+  if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  event.preventDefault();
+  if (isOpen()) shut.focus(); // the chip is about to be replaced
+  apply(link.getAttribute("href")!, true, 0);
+});
+
 form.addEventListener("change", (event) => {
   const target = event.target as HTMLInputElement;
   if (target.classList.contains("narrow") || !target.name || target.name === "q") return;
@@ -313,21 +359,23 @@ form.addEventListener("input", (event) => {
 
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
-  if (form.classList.contains("open")) return sheet(false);
   const shut = drops().find((d) => d.open);
-  if (wide.matches && shut) {
+  if (form.classList.contains("open") && !shut) return sheet(false);
+  if (shut && (wide.matches || form.classList.contains("open"))) {
     shut.open = false;
     shut.querySelector("summary")!.focus();
   }
 });
 
 /** Measure from a city or a position, nearest first. */
-function measureFrom(value: string) {
+async function measureFrom(value: string) {
   const select = form.querySelector<HTMLSelectElement>('select[name="near"]')!;
   if (![...select.options].some((o) => o.value === value)) select.add(new Option(value.includes(",") ? "My location" : value, value));
   select.value = value;
   sortBy("near");
-  reach(value);
+  const below = root.classList.contains("past-stage");
+  await reach(value);
+  if (below) document.getElementById("results")!.scrollIntoView({ block: "start" });
 }
 /** An empty page is no answer to "near me": look further, and say so. */
 async function reach(value: string) {
@@ -369,6 +417,7 @@ document.addEventListener("click", (event) => {
       note.append(pick);
     }
     note.hidden = false;
+    note.scrollIntoView({ block: "nearest" }); // the button may have been pressed far down the list
   };
   if (!navigator.geolocation) return failed();
   button.disabled = true;

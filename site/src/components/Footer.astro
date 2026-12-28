@@ -62,6 +62,6 @@ const { name, status, platforms, repo, teams = false } = Astro.props;
   {/* the name is the very last thing on the page, with the three of them sitting on it */}
   <div class="word">
     <Crew state="happy" size={180} />
-    <svg viewBox="0 0 1000 176" aria-hidden="true"><text x="0" y="172" textLength="1000" lengthAdjust="spacingAndGlyphs">{name}</text></svg>
+    <p aria-hidden="true" style={`--n:${name.length}`}>{[...name].map((letter) => <i>{letter}</i>)}</p>
   </div>
 </footer>

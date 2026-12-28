@@ -166,7 +166,7 @@ if (peek && matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preferen
 
 // the light behind the page takes its colour from the artwork you are looking at
 const glow = document.querySelector<HTMLElement>(".glow");
-function light(src: string | null | undefined) {
+export function light(src: string | null | undefined) {
   if (!glow || !src || glow.dataset.lit === src) return;
   glow.dataset.lit = src;
   const art = new Image();
@@ -181,7 +181,7 @@ function light(src: string | null | undefined) {
   art.src = src;
   glow.append(art);
 }
-const artOf = (el: Element | null | undefined) => el?.querySelector<HTMLImageElement>("img.front")?.src;
+export const artOf = (el: Element | null | undefined) => el?.querySelector<HTMLImageElement>("img.front")?.src;
 light(glow?.dataset.first || artOf(document.querySelector(".reel li, .event-side")));
 let looking: ReturnType<typeof setTimeout>;
 document.addEventListener("pointerover", (event) => {
@@ -189,6 +189,20 @@ document.addEventListener("pointerover", (event) => {
   clearTimeout(looking);
   if (card) looking = setTimeout(() => light(artOf(card)), 160);
 });
+
+// at the foot they run along the name to wherever the pointer is; not while it is on them, so each can be poked
+const word = document.querySelector<HTMLElement>(".word");
+const runner = word?.querySelector(".crew");
+let resting: ReturnType<typeof setTimeout>;
+function follow(event: PointerEvent) {
+  if (!word || !runner || (event.target as Element).closest(".crew")) return;
+  word.style.setProperty("--at", `${Math.round(event.clientX - word.getBoundingClientRect().left)}px`);
+  runner.classList.add("run");
+  clearTimeout(resting);
+  resting = setTimeout(() => runner.classList.remove("run"), 600);
+}
+word?.addEventListener("pointermove", follow);
+word?.addEventListener("pointerdown", follow);
 
 // the three of them answer a poke
 const MOODS = ["joy", "wow", "wink", "love"];
