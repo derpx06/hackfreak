@@ -193,6 +193,7 @@ export const day = (iso: string | null) => (iso ? dayFormat.format(new Date(iso)
 /** A deadline at exactly midnight means the evening before; saying the next date would cost someone the event. */
 export const lastMinute = (iso: string | null) =>
   iso && (Date.parse(iso) + 5.5 * 3_600_000) % DAY === 0 ? new Date(Date.parse(iso) - 60_000).toISOString() : iso;
+export const time = (iso: string) => timeFormat.format(new Date(iso));
 export const moment = (iso: string | null) => (iso ? `${day(iso)}, ${timeFormat.format(new Date(iso))} IST` : NONE);
 
 /** Whole calendar days in India between now and the deadline. */
@@ -201,6 +202,19 @@ export function daysLeft(iso: string | null, now = new Date()): number | null {
   const istDay = (t: number) => Math.floor((t + 5.5 * 3_600_000) / DAY);
   return istDay(Date.parse(iso)) - istDay(now.getTime());
 }
+const shortFormat = new Intl.DateTimeFormat("en-IN", { timeZone: IST, day: "numeric", month: "short" });
+const weekday = new Intl.DateTimeFormat("en-IN", { timeZone: IST, weekday: "long" });
+
+/** ["Today", "Monday"] for a list heading; the year is added only when it is not this one. */
+export function dateHeading(iso: string | null, now = new Date(), missing = "No date"): [string, string] {
+  if (!iso) return [missing, ""];
+  const date = new Date(iso);
+  const n = daysLeft(iso, now)!;
+  const year = (t: Date) => dayFormat.format(t).slice(-4);
+  const label = n === 0 ? "Today" : n === 1 ? "Tomorrow" : year(date) === year(now) ? shortFormat.format(date) : dayFormat.format(date);
+  return [label, weekday.format(date)];
+}
+
 export function closes(iso: string | null, now = new Date()): string {
   const n = daysLeft(iso, now);
   return n === null ? "Deadline not announced" : n <= 0 ? "Closes today" : n === 1 ? "Closes tomorrow" : `Closes in ${n} days`;

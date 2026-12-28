@@ -1,9 +1,9 @@
 ---
-/** One dropdown of the filter bar. */
-interface Props { name: string; label: string; active?: number | string }
-const { name, label, active } = Astro.props;
+/** One section of the filter panel. */
+interface Props { name: string; label: string; active?: number | string; open?: boolean }
+const { name, label, active, open = false } = Astro.props;
 ---
-<details class="drop" name="filter" data-drop={name}>
+<details class="drop" data-drop={name} open={open || !!active}>
   <summary>{label}{!!active && <b class="badge">{active}</b>}</summary>
   <div class="panel">
     <slot />

@@ -21,12 +21,19 @@ function sortBy(value: string) {
   if (radio) radio.checked = true;
 }
 
-// on small screens the dropdowns sit behind one button
+// on small screens the panel is a sheet behind one button
 document.documentElement.classList.add("js");
-form.querySelector<HTMLButtonElement>(".all")!.addEventListener("click", (event) => {
-  const button = event.currentTarget as HTMLButtonElement;
-  button.setAttribute("aria-expanded", String(form.classList.toggle("open")));
-});
+const opener = form.querySelector<HTMLButtonElement>(".all")!;
+const done = form.querySelector<HTMLButtonElement>(".done")!;
+function sheet(open: boolean) {
+  form.classList.toggle("open", open);
+  opener.setAttribute("aria-expanded", String(open));
+  document.documentElement.classList.toggle("locked", open);
+  (open ? done : opener).focus();
+}
+opener.addEventListener("click", () => sheet(true));
+done.addEventListener("click", () => sheet(false));
+form.addEventListener("click", (event) => event.target === form && sheet(false)); // the dimmed backdrop
 
 async function apply(url: string, push = true) {
   const turn = ++latest;
@@ -48,6 +55,8 @@ async function apply(url: string, push = true) {
           input.closest("label")!.querySelector("small")!.textContent = match?.closest("label")!.querySelector("small")!.textContent ?? "0";
         }
     }
+    for (const badge of form.querySelectorAll("[data-picked]")) badge.textContent = next.querySelector("[data-picked]")!.textContent;
+    done.textContent = `Show ${document.querySelector("#results .count b")!.textContent}`; // the list has moved here
     if (push) history.pushState(null, "", url);
     shown = location.search;
     watch();
@@ -148,7 +157,7 @@ document.querySelector<HTMLInputElement>("#q")!.addEventListener("input", () => 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   clearTimeout(timer);
-  for (const drop of form.querySelectorAll("details")) drop.open = false;
+  if (form.classList.contains("open")) sheet(false);
   apply(address()).then(() => document.getElementById("results")!.scrollIntoView({ block: "start" }));
 });
 
@@ -160,16 +169,8 @@ form.addEventListener("input", (event) => {
   for (const row of box.parentElement!.querySelectorAll<HTMLElement>(".options li")) row.hidden = !row.textContent!.toLowerCase().includes(wanted);
 });
 
-document.addEventListener("click", (event) => {
-  for (const drop of form.querySelectorAll("details[open]")) if (event.target instanceof Node && event.target.isConnected && !drop.contains(event.target)) (drop as HTMLDetailsElement).open = false;
-});
 document.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape") return;
-  const drop = form.querySelector<HTMLDetailsElement>("details[open]");
-  if (drop) {
-    drop.open = false;
-    drop.querySelector("summary")!.focus();
-  }
+  if (event.key === "Escape" && form.classList.contains("open")) sheet(false);
 });
 
 // "near me": the position is rounded to about a kilometre before it leaves the browser; it stays in the address bar

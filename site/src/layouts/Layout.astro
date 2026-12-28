@@ -1,7 +1,6 @@
 ---
-import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/inter";
 import "../styles/site.css";
-import Mark from "../components/Mark.astro";
 import { readConfig, readSiteConfig } from "../../../src/store.ts";
 import type { Status } from "../../../src/schema.ts";
 import { moment } from "../lib/view.ts";
@@ -30,9 +29,10 @@ const beacon = process.env.CF_BEACON_TOKEN;
     <meta property="og:url" content={new URL(Astro.url.pathname, base).href} />
     <meta property="og:image" content={image ?? new URL("/og.png", base).href} />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#3b1fd4" />
+    <meta name="theme-color" content="#eceefa" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111114" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <!-- the designed card shows until a poster has really loaded; a failed one is removed -->
+    <!-- the designed tile shows until a poster has really loaded; a failed one is removed -->
     <script is:inline>
       document.addEventListener("error", (e) => e.target.tagName === "IMG" && e.target.remove(), true);
       // image load events never reach window, so this one must sit on document
@@ -41,27 +41,22 @@ const beacon = process.env.CF_BEACON_TOKEN;
   </head>
   <body>
     <a class="skip" href="#main">Skip to the list</a>
-    <header class="night">
-      <div class="wrap bar">
-        <a href="/" class="brand"><Mark />{site.name}</a>
-        <nav aria-label="Site">
-          <a href="/?saved=" data-saved-link>Saved <b data-saved-count></b></a>
-          <a href="/status">Status</a>
-        </nav>
-      </div>
-      <slot name="hero" />
+    <header class="wrap bar">
+      <a href="/" class="brand"><img src="/favicon.svg" alt="" width="24" height="24" />{site.name}</a>
+      <nav aria-label="Site">
+        <a href="/?saved=" data-saved-link>Saved <b data-saved-count></b></a>
+        <a href="/status">Status</a>
+      </nav>
     </header>
     <main class="wrap" id="main"><slot /></main>
-    <footer>
-      <div class="wrap">
-        <p>Always confirm dates on the official page.</p>
-        <p>Last updated {status ? moment(status.updatedAt) : "never"}. {platforms.length > 0 && <>Listings from {platforms.join(", ")}.</>}</p>
-        <p>Includes data from <a href="https://hackathons.hackclub.com" rel="noopener noreferrer" target="_blank">Hack Club Hackathons</a>. City locations from <a href="https://www.geonames.org" rel="noopener noreferrer" target="_blank">GeoNames</a> (CC BY 4.0).</p>
-        <p class="links">
-          <a href="/status">Source health</a>
-          {repo && <a href={`${repo}/issues/new?template=report.yml`} rel="noopener noreferrer" target="_blank">Report a wrong or unwanted listing</a>}
-        </p>
-      </div>
+    <footer class="wrap">
+      <p>Always confirm dates on the official page.</p>
+      <p>Last updated {status ? moment(status.updatedAt) : "never"}. {platforms.length > 0 && <>Listings from {platforms.join(", ")}.</>}</p>
+      <p>Includes data from <a href="https://hackathons.hackclub.com" rel="noopener noreferrer" target="_blank">Hack Club Hackathons</a>. City locations from <a href="https://www.geonames.org" rel="noopener noreferrer" target="_blank">GeoNames</a> (CC BY 4.0).</p>
+      <p class="links">
+        <a href="/status">Source health</a>
+        {repo && <a href={`${repo}/issues/new?template=report.yml`} rel="noopener noreferrer" target="_blank">Report a wrong or unwanted listing</a>}
+      </p>
     </footer>
     <p class="toast" role="status" hidden></p>
     {beacon && <script is:inline defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: beacon })}></script>}

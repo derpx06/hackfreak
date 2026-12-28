@@ -64,17 +64,5 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-// the big HackFreak keeps an eye on the pointer
-const freak = document.querySelector<SVGElement>(".freak .mark");
-if (freak && matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)").matches)
-  addEventListener("pointermove", ({ clientX, clientY }) => {
-    const box = freak.getBoundingClientRect();
-    const [x, y] = [clientX - box.x - box.width / 2, clientY - box.y - box.height / 2];
-    const reach = Math.min(1, Math.hypot(x, y) / 200) * 2.6;
-    const angle = Math.atan2(y, x);
-    freak.style.setProperty("--look-x", `${(Math.cos(angle) * reach).toFixed(2)}px`);
-    freak.style.setProperty("--look-y", `${(Math.sin(angle) * reach).toFixed(2)}px`);
-  });
-
 paintSaved();
 addEventListener("pageshow", paintSaved); // coming back with the back button

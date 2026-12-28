@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { calendar, closes, daysLeft, isNew, km, place, lastMinute, moment, view, readQuery } from "../site/src/lib/view.ts";
+import { calendar, closes, daysLeft, isNew, km, place, lastMinute, moment, view, readQuery, dateHeading } from "../site/src/lib/view.ts";
 import { merge } from "../src/pipeline/merge.ts";
 import { listing, NOW } from "./helpers.ts";
 
@@ -96,4 +96,13 @@ it("says when a place cannot be used, and counts events it cannot place", () => 
   expect(ask("mode=constructor&topic=__proto__").total).toBe(4);
   expect(ask("near=Pune").unplaced).toBe(0);
   expect(ask(`saved=${events[0]!.id}&fee=paid`)).toMatchObject({ savedOpen: 1 });
+});
+
+it("heads a date in India time, with the year only when it differs", () => {
+  const now = new Date("2026-12-28T06:00:00Z");
+  expect(dateHeading("2026-12-28T18:00:00.000Z", now)).toEqual(["Today", "Monday"]);
+  expect(dateHeading("2026-12-28T19:00:00.000Z", now)[0]).toBe("Tomorrow"); // already the 29th in India
+  expect(dateHeading("2026-12-31T06:00:00.000Z", now)[0]).toBe("31 Dec");
+  expect(dateHeading("2027-01-05T06:00:00.000Z", now)[0]).toBe("5 Jan 2027");
+  expect(dateHeading(null, now, "Deadline not announced")).toEqual(["Deadline not announced", ""]);
 });

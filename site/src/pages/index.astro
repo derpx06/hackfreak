@@ -1,13 +1,12 @@
 ---
 import Filter from "../components/Filter.astro";
 import Icon from "../components/Icon.astro";
-import Mark from "../components/Mark.astro";
 import Options from "../components/Options.astro";
 import Radios from "../components/Radios.astro";
 import Ticket from "../components/Ticket.astro";
 import Layout from "../layouts/Layout.astro";
 import { readConfig, readSite } from "../../../src/store.ts";
-import { daysLeft, isNew, lastMinute, RADII, readQuery, view } from "../lib/view.ts";
+import { dateHeading, isNew, lastMinute, RADII, readQuery, view } from "../lib/view.ts";
 
 const { events: all, status } = await readSite();
 const config = readConfig();
@@ -45,34 +44,35 @@ const quick = ([key, value, label]: [string, string, string]) => {
 };
 const chips = ([["mode", "online", "Online"], ["mode", "in-person", "In person"], ["closes", "7", "Closing this week"], ["fee", "free", "Free entry"], ["team", "1", "Solo friendly"], ["prize", "1", "With prizes"], ["fresh", "1", "Just added"]] as [string, string, string][]).map(quick);
 
-// under the deadline sort, say how urgent each stretch of the list is
-const bucket = (deadline: string | null) => {
-  const left = daysLeft(lastMinute(deadline), now);
-  return left === null ? "Deadline not announced" : left <= 3 ? "Closing within 3 days" : left <= 7 ? "Closing this week" : left <= 31 ? "Closing this month" : "Plenty of time";
-};
-const groups: { name: string | null; events: typeof result.events }[] = [];
+// the list reads like a calendar: one heading per date, whichever date it is sorted by
+const headingFor = (e: (typeof all)[number]) =>
+  query.sort === "near" ? null
+  : query.sort === "starts" ? dateHeading(e.startsAt, now, "Start date not announced")
+  : query.sort === "new" ? dateHeading(e.firstSeenAt, now)
+  : dateHeading(lastMinute(e.registrationDeadline), now, "Deadline not announced");
+const groups: { name: [string, string] | null; events: typeof result.events }[] = [];
 for (const e of result.events) {
-  const name = query.sort === "deadline" ? bucket(e.registrationDeadline) : null;
-  if (groups.at(-1)?.name === name && groups.length) groups.at(-1)!.events.push(e);
+  const name = headingFor(e);
+  if (groups.length && groups.at(-1)!.name?.[0] === name?.[0]) groups.at(-1)!.events.push(e);
   else groups.push({ name, events: [e] });
 }
+const sortLabel = { deadline: "by registration deadline", starts: "by start date", new: "newest first", near: "nearest first" }[query.sort as "deadline"];
+const picked = [query.mode, query.city, query.state, query.source, query.topic].reduce((n, l) => n + l.length, 0) + [query.team, query.fee, query.prize, query.closes, query.starts, query.fresh, query.open, query.near, query.world].filter(Boolean).length;
 
-const topCities = !narrowed && !query.world && result.page === 1 ? facets.city.slice(0, 10) : [];
 const heading = query.saved ? "Your saved hackathons" : result.total === 1 ? "hackathon" : "hackathons";
 const scope = query.saved ? "" : result.located ? ` within ${query.within} km` : query.world ? " open worldwide" : " open in India or online";
 ---
 <Layout status={status}>
-  <div class="wrap hero" slot="hero">
-    <div class="freak"><Mark /></div>
-    <h1>Find your next all-nighter</h1>
-    <p>{result.open.length} open hackathons from {platforms} platforms across {cities} cities, India first.</p>
+  <div class="intro">
+    <h1>Hackathons</h1>
+    <p>{result.open.length} open from {platforms} platforms across {cities} cities, India first.</p>
     <div class="finder">
       <label class="searchbox">
         <Icon name="search" />
         <input type="search" id="q" name="q" form="filters" value={query.q} placeholder="Name, city or organiser" aria-label="Search by name, city or organiser" autocomplete="off" />
         <kbd aria-hidden="true">/</kbd>
       </label>
-      <button form="filters">Search</button>
+      <button form="filters" class="go">Search</button>
       <button type="button" class="near" data-near-me><Icon name="locate" />Near me</button>
     </div>
     <p id="near-note" class="note" role="status" hidden></p>
@@ -81,13 +81,20 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
     </ul>
   </div>
 
+  <div class="layout">
   <form method="get" action="/" id="filters" class="filterbar" role="search" aria-label="Filter hackathons">
     {query.saved && <input type="hidden" name="saved" value={query.saved.join(",")} />}
-    <button type="button" class="all" aria-expanded="false">All filters</button>
-    <Filter name="mode" label="Mode" active={query.mode.length}>
+    <button type="button" class="all" aria-expanded="false" aria-controls="panel"><Icon name="sliders" />Filters<b class="badge" data-picked>{picked || ""}</b></button>
+    <div class="side" id="panel">
+    <div class="side-head">
+      <h2>Filters</h2>
+      <button type="button" class="done">Done</button>
+    </div>
+    <label class="world"><span>Worldwide</span> <input type="checkbox" name="world" value="1" checked={query.world} /></label>
+    <Filter name="mode" label="Mode" active={query.mode.length} open>
       <Options name="mode" options={facets.mode} />
     </Filter>
-    <Filter name="city" label="City" active={query.city.length}>
+    <Filter name="city" label="City" active={query.city.length} open>
       <Options name="city" options={facets.city} search="Find a city" />
     </Filter>
     <Filter name="state" label="State" active={query.state.length}>
@@ -103,7 +110,7 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
       </label>
       <Radios name="within" legend="No further than" value={String(query.within)} choices={RADII.map((r) => [String(r), `${r} km`])} />
     </Filter>
-    <Filter name="when" label="Dates" active={(query.closes ? 1 : 0) + (query.starts ? 1 : 0) + (query.fresh ? 1 : 0)}>
+    <Filter name="when" label="Dates" open active={(query.closes ? 1 : 0) + (query.starts ? 1 : 0) + (query.fresh ? 1 : 0)}>
       <Radios name="closes" legend="Registration closes" value={query.closes ? String(query.closes) : ""} choices={[["", "Any time"], ["3", "Within 3 days"], ["7", "Within a week"], ["30", "Within a month"]]} />
       <Radios name="starts" legend="Event starts" value={query.starts ? String(query.starts) : ""} choices={[["", "Any time"], ["7", "Within a week"], ["30", "Within a month"], ["90", "Within 3 months"]]} />
       <label><input type="checkbox" name="fresh" value="1" checked={query.fresh} /> <span>Added in the last 3 days</span></label>
@@ -126,22 +133,14 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
     <Filter name="sort" label="Sort">
       <Radios name="sort" legend="Order by" value={query.sort} choices={[["deadline", "Deadline, soonest first"], ["starts", "Start date"], ["new", "Newly added"], ["near", "Nearest to me"]]} />
     </Filter>
-    <label class="world"><input type="checkbox" name="world" value="1" checked={query.world} /> <span>Worldwide</span></label>
+    </div>
   </form>
 
+  <div class="list">
   <p id="announce" class="skip" role="status"></p>
   <div id="results">
-    {topCities.length > 0 && (
-      <nav class="cities" aria-label="Browse by city">
-        <h2>Browse by city</h2>
-        <ul>
-          {topCities.map((c) => <li><a href={link((p) => p.set("city", c.value))}><b>{c.label}</b> <small>{c.count} open</small></a></li>)}
-        </ul>
-      </nav>
-    )}
-
     <p class="count">
-      <span><b>{result.total}</b> {query.saved ? (result.total === 1 ? "saved hackathon" : "saved hackathons") : `${heading}${scope}`}</span>
+      <span><b>{result.total}</b> {query.saved ? (result.total === 1 ? "saved hackathon" : "saved hackathons") : `${heading}${scope}`}, {sortLabel}</span>
       {narrowed || query.world ? <a href="/">Clear all filters</a> : null}
     </p>
     {result.located && (
@@ -154,7 +153,6 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
 
     {result.total === 0 && (
       <div class="quiet">
-        <Mark />
         {query.saved && result.savedOpen === 0 ? (
           <>
             <h2>Nothing saved yet</h2>
@@ -173,8 +171,8 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
     )}
 
     {groups.map((group, g) => (
-      <section>
-        {group.name && <h2 class="when-head">{group.name}</h2>}
+      <section class:list={["day", !group.name && "flat"]}>
+        {group.name && <h2 class="when-head">{group.name[0]} <span>{group.name[1]}</span></h2>}
         <ul class="tickets">
           {group.events.map((e, i) => <Ticket e={e} config={config} away={result.located ? distance.get(e.id) : undefined} fresh={isNew(e, result.open, now)} eager={g === 0 && i < 4} />)}
         </ul>
@@ -188,6 +186,8 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
         {result.page < result.pages && <a href={link((p) => p.set("page", String(result.page + 1)))} rel="next">Next</a>}
       </nav>
     )}
+  </div>
+  </div>
   </div>
 </Layout>
 

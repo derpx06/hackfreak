@@ -1,12 +1,10 @@
 ---
-import Mark from "../components/Mark.astro";
 import Layout from "../layouts/Layout.astro";
 import { readSite } from "../../../src/store.ts";
 const { status } = await readSite();
 ---
 <Layout status={status} title="Page not found">
   <div class="quiet">
-    <Mark />
     <h1>Page not found</h1>
     <p>That address does not lead anywhere.</p>
     <a class="button" href="/">See open hackathons</a>

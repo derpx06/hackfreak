@@ -8,8 +8,11 @@ const config = readConfig();
 const WORDS = { ok: "Working", held: "Showing older data", failed: "Not reachable, showing older data", disabled: "Switched off" };
 ---
 <Layout status={status} title="Source health">
-  <h1 class="when-head">Source health</h1>
+  <div class="intro">
+  <h1>Source health</h1>
   <p>Listings are refreshed automatically twice a day. {status && <>The last sync ran {moment(status.updatedAt)}.</>}</p>
+  </div>
+  <div class="card scroll" role="region" aria-label="Platforms" tabindex="0">
   <table class="health">
     <thead><tr><th>Platform</th><th>State</th><th>Events</th><th>Last good check</th></tr></thead>
     <tbody>
@@ -23,4 +26,5 @@ const WORDS = { ok: "Working", held: "Showing older data", failed: "Not reachabl
       ))}
     </tbody>
   </table>
+  </div>
 </Layout>

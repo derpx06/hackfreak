@@ -4,13 +4,17 @@ import { expect, test, type Page } from "@playwright/test";
 const noSideScroll = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 const titles = (page: Page) => page.locator(".ticket h3");
 
-/** On a phone the dropdowns sit behind one button. */
+/** On a phone the filter panel is a sheet behind one button. */
 async function openFilter(page: Page, name: string) {
-  const all = page.getByRole("button", { name: "All filters" });
-  if ((await all.isVisible()) && (await all.getAttribute("aria-expanded")) !== "true") await all.click();
+  const all = page.getByRole("button", { name: /^Filters/ });
+  if (await all.isVisible()) await all.click();
   const drop = page.locator(`[data-drop="${name}"]`);
   if ((await drop.getAttribute("open")) === null) await drop.locator("summary").click();
   return drop;
+}
+async function closeFilters(page: Page) {
+  const done = page.locator(".done");
+  if (await done.isVisible()) await done.click();
 }
 
 /** Fails on anything the page itself logs as an error. */
@@ -47,11 +51,13 @@ test("picks several filters at once without the dropdown closing", async ({ page
   await expect(city.locator(".badge")).toHaveText("2");
   await noSideScroll(page);
 
+  await closeFilters(page);
   const entry = await openFilter(page, "entry");
   await entry.getByRole("radio", { name: "Paid", exact: true }).check();
   await expect(titles(page)).toHaveText(["Mumbai AI Sprint"]);
   await expect(page).toHaveURL(/city=Delhi&city=Mumbai&fee=paid$/);
 
+  await closeFilters(page);
   await page.getByRole("link", { name: "Clear all filters" }).click();
   await expect(titles(page)).toHaveCount(24);
 });
@@ -112,6 +118,7 @@ test("saves an event in this browser and adds it to a calendar", async ({ page, 
 test("shows India and online by default, everything with Worldwide", async ({ page }) => {
   await page.goto("/?q=toronto");
   await expect(page.getByRole("heading", { name: "Nothing matches" })).toBeVisible();
+  if (await page.getByRole("button", { name: /^Filters/ }).isVisible()) await page.getByRole("button", { name: /^Filters/ }).click();
   await page.getByRole("checkbox", { name: "Worldwide" }).check();
   await expect(titles(page)).toHaveText(["Toronto Hack Night"]);
 });
@@ -157,16 +164,19 @@ test("works from the keyboard", async ({ page }) => {
   await page.goto("/");
   await page.keyboard.press("/");
   await expect(page.getByRole("searchbox", { name: "Search by name, city or organiser" })).toBeFocused();
-  const mode = await openFilter(page, "mode");
+  const button = page.getByRole("button", { name: /^Filters/ });
+  if (!(await button.isVisible())) return; // on a wide screen the panel is simply there
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await button.press("Enter");
+  await expect(page.getByRole("button", { name: /^(Done|Show \d+)$/ })).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(mode).not.toHaveAttribute("open", "");
-  await expect(mode.locator("summary")).toBeFocused();
+  await expect(page.getByRole("checkbox", { name: "Worldwide" })).toBeHidden();
+  await expect(button).toBeFocused();
 });
 
 test("still filters without JavaScript", async ({ browser }) => {
   const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
   await page.goto("/");
-  await page.locator('[data-drop="mode"] summary').click();
   await page.getByRole("checkbox", { name: /^Online/ }).check();
   await page.locator('[data-drop="mode"]').getByRole("button", { name: "Show results" }).click();
   await expect(titles(page)).toHaveText(["Code Orbit Online"]);
@@ -184,7 +194,7 @@ test("keeps outside text as text and survives a missing poster", async ({ page }
   await page.unroute("**/missing.png");
   await page.goto("/?city=Delhi");
   await expect(page.locator(".poster img")).toHaveCount(0);
-  await expect(page.locator(".poster span")).toHaveText("Delhi Buildathon");
+  await expect(page.locator(".poster span")).toHaveText("DB");
   expect(alerted).toBe(false);
 });
 
@@ -216,7 +226,10 @@ for (const scheme of ["light", "dark"] as const)
     await page.emulateMedia({ colorScheme: scheme });
     for (const path of ["/", "/?q=orbit", "/?q=nothingatall", "/status", "/event/nope"]) {
       await page.goto(path);
-      if (path === "/") await openFilter(page, "when");
+      if (path === "/") {
+        await noSideScroll(page);
+        await openFilter(page, "when");
+      }
       const found = (await new AxeBuilder({ page }).analyze()).violations.map((v) => `${path}: ${v.id} ${v.nodes[0]?.target.join(" ")}`);
       expect(found).toEqual([]);
       await noSideScroll(page);

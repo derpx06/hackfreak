@@ -1,12 +1,11 @@
 ---
 import Icon from "../../components/Icon.astro";
-import Mark from "../../components/Mark.astro";
 import Poster from "../../components/Poster.astro";
 import Ticket from "../../components/Ticket.astro";
 import Layout from "../../layouts/Layout.astro";
 import { isLive } from "../../../../src/pipeline/normalise.ts";
 import { readConfig, readSite } from "../../../../src/store.ts";
-import { closes, day, daysLeft, lastMinute, moment, MODE_NAMES, NONE, place, platformName, teamSize } from "../../lib/view.ts";
+import { closes, dateHeading, day, daysLeft, lastMinute, moment, MODE_NAMES, NONE, place, platformName, teamSize, time } from "../../lib/view.ts";
 
 const { events, status } = await readSite();
 const config = readConfig();
@@ -20,18 +19,15 @@ const left = daysLeft(deadline, now);
 const where = !e ? "" : e.mode === "online" ? "Online" : [...new Set([e.venue, ...[e.city, e.state, e.country].filter((v) => v && !e.venue?.toLowerCase().includes(v.toLowerCase()))].filter(Boolean))].join(", ").replace(/,(?=\p{L})/gu, ", ") || NONE;
 const facts: [string, string][] = e
   ? [
-      ["Register by", moment(deadline)],
       ["Starts", day(e.startsAt)],
       ["Ends", day(e.endsAt)],
-      ["Mode", e.mode ? MODE_NAMES[e.mode] : NONE],
-      ["Place", where],
-      ["Organiser", e.organiser ?? NONE],
       ["Team size", teamSize(e) ?? NONE],
       ["Entry", e.isFree === null ? NONE : e.isFree ? "Free" : "Paid"],
       ["Prize", e.prize ?? NONE],
       ...(e.audience ? [["Who can join", e.audience] as [string, string]] : []),
     ]
   : [];
+const platforms = e ? [...new Set(e.links.map((l) => platformName(l.source, config)))].join(" and ") : "";
 const map = e && e.mode !== "online" && (e.venue || e.city) ? `https://www.openstreetmap.org/search?query=${encodeURIComponent(where)}` : null;
 // same city first, then the same mode; the list is already in deadline order
 const similar = e
@@ -42,47 +38,81 @@ const similar = e
   <a class="back" href="/">All hackathons</a>
   {!e ? (
     <div class="quiet">
-      <Mark />
       <h1>This event has closed or moved</h1>
       <p>Registration may have ended since you saw it.</p>
       <a class="button" href="/">See open hackathons</a>
     </div>
   ) : (
-    <article class="sheet">
-      <div class="lead">
+    <article class="event">
+      <header class="event-head">
+        <h1>{e.title}</h1>
+        {e.organiser && <p class="by">By {e.organiser}</p>}
+      </header>
+
+      <div class="event-side">
         <Poster src={e.poster} title={e.title} eager />
-        <div>
-          <h1>{e.title}</h1>
-          <p class="where"><Icon name="pin" />{place(e)}</p>
-          <p>{e.description}</p>
-          <h2 class="skip">Where to register</h2>
+        <p class="listed">Listed on {platforms}</p>
+      </div>
+
+      <div class="event-body">
+        <div class="facts-line">
+          <p class="fact">
+            {deadline ? (
+              <span class="tile" aria-hidden="true">
+                <small>{dateHeading(deadline, new Date(0))[0].split(" ")[1]}</small>
+                <b>{dateHeading(deadline, new Date(0))[0].split(" ")[0]}</b>
+              </span>
+            ) : (
+              <span class="tile" aria-hidden="true"><Icon name="calendar" /></span>
+            )}
+            <span>
+              <b>{deadline ? `Register by ${day(deadline)}` : "Deadline not announced"}</b>
+              <small>{deadline ? `${time(deadline)} IST` : "Check the official page"}</small>
+            </span>
+          </p>
+          <p class="fact">
+            <span class="tile" aria-hidden="true"><Icon name="pin" /></span>
+            <span>
+              <b>{where}</b>
+              <small>{e.mode === "online" ? "Join from anywhere" : e.mode ? MODE_NAMES[e.mode] : "Mode not announced"}{map && <> · <a href={map} target="_blank" rel="noopener noreferrer">Map</a></>}</small>
+            </span>
+          </p>
+        </div>
+
+        <section class="card register-card">
+          <h2>Registration</h2>
+          <p class:list={["due", left !== null && left <= 3 && "urgent"]}>{closes(deadline)}</p>
           <p class="register">
-            {e.links.map((l) => (
-              <a class="button" href={l.url} target="_blank" rel="noopener noreferrer">Register on {platformName(l.source, config)}</a>
+            {e.links.map((l, i) => (
+              <a class:list={["button", i > 0 && "secondary"]} href={l.url} target="_blank" rel="noopener noreferrer">Register on {platformName(l.source, config)}</a>
             ))}
           </p>
           <p class="actions">
             <button type="button" class="plain" data-save={e.id} aria-pressed="false"><Icon name="save" />Save</button>
             <button type="button" class="plain" data-share><Icon name="share" />Share</button>
             {deadline && <a class="plain" href={`/event/${e.id}.ics`}><Icon name="calendar" />Add to calendar</a>}
-            {map && <a class="plain" href={map} target="_blank" rel="noopener noreferrer"><Icon name="map" />Map</a>}
           </p>
-        </div>
+        </section>
+
+        <section class="about">
+          <h2>About</h2>
+          <p>{e.description}</p>
+        </section>
+
+        <section>
+          <h2>Details</h2>
+          <dl class="card facts">
+            {facts.map(([name, value]) => (
+              <div><dt>{name}</dt><dd>{value}</dd></div>
+            ))}
+          </dl>
+        </section>
       </div>
-      <p class:list={["stub", left !== null && left <= 3 && "urgent", left === null && "calm"]}>
-        <span>{closes(deadline)}</span>
-        {deadline && <small>{moment(deadline)}</small>}
-      </p>
-      <dl class="facts">
-        {facts.map(([name, value]) => (
-          <><dt>{name}</dt><dd>{value}</dd></>
-        ))}
-      </dl>
     </article>
   )}
   {similar.length > 0 && (
-    <section>
-      <h2 class="when-head">{similar[0]!.city === e!.city && e!.city ? `Also in ${e!.city}` : "You might also like"}</h2>
+    <section class="more">
+      <h2>{similar[0]!.city === e!.city && e!.city ? `Also in ${e!.city}` : "You might also like"}</h2>
       <ul class="tickets">
         {similar.map((x) => <Ticket e={x} config={config} />)}
       </ul>
