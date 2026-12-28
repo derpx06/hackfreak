@@ -8,6 +8,8 @@ if (existsSync("/usr/bin/mongod")) process.env.MONGOMS_SYSTEM_BINARY = "/usr/bin
 const mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
 process.env.MONGODB_URI = mongo.getUri("hackfreak_e2e");
 delete process.env.REDIS_URL;
+// without this the throwaway database outlives the run and leaves 200 MB in /tmp each time
+for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => void mongo.stop().finally(() => process.exit(0)));
 
 const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
 const sample = (i: number, over: object) => ({
