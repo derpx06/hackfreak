@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { cubicBezier, Easing, interpolate, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming, type SharedValue } from "react-native-reanimated";
+import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming, type SharedValue } from "react-native-reanimated";
 import * as SplashScreen from "expo-splash-screen";
 import { scheduleOnRN } from "react-native-worklets";
 import { Aurora } from "./aurora";
@@ -20,7 +20,6 @@ const R = 7;
 /** Where the three balance, and what they turn about. */
 const MID = [16, 53 / 3] as const;
 const NAME = [..."Hackzy"];
-const SPRINGY = cubicBezier(0.34, 1.5, 0.64, 1);
 
 function Dot({ x, y, fill, apart, turn }: { x: number; y: number; fill: string; apart: SharedValue<number>; turn: SharedValue<number> }) {
   const place = useAnimatedStyle(() => ({ transform: [{ translateX: (x - MID[0]) * K * apart.get() }, { translateY: (y - MID[1]) * K * apart.get() }] }));
@@ -32,6 +31,17 @@ function Dot({ x, y, fill, apart, turn }: { x: number; y: number; fill: string; 
       <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: size / 2, boxShadow: `0 10px 22px ${fill}66, inset 0 3px 5px rgba(255,255,255,0.55), inset 0 -7px 12px rgba(20,8,60,0.28)` }, lit]} />
     </Animated.View>
   );
+}
+
+/** One letter of the name. All of them follow one value, so that the name keeps time with the dots on any phone. */
+function Letter({ letter, i, word }: { letter: string; i: number; word: SharedValue<number> }) {
+  const style = useAnimatedStyle(() => {
+    const at = Math.min(1, Math.max(0, word.get() * 1.6 - i * 0.12));
+    // a little past its place, and back
+    const up = 1 + 2.4 * (at - 1) ** 3 + 1.4 * (at - 1) ** 2;
+    return { opacity: Math.min(1, at * 2), transform: [{ translateY: (1 - up) * 26 }, { scale: 0.8 + up * 0.2 }] };
+  });
+  return <Animated.View style={style}><T v="display" style={{ fontSize: 46, lineHeight: 56, letterSpacing: -1.4 }}>{letter}</T></Animated.View>;
 }
 
 /** A ring of light that leaves as the dots spring apart. */
@@ -66,6 +76,7 @@ export function Opening() {
   const turn = useSharedValue(0);
   const ring = useSharedValue(0);
   const rise = useSharedValue(0);
+  const word = useSharedValue(0);
   const leave = useSharedValue(0);
   useEffect(() => {
     if (!begun) return;
@@ -73,10 +84,11 @@ export function Opening() {
       apart.set(withDelay(160, withSequence(withTiming(0.2, { duration: 340, easing: Easing.bezier(0.6, 0, 0.3, 1) }), withSpring(1, { duration: 560, dampingRatio: 0.5 }))));
       turn.set(withDelay(160, withTiming(1, { duration: 860, easing: Easing.bezier(0.5, 0, 0.15, 1) })));
       ring.set(withDelay(500, withTiming(1, { duration: 1000, easing: EASE })));
+      word.set(withDelay(700, withTiming(1, { duration: 760, easing: Easing.linear })));
       rise.set(withDelay(620, withSpring(1, { duration: 520, dampingRatio: 0.8 })));
     }
     leave.set(withDelay(calm ? 600 : 1750, withTiming(1, { duration: 340, easing: EASE }, () => scheduleOnRN(setOver, true))));
-  }, [begun, calm, apart, turn, ring, rise, leave]);
+  }, [begun, calm, apart, turn, ring, rise, word, leave]);
 
   const page = useAnimatedStyle(() => ({ opacity: 1 - leave.get() }));
   const all = useAnimatedStyle(() => ({ transform: [{ translateY: rise.get() * -30 }, { scale: 1 + leave.get() * 0.35 }] }));
@@ -97,13 +109,9 @@ export function Opening() {
         <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: [MID[0] * K, MID[1] * K, 0] }, spin]}>
           {DOTS.map(([x, y, fill]) => <Dot key={fill} x={x} y={y} fill={fill} apart={apart} turn={turn} />)}
         </Animated.View>
-        {begun && !calm && (
+        {!calm && (
           <View style={{ position: "absolute", top: LOGO + 14, left: -100, right: -100, flexDirection: "row", justifyContent: "center" }}>
-            {NAME.map((letter, i) => (
-              <Animated.View key={i} style={{ animationName: { from: { opacity: 0, transform: [{ translateY: 24 }, { scale: 0.8 }] }, to: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] } }, animationDuration: 440, animationDelay: 760 + i * 45, animationTimingFunction: SPRINGY, animationFillMode: "both" }}>
-                <T v="display" style={{ fontSize: 46, lineHeight: 56, letterSpacing: -1.4 }}>{letter}</T>
-              </Animated.View>
-            ))}
+            {NAME.map((letter, i) => <Letter key={i} letter={letter} i={i} word={word} />)}
           </View>
         )}
       </Animated.View>
