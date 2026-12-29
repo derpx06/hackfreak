@@ -1,6 +1,7 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Linking, ScrollView, Share, View } from "react-native";
+import { Linking, ScrollView, Share, StyleSheet, View } from "react-native";
+import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import { closes, countdown, day, daysLeft, lastMinute, moment, MODE_NAMES, NONE, platformName, runs, teamSize, type story } from "@web/view.ts";
@@ -14,7 +15,8 @@ import { Quiet } from "@/components/quiet";
 import { Button, Icon, IconButton, T, Tag, Tap } from "@/components/ui";
 import { Comments, TeamUp, useTalk, Votes } from "@/components/talk";
 import { useData } from "@/data";
-import { Enter, Pop, shuffle } from "@/motion";
+import { useFrame } from "@/frame";
+import { Enter, Pop } from "@/motion";
 import type { PATHS } from "@web/icons.ts";
 import { read, write } from "@/store";
 import { radius, space, useColors } from "@/theme";
@@ -25,7 +27,13 @@ export default function EventScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { events, ready, loading, platforms, saved, toggleSaved } = useData();
   const e = events.find((x) => x.id === id);
-  if (!e) return ready && !loading ? <Quiet mood="lost" title="This event has closed or moved" text="Registration may have ended since you saw it." action="See open hackathons" onPress={() => router.replace("/")} /> : <Quiet mood="run" title="Finding this hackathon" />;
+  if (!e)
+    return (
+      <>
+        <Stack.Screen options={{ headerShown: true, title: "" }} />
+        {ready && !loading ? <Quiet mood="lost" title="This event has closed or moved" text="Registration may have ended since you saw it." action="See open hackathons" onPress={() => router.replace("/")} /> : <Quiet mood="find" title="Finding this hackathon" />}
+      </>
+    );
   return <Event key={e.id} e={e} all={events} platforms={platforms} saved={saved} onSave={toggleSaved} />;
 }
 
@@ -80,7 +88,18 @@ function Event({ e, all, platforms, saved, onSave }: { e: Hackathon; all: Hackat
   const c = useColors();
   const inset = useSafeAreaInsets();
   const [room, setRoom] = useState(0);
-  const [scrolled, setScrolled] = useState(false);
+  const y = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((x) => {
+    y.set(x.contentOffset.y);
+  });
+  // the bar turns to glass, and the name moves up into it, once the artwork has gone by
+  const barStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, y.get() / 60)) }));
+  const nameStyle = useAnimatedStyle(() => {
+    const t = Math.min(1, Math.max(0, (y.get() - 200) / 60));
+    return { opacity: t, transform: [{ translateY: (1 - t) * 8 }] };
+  });
+  // the artwork leaves a little slower than the page, so it lies deeper
+  const artStyle = useAnimatedStyle(() => ({ transform: [{ translateY: Math.max(0, y.get()) * 0.18 }, { scale: 1 - Math.min(0.06, Math.max(0, y.get()) / 4000) }] }));
   const [told, setTold] = useState<Story | null>(() => read<Story | null>(`story:${e.id}`, null));
   const [more, setMore] = useState(false);
   const talk = useTalk(e.id);
@@ -135,16 +154,17 @@ function Event({ e, all, platforms, saved, onSave }: { e: Hackathon; all: Hackat
   let cut = 0;
   for (let shown = 0; cut < paragraphs.length && shown < 700; cut++) shown += paragraphs[cut]!.length;
 
-  const panel = { borderRadius: radius.lg, backgroundColor: c.card, padding: space.lg, gap: space.md };
+  const panel = { borderRadius: radius.lg, backgroundColor: c.card, boxShadow: c.low, padding: space.lg, gap: space.md };
   // two columns once there is room for reading beside registering
-  const two = room >= 860;
-  const phone = room > 0 && room < 600;
+  const { short } = useFrame();
+  const two = room >= (short ? 640 : 860);
+  const head = inset.top + 56;
   const has = saved.includes(e.id);
 
   const poster = (
-    <Enter from={0}>
-      <Poster src={e.poster} title={e.title} big style={{ aspectRatio: 1.85, borderRadius: phone ? 0 : radius.lg, ...(phone && { marginHorizontal: -space.lg }) }} />
-    </Enter>
+    <Animated.View style={[{ borderRadius: radius.lg, boxShadow: c.lift }, artStyle]}>
+      <Poster src={e.poster} title={e.title} big style={{ aspectRatio: short ? 2.6 : 1.85, borderRadius: radius.lg }} />
+    </Animated.View>
   );
   const intro = (
     <Enter order={2} style={{ gap: space.lg }}>
@@ -235,7 +255,6 @@ function Event({ e, all, platforms, saved, onSave }: { e: Hackathon; all: Hackat
         {paragraphs.slice(0, more ? paragraphs.length : cut).map((p, i) => <T key={i} selectable>{p}</T>)}
         {paragraphs.length > cut && (
           <Button quiet title={more ? "Read less" : "Read more"} style={{ alignSelf: "flex-start", minHeight: 44 }} onPress={() => {
-            shuffle();
             setMore(!more);
           }} />
         )}
@@ -297,32 +316,20 @@ function Event({ e, all, platforms, saved, onSave }: { e: Hackathon; all: Hackat
     </>
   );
 
+  const disc = { backgroundColor: c.dark ? "rgba(20,16,34,0.72)" : "rgba(255,255,255,0.86)", boxShadow: c.low };
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }} onLayout={(x) => setRoom(x.nativeEvent.layout.width)}>
-      <Stack.Screen
-        options={{
-          // the name moves up into the bar once it has scrolled away
-          title: scrolled ? e.title : "",
-          headerRight: () => (
-            <View style={{ flexDirection: "row" }}>
-              <Pop when={has}>
-                <IconButton name="save" label={`${has ? "Remove" : "Save"} ${e.title}`} state={{ selected: has }} color={has ? c.accent : c.ink} fill={has ? c.accent : "none"} onPress={() => onSave(e.id)} />
-              </Pop>
-              <IconButton name="share" label="Share" onPress={send} />
-            </View>
-          ),
-        }}
-      />
+      <Behind of="event">
+      <Aurora art={e.poster} />
       {two ? (
         <View style={{ flex: 1, flexDirection: "row", justifyContent: "center", gap: space.xl, paddingHorizontal: space.xl }}>
-          <Aurora art={e.poster} />
-          <ScrollView style={{ flex: 1, maxWidth: 720 }} contentContainerStyle={{ gap: space.xl, paddingTop: space.sm, paddingBottom: inset.bottom + space.xxl }} onScroll={(x) => setScrolled(x.nativeEvent.contentOffset.y > 260)} scrollEventThrottle={32} showsVerticalScrollIndicator={false}>
+          <Animated.ScrollView style={{ flex: 1, maxWidth: 720 }} contentContainerStyle={{ gap: space.xl, paddingTop: head + space.sm, paddingBottom: inset.bottom + space.xxl }} onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false}>
             {poster}
             {intro}
             {reading}
-          </ScrollView>
+          </Animated.ScrollView>
           {/* registering stays on screen however far the reading goes */}
-          <ScrollView style={{ width: 360, flexGrow: 0 }} contentContainerStyle={{ gap: space.lg, paddingTop: space.sm, paddingBottom: inset.bottom + space.xl }} showsVerticalScrollIndicator={false}>
+          <ScrollView style={{ width: Math.min(360, room * 0.4), flexGrow: 0 }} contentContainerStyle={{ gap: space.lg, paddingTop: head + space.sm, paddingBottom: inset.bottom + space.xl }} showsVerticalScrollIndicator={false}>
             <View style={panel}>
               {deadline && <Countdown deadline={deadline} urgent={left !== null && left <= 3} />}
               {registerButtons}
@@ -334,11 +341,8 @@ function Event({ e, all, platforms, saved, onSave }: { e: Hackathon; all: Hackat
           </ScrollView>
         </View>
       ) : (
-        <>
-          <Behind of="event">
-          <Aurora art={e.poster} />
-          <ScrollView contentContainerStyle={{ alignItems: "center", paddingBottom: inset.bottom + 96 }} onScroll={(x) => setScrolled(x.nativeEvent.contentOffset.y > 220)} scrollEventThrottle={32}>
-            <View style={{ width: "100%", maxWidth: 720, paddingHorizontal: space.lg, paddingTop: phone ? 0 : space.sm, gap: space.xl }}>
+          <Animated.ScrollView contentContainerStyle={{ alignItems: "center", paddingBottom: inset.bottom + 108 }} onScroll={onScroll} scrollEventThrottle={16}>
+            <View style={{ width: "100%", maxWidth: 720, paddingHorizontal: space.lg, paddingTop: head + space.xs, gap: space.xl }}>
               {poster}
               {intro}
               {deadline && <Countdown deadline={deadline} urgent={left !== null && left <= 3} />}
@@ -350,14 +354,30 @@ function Event({ e, all, platforms, saved, onSave }: { e: Hackathon; all: Hackat
               </View>
               {reading}
             </View>
-          </ScrollView>
-          </Behind>
-          {/* the one thing to do here, always under the thumb, on glass over the page */}
-          <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: inset.bottom + space.md, borderTopWidth: 1, borderColor: c.edge, alignItems: "center" }}>
-            <Glass of="event" />
-            <View style={{ width: "100%", maxWidth: 688, gap: space.sm }}>{registerButtons}</View>
+          </Animated.ScrollView>
+      )}
+      </Behind>
+
+      <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: head, paddingTop: inset.top, paddingHorizontal: space.md, flexDirection: "row", alignItems: "center", gap: space.sm }}>
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, barStyle]}><Glass of="event" edge="bottom" /></Animated.View>
+        <IconButton name="back" label="Back" size={44} style={disc} onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
+        <Animated.View style={[{ flex: 1 }, nameStyle]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          <T v="title" numberOfLines={1}>{e.title}</T>
+        </Animated.View>
+        <Pop when={has}>
+          <IconButton name="save" size={44} style={disc} label={`${has ? "Remove" : "Save"} ${e.title}`} state={{ selected: has }} color={has ? c.accent : c.ink} fill={has ? c.accent : "none"} onPress={() => onSave(e.id)} />
+        </Pop>
+        <IconButton name="share" label="Share" size={44} style={disc} onPress={send} />
+      </View>
+
+      {/* the one thing to do here, always under the thumb, on glass over the page */}
+      {!two && (
+        <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: inset.bottom + space.md, alignItems: "center" }}>
+          <Glass of="event" />
+          <View style={{ width: "100%", maxWidth: 688, flexDirection: "row", gap: space.sm }}>
+            {e.links.map((l, i) => <Button key={l.url} quiet={i > 0} title={`${i ? "" : "Register on "}${platformName(l.source, platforms)}`} onPress={() => Linking.openURL(l.url)} style={i ? undefined : { flex: 1 }} />)}
           </View>
-        </>
+        </View>
       )}
     </View>
   );

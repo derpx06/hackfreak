@@ -243,7 +243,7 @@ for (const scheme of ["light", "dark"] as const)
   test(`has no accessibility violations (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" }); // audit what has settled, not a drawer half way in
     await page.setExtraHTTPHeaders({ authorization: `Basic ${btoa("admin:e2e-status")}` });
-    for (const path of ["/", "/?q=orbit", "/?q=nothingatall", "/status", "/event/nope"]) {
+    for (const path of ["/", "/?q=orbit", "/?q=nothingatall", "/status", "/event/nope", "/privacy", "/terms"]) {
       await page.goto(path);
       if (path === "/") {
         await noSideScroll(page);

@@ -11,6 +11,8 @@ x-app: &app
     CONTACT_URL: ${CONTACT_URL:-https://github.com/derpx06/hackfreak}
     REPO_URL: ${REPO_URL:-https://github.com/derpx06/hackfreak}
     SITE_URL: ${SITE_URL:-http://localhost:4321}
+    SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+    STATUS_PASSWORD: ${STATUS_PASSWORD:-}
     GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}

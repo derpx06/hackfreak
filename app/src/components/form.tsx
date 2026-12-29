@@ -3,6 +3,7 @@ import { Image } from "expo-image";
 import { useState } from "react";
 import { TextInput, View, type TextInputProps } from "react-native";
 import { T, Tap, Icon } from "./ui";
+import { Glide } from "@/motion";
 import { tick } from "@/touch";
 import { font, radius, space, useColors } from "@/theme";
 
@@ -37,9 +38,9 @@ export function Switch({ title, note, on, onPress, box }: { title: string; note?
       {box ? (
         <View style={{ width: 24, height: 24, borderRadius: 7, borderWidth: 2, alignItems: "center", justifyContent: "center", borderColor: on ? c.accent : c.muted, backgroundColor: on ? c.accent : "transparent" }}>{on && <Icon name="check" size={17} color={c.accentInk} />}</View>
       ) : (
-        <View style={{ width: 52, height: 32, borderRadius: radius.full, padding: 4, borderWidth: 2, borderColor: on ? c.accent : c.muted, backgroundColor: on ? c.accent : "transparent", alignItems: on ? "flex-end" : "flex-start", justifyContent: "center" }}>
-          <View style={{ width: on ? 22 : 16, height: on ? 22 : 16, borderRadius: 11, backgroundColor: on ? c.accentInk : c.muted }} />
-        </View>
+        <Glide style={{ width: 52, height: 32, borderRadius: radius.full, padding: 3, backgroundColor: on ? c.accent : c.line }}>
+          <Glide style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: "#ffffff", boxShadow: "0 2px 5px rgba(0,0,0,0.3)", transform: [{ translateX: on ? 20 : 0 }] }} />
+        </Glide>
       )}
     </Tap>
   );

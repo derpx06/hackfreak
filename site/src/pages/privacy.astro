@@ -1,0 +1,69 @@
+---
+/** What is kept, why, who else sees it and how to be rid of it. Google Play links here, and to #delete. Keep it true when the code changes. */
+import Layout from "../layouts/Layout.astro";
+import { readSite, readSiteConfig } from "../../../src/store.ts";
+
+const { status } = await readSite();
+const { name, repoUrl } = readSiteConfig();
+const repo = process.env.REPO_URL || repoUrl;
+const email = process.env.SUPPORT_EMAIL;
+---
+<Layout status={status} title="Privacy" description={`What ${name} keeps about you, why, and how to delete it.`}>
+  <div class="page-head">
+    <h1>Privacy</h1>
+    <p>For the {name} website and Android app. Last changed 30 December 2026.</p>
+  </div>
+  <div class="prose">
+    <h2>The short version</h2>
+    <p>You can browse, search, save and get alerts without an account. We ask for one only when you want to vote, comment or find teammates. We do not sell your data, show ads or ask for your email address.</p>
+
+    <h2>Without an account</h2>
+    <ul>
+      <li><b>Saved hackathons, alert rules and theme</b> stay on your phone or in your browser.</li>
+      <li><b>Your location</b> is used only when you tap "Near me". It is rounded to about a kilometre. In the app it stays on your phone. On the website it becomes part of the page's address and is sent to our server to sort the list. We do not save it.</li>
+      <li><b>Notifications</b> are made on your phone. The app fetches the public list about once an hour and compares it with your rules there.</li>
+    </ul>
+
+    <h2>With an account</h2>
+    <p>You sign in with Google or GitHub. We keep:</p>
+    <ul>
+      <li>your account number with them, your name and your picture;</li>
+      <li>from GitHub, also your username, bio, public repositories and their languages;</li>
+      <li>what you type on your profile: college, city, roles, skills, about, LinkedIn and contact link;</li>
+      <li>the time you confirmed being 18 or older;</li>
+      <li>your teams, hellos, messages, votes, comments, blocks and reports;</li>
+      <li>a scrambled copy of your sign-in key, which runs out after 30 days.</li>
+    </ul>
+    <p>We never receive your password, and we do not keep an email address or a key to your Google or GitHub account.</p>
+
+    <h2>Who can see it</h2>
+    <ul>
+      <li><b>Your profile</b> is listed to signed-in people while you are looking for a team, for any hackathon or chosen ones. Outside the list, people you have a hello, invite, request or team with can open it, and so can anyone who sees a team you started that still has room.</li>
+      <li><b>Your contact link</b> is shown only to people on the same team as you.</li>
+      <li><b>Comments</b> are public. Your name and picture beside them are shown only to signed-in people who are 18 or older; everyone else sees "A student". Votes are shown only as totals.</li>
+      <li><b>Messages</b> are for the two of you, but they are not end-to-end encrypted: whoever runs {name} can read them. If one of you reports the other, your last 30 messages together are attached to the report.</li>
+    </ul>
+
+    <h2>Other companies involved</h2>
+    <ul>
+      <li>Google or GitHub, when you sign in with them.</li>
+      <li>Google Maps, which shows the small map on hackathons held in person.</li>
+      <li>The organisers' own sites, where most posters are loaded from. Like any website, they see your internet address.</li>
+      <li>The companies that host our website and database.</li>
+      <li>Cloudflare, if we have its visitor counting switched on. It uses no cookies.</li>
+    </ul>
+
+    <h2>Cookies</h2>
+    <p>Two, and only for signing in: one lasts ten minutes while you sign in, the other keeps you signed in for 30 days.</p>
+
+    <h2 id="delete">Delete your account</h2>
+    <p>In the app, open <b>People</b>, tap your picture, then <b>Delete my account</b>. On the website, <a href="/profile">open your profile</a> and choose the same. It happens at once and cannot be undone.</p>
+    <p>This deletes your profile, sign-ins, hellos, messages, votes, comments and any team you started. Reports made about you, and blocks others made against you, stay so that people remain safe. Backups, if any, may hold a copy until they are replaced.</p>
+
+    <h2>Your rights</h2>
+    <p>You can see and correct your data on your profile at any time. For a copy of it, a question or a complaint, {email ? <>write to <a href={`mailto:${email}`}>{email}</a></> : <><a href={`${repo}/issues`} rel="noopener noreferrer" target="_blank">open an issue</a>. Issues are public, so leave personal details out</>}.</p>
+
+    <h2>Age</h2>
+    <p>Anyone can browse. Profiles, teams and chat are only for people who are 18 or older.</p>
+  </div>
+</Layout>

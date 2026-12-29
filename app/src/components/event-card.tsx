@@ -32,7 +32,7 @@ export const EventCard = memo(function EventCard({ e, away, fresh, row, saved, o
 
   if (row)
     return (
-      <View style={{ flexDirection: "row", alignItems: "center", borderRadius: radius.md, backgroundColor: c.card }}>
+      <View style={{ flexDirection: "row", alignItems: "center", borderRadius: radius.md, backgroundColor: c.card, boxShadow: c.low }}>
         <Tap flat onPress={() => open(e.id)} role="link" label={label} style={{ flex: 1, flexDirection: "row", gap: space.md, padding: space.sm, alignItems: "center", borderRadius: radius.md }}>
           <Days e={e} size={64} />
           <View style={{ flex: 1, gap: 2 }}>

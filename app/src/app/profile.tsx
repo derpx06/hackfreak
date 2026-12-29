@@ -5,12 +5,12 @@ import { Alert, KeyboardAvoidingView, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAccount, type Me } from "@/account";
 import { words } from "@/api";
+import { Aurora } from "@/components/aurora";
 import { Avatar, Field, Switch } from "@/components/form";
-import { SignIn } from "@/components/sign-in";
+import { SignIn, Small } from "@/components/sign-in";
 import { say } from "@/components/snack";
 import { Button, Chip, T } from "@/components/ui";
 import { useData } from "@/data";
-import { shuffle } from "@/motion";
 import { ROLES } from "../../../src/shapes.ts";
 import { done } from "@/touch";
 import { radius, space, useColors } from "@/theme";
@@ -18,7 +18,7 @@ import { radius, space, useColors } from "@/theme";
 function Form({ me }: { me: Me }) {
   const c = useColors();
   const inset = useSafeAreaInsets();
-  const { save, act, reload, signOut, remove, blocked } = useAccount();
+  const { save, act, reload, remove, blocked } = useAccount();
   const { events } = useData();
   const [f, setF] = useState({ college: me.college ?? "", city: me.city ?? "", about: me.about ?? "", skills: me.skills.join(", "), linkedin: me.linkedin ?? "", contact: me.contact ?? "" });
   const [roles, setRoles] = useState(me.roles);
@@ -45,10 +45,11 @@ function Form({ me }: { me: Me }) {
     if (router.canGoBack()) router.back();
     else router.dismissTo("/people");
   };
-  const panel = { padding: space.lg, gap: space.lg, borderRadius: radius.lg, backgroundColor: c.card };
+  const panel = { padding: space.lg, gap: space.lg, borderRadius: radius.lg, backgroundColor: c.card, boxShadow: c.low };
 
   return (
     <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={inset.top + 56} style={{ flex: 1, backgroundColor: c.bg }}>
+      <Aurora />
       <ScrollView ref={page} keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: "100%", maxWidth: 640, alignSelf: "center", padding: space.lg, paddingBottom: space.xl, gap: space.xl }}>
         <View style={{ flexDirection: "row", gap: space.lg, alignItems: "center" }}>
           <Avatar name={me.name} src={me.picture} size={72} />
@@ -65,14 +66,14 @@ function Form({ me }: { me: Me }) {
         <View style={{ gap: space.md }}>
           <T v="label">What you do on a team</T>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-            {ROLES.map((r) => <Chip key={r} title={r} on={roles.includes(r)} onPress={() => (shuffle(), setRoles(roles.includes(r) ? roles.filter((x) => x !== r) : [...roles, r]))} />)}
+            {ROLES.map((r) => <Chip key={r} title={r} on={roles.includes(r)} onPress={() => (setRoles(roles.includes(r) ? roles.filter((x) => x !== r) : [...roles, r]))} />)}
           </View>
         </View>
         <Field label="Skills" {...box("skills")} maxLength={400} placeholder="React, Python, Figma" note="Up to ten, with commas between them." error={wrong("Skills")} autoCapitalize="none" />
         {offer.length > 0 && (
           <View style={{ gap: space.sm, marginTop: -space.md }}>
             <T v="small" tone="muted">From your GitHub, tap to add:</T>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>{offer.map((l) => <Chip key={l} title={l} onPress={() => (shuffle(), setF((now) => ({ ...now, skills: [now.skills.trim().replace(/,$/, ""), l].filter(Boolean).join(", ") })))} />)}</View>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>{offer.map((l) => <Chip key={l} title={l} onPress={() => (setF((now) => ({ ...now, skills: [now.skills.trim().replace(/,$/, ""), l].filter(Boolean).join(", ") })))} />)}</View>
           </View>
         )}
         <Field label="About you" {...box("about")} maxLength={300} multiline placeholder="What you have built, and what you want to build next" error={wrong("About")} />
@@ -100,15 +101,15 @@ function Form({ me }: { me: Me }) {
         )}
 
         <View style={[panel, { gap: space.sm }]}>
-          <Button quiet title="Sign out" onPress={() => signOut().then(() => router.dismissTo("/people"))} />
           {sure ? (
             <View style={{ gap: space.sm, paddingTop: space.sm }}>
               <T v="small">This deletes your profile, chats, votes, comments and any team you started. It cannot be undone.</T>
               <Button danger title="Delete everything" onPress={() => remove().then(() => (say("Your account and everything in it is deleted."), router.dismissTo("/people")), (e) => Alert.alert("Not deleted", words(e)))} />
-              <Button quiet title="Keep my account" onPress={() => (shuffle(), setSure(false))} />
+              <Button quiet title="Keep my account" onPress={() => setSure(false)} />
             </View>
-          ) : <Button quiet title="Delete my account" onPress={() => (shuffle(), setSure(true))} />}
+          ) : <Button quiet title="Delete my account" onPress={() => setSure(true)} />}
         </View>
+        <Small />
       </ScrollView>
       <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: inset.bottom + space.md, borderTopWidth: 1, borderColor: c.edge, alignItems: "center" }}>
         <Button title={busy ? "Saving" : "Save profile"} onPress={send} style={{ width: "100%", maxWidth: 608 }} />

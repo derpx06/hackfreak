@@ -50,8 +50,8 @@ function Messages() {
     if (a?.fine) then?.();
   };
 
-  if (!box) return problem ? <Quiet mood="lost" title="Messages could not be loaded" text={problem} action="Try again" onPress={load} /> : <Quiet mood="run" title="Opening your messages" />;
-  const ask = { padding: space.lg, gap: space.md, borderRadius: radius.lg, backgroundColor: c.card };
+  if (!box) return problem ? <Quiet mood="offline" title="Messages could not be loaded" text={problem} action="Try again" onPress={load} /> : <Quiet mood="run" title="Opening your messages" />;
+  const ask = { padding: space.lg, gap: space.md, borderRadius: radius.lg, backgroundColor: c.card, boxShadow: c.low };
   const who = (p: Brief, line: string) => (
     <Tap flat role="link" onPress={() => toPerson(p.id)} label={`${p.name}. ${line}`} style={{ flexDirection: "row", gap: space.md, alignItems: "center", borderRadius: radius.md }}>
       <Avatar name={p.name} src={p.picture} />
@@ -64,8 +64,9 @@ function Messages() {
   return (
     <ScrollView
       refreshControl={<RefreshControl refreshing={busy} onRefresh={() => (setBusy(true), load().finally(() => setBusy(false)))} colors={[c.accent]} progressBackgroundColor={c.card} />}
-      contentContainerStyle={{ width: "100%", maxWidth: 720, paddingHorizontal: PAD, paddingBottom: foot, gap: space.md }}
+      contentContainerStyle={{ width: "100%", maxWidth: PAGE, alignSelf: "center", paddingHorizontal: PAD, paddingBottom: foot }}
     >
+      <View style={{ maxWidth: 720, gap: space.md }}>
       {box.invites.map((t) => (
         <View key={t.team} style={ask}>
           {who(t, `wants you on their team for ${t.eventTitle}`)}
@@ -99,7 +100,8 @@ function Messages() {
           {p.unread > 0 && <View style={{ minWidth: 24, height: 24, paddingHorizontal: 7, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: c.accent }}><T v="tiny" tone="accentInk">{p.unread}</T></View>}
         </Tap>
       ))}
-      {!box.invites.length && !box.hellos.length && !box.chats.length && <Quiet mood="sleep" title="No messages yet" text="Say hi to someone. You can chat once they accept." action="Find people" onPress={() => router.setParams({ tab: "" })} />}
+      </View>
+      {!box.invites.length && !box.hellos.length && !box.chats.length && <Quiet mood="chat" title="No messages yet" text="Say hi to someone. You can chat once they accept." action="Find people" onPress={() => router.setParams({ tab: "" })} />}
     </ScrollView>
   );
 }
@@ -139,7 +141,7 @@ export default function People() {
               )}
             </View>
             {!me.ready ? (
-              <Quiet mood="happy" title={`Hi ${me.name.split(" ")[0]}, tell people who you are`} text="Your college, what you can do and your LinkedIn. It takes a minute." action="Make my profile" onPress={() => router.push("/profile")} />
+              <Quiet mood="cheer" title={`Hi ${me.name.split(" ")[0]}, tell people who you are`} text="Your college, what you can do and your LinkedIn. It takes a minute." action="Make my profile" onPress={() => router.push("/profile")} />
             ) : talk ? <Messages /> : <FindPeople />}
           </>
         )}

@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { Linking, View } from "react-native";
+import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { view } from "@web/view.ts";
 import { Aurora } from "@/components/aurora";
@@ -36,7 +36,7 @@ export default function Saved() {
                   {gone > 0 ? ` ${gone} more you saved ${gone === 1 ? "has" : "have"} closed.` : ""}
                 </T>
               </View>
-              {!canRemind && <Button title="Turn on in settings" onPress={() => Linking.openSettings()} />}
+              {!canRemind && <Button title="Turn on in settings" onPress={() => router.navigate("/settings")} />}
             </View>
           ) : undefined
         }

@@ -323,6 +323,13 @@ html:not(.rows) .ticket [data-save][aria-pressed="true"] { background: var(--car
 .page-head { padding-block: 2.5rem .75rem; }
 .page-head h1 { font-size: clamp(2rem, 5vw, 2.75rem); font-weight: 800; letter-spacing: -.035em; }
 .page-head p { margin-top: .625rem; color: var(--muted); }
+/* privacy and terms */
+.prose { max-width: 42rem; padding-bottom: 4rem; line-height: 1.65; }
+.prose h2 { margin-top: 2.25rem; font-size: 1.25rem; font-weight: 700; letter-spacing: -.015em; scroll-margin-top: 6rem; }
+.prose p, .prose ul { margin-top: .75rem; }
+.prose ul { padding-left: 1.25rem; list-style: disc; }
+.prose li + li { margin-top: .5rem; }
+.prose a { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
 .scroll { margin-top: 1rem; overflow-x: auto; border: 1px solid var(--line); border-radius: 1.125rem; background: var(--card); }
 .health { width: 100%; border-collapse: collapse; font-size: .875rem; font-variant-numeric: tabular-nums; }
 .health th, .health td { padding: .75rem 1rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }

@@ -1,15 +1,17 @@
 /** Up, down and comments under one hackathon. Everyone may read them; saying something needs an account. */
 import { router } from "expo-router";
+import { useIsFocused } from "expo-router/react-navigation";
 import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 import type { Talk as Said } from "../../../src/shapes.ts";
+import { Crew } from "./crew";
 import { Avatar, Field } from "./form";
 import { say } from "./snack";
 import { Button, Icon, T, Tap } from "./ui";
 import { useAccount } from "@/account";
 import { get } from "@/api";
 import { useTally } from "@/data";
-import { Pop, shuffle } from "@/motion";
+import { Pop } from "@/motion";
 import { stamp } from "@web/chat.ts";
 import { tick } from "@/touch";
 import { radius, space, useColors } from "@/theme";
@@ -74,6 +76,7 @@ const FIRST = 5;
 export function Comments({ talk: { said, failed, load, doing, known } }: { talk: Hook }) {
   const c = useColors();
   const { me } = useAccount();
+  const seen = useIsFocused();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [all, setAll] = useState(false);
@@ -97,7 +100,12 @@ export function Comments({ talk: { said, failed, load, doing, known } }: { talk:
         <Button quiet icon="chat" title={me ? "Finish your profile to comment" : "Sign in to comment"} onPress={() => known() && router.push("/profile")} />
       )}
       {!said && failed && <Button quiet title="Comments could not be loaded. Try again" onPress={load} />}
-      {said && !list.length && <T tone="muted">No comments yet. Ask the first question.</T>}
+      {said && !list.length && (
+        <View style={{ alignItems: "center", gap: space.sm, paddingVertical: space.md }}>
+          <Crew mood="chat" size={124} paused={!seen} />
+          <T tone="muted">No comments yet. Ask the first question.</T>
+        </View>
+      )}
       {list.slice(0, all ? undefined : FIRST).map((m) => (
         <View key={m.id} style={{ flexDirection: "row", gap: space.md }}>
           <Avatar name={m.name} src={m.picture} size={38} />
@@ -109,18 +117,18 @@ export function Comments({ talk: { said, failed, load, doing, known } }: { talk:
             <T selectable>{m.text}</T>
             {me && (open === m.id ? (
               <View style={{ flexDirection: "row", gap: space.sm }}>
-                <Button quiet title={m.mine ? "Yes, delete it" : "Yes, report it"} style={{ minHeight: 44 }} onPress={() => (shuffle(), setOpen(""), doing({ do: m.mine ? "uncomment" : "flag", id: m.id }))} />
-                <Button quiet title="Cancel" style={{ minHeight: 44 }} onPress={() => (shuffle(), setOpen(""))} />
+                <Button quiet title={m.mine ? "Yes, delete it" : "Yes, report it"} style={{ minHeight: 44 }} onPress={() => (setOpen(""), doing({ do: m.mine ? "uncomment" : "flag", id: m.id }))} />
+                <Button quiet title="Cancel" style={{ minHeight: 44 }} onPress={() => setOpen("")} />
               </View>
             ) : (
-              <Tap onPress={() => (shuffle(), setOpen(m.id))} label={m.mine ? "Delete this comment" : `Report this comment by ${m.name}`} style={{ alignSelf: "flex-start", minHeight: 44, justifyContent: "center", paddingRight: space.lg, borderRadius: radius.sm }}>
+              <Tap onPress={() => setOpen(m.id)} label={m.mine ? "Delete this comment" : `Report this comment by ${m.name}`} style={{ alignSelf: "flex-start", minHeight: 44, justifyContent: "center", paddingRight: space.lg, borderRadius: radius.sm }}>
                 <T v="small" tone="muted">{m.mine ? "Delete" : "Report"}</T>
               </Tap>
             ))}
           </View>
         </View>
       ))}
-      {!all && list.length > FIRST && <Button quiet title={`Show all ${list.length}`} onPress={() => (shuffle(), setAll(true))} />}
+      {!all && list.length > FIRST && <Button quiet title={`Show all ${list.length}`} onPress={() => setAll(true)} />}
     </View>
   );
 }

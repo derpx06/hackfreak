@@ -6,7 +6,7 @@ import * as WebBrowser from "expo-web-browser";
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
 import type { Me } from "../../src/shapes.ts";
-import { keepWatch, rules } from "./alerts";
+import { keepWatch } from "./alerts";
 import { call, carry, Refused, SITE, words } from "./api";
 import { say } from "@/components/snack";
 import { write } from "./store";
@@ -31,7 +31,7 @@ function useProvided() {
       write("inbox", next.inbox);
       // a session that ran out or was ended elsewhere
       if (!next.me) await SecureStore.deleteItemAsync("session");
-      await keepWatch(!!next.me || rules().on);
+      await keepWatch(!!next.me);
     } catch (e) {
       console.warn(`account not read: ${(e as Error).message}`);
       setFailed(true);

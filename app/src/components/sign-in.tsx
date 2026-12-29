@@ -1,10 +1,12 @@
 /** The way in: one account for finding teammates, chat, votes and comments. */
+import { useIsFocused } from "expo-router/react-navigation";
 import { useState } from "react";
-import { View } from "react-native";
+import { Linking, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { Crew } from "./crew";
 import { Button, T, Tap } from "./ui";
 import { useAccount } from "@/account";
+import { SITE } from "@/api";
 import { radius, space, useColors } from "@/theme";
 
 const Google = () => (
@@ -21,8 +23,20 @@ const GitHub = ({ color }: { color: string }) => (
   </Svg>
 );
 
+/** The website's own pages: Google Play asks for them inside the app too. */
+export const Small = () => (
+  <View style={{ flexDirection: "row", justifyContent: "center", gap: space.sm }}>
+    {(["Privacy", "Terms"] as const).map((name) => (
+      <Tap key={name} role="link" label={name} onPress={() => Linking.openURL(`${SITE}/${name.toLowerCase()}`)} style={{ minHeight: 48, paddingHorizontal: space.lg, justifyContent: "center", borderRadius: radius.full }}>
+        <T v="label" tone="muted">{name}</T>
+      </Tap>
+    ))}
+  </View>
+);
+
 export function SignIn({ title = "Find your team", text = "Sign in to meet students looking for a hackathon team, chat with them, vote and comment." }: { title?: string; text?: string }) {
   const c = useColors();
+  const seen = useIsFocused();
   const { ways, known, failed, reload, signIn } = useAccount();
   const [busy, setBusy] = useState(false);
   const go = async (way: "google" | "github") => {
@@ -40,7 +54,7 @@ export function SignIn({ title = "Find your team", text = "Sign in to meet stude
   return (
     <View style={{ width: "100%", maxWidth: 420, alignSelf: "center", padding: space.xl, gap: space.lg }}>
       <View style={{ alignItems: "center", gap: space.md }}>
-        <Crew mood="happy" />
+        <Crew mood="wave" size={180} paused={!seen} />
         <T v="display" style={{ textAlign: "center" }} accessibilityRole="header">{title}</T>
         <T tone="muted" style={{ textAlign: "center" }}>{text}</T>
       </View>
@@ -52,7 +66,8 @@ export function SignIn({ title = "Find your team", text = "Sign in to meet stude
         ) : failed ? (
           <Button quiet title="No connection. Try again" onPress={reload} />
         ) : null)}
-      {(ways.google || ways.github) && <T v="small" tone="muted" style={{ textAlign: "center" }}>We read your name and picture, never your email or contacts. You are on the list only if you switch it on.</T>}
+      {(ways.google || ways.github) && <T v="small" tone="muted" style={{ textAlign: "center" }}>We read your name and picture, never your email or contacts. You are on the list only if you switch it on. By signing in you accept the terms and privacy policy.</T>}
+      <Small />
     </View>
   );
 }

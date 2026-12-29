@@ -1,0 +1,48 @@
+---
+/** The rules for using the site and the app. */
+import Layout from "../layouts/Layout.astro";
+import { readSite, readSiteConfig } from "../../../src/store.ts";
+
+const { status } = await readSite();
+const { name, repoUrl } = readSiteConfig();
+const repo = process.env.REPO_URL || repoUrl;
+const email = process.env.SUPPORT_EMAIL;
+---
+<Layout status={status} title="Terms" description={`The rules for using ${name}.`}>
+  <div class="page-head">
+    <h1>Terms</h1>
+    <p>For the {name} website and Android app. Last changed 30 December 2026.</p>
+  </div>
+  <div class="prose">
+    <h2>What {name} is</h2>
+    <p>A free list of hackathons gathered from other platforms. We do not run them, take registrations or handle prizes. "Register" always takes you to the organiser or the original platform, and their terms apply there.</p>
+    <p>Dates, fees and prizes can change or be wrong. <b>Check the official page before you register, pay or travel.</b></p>
+
+    <h2>Your account</h2>
+    <p>You need to be 18 or older to make a profile, join a team or chat. Use your real details, and only your own Google or GitHub account.</p>
+
+    <h2>How to behave</h2>
+    <p>Do not:</p>
+    <ul>
+      <li>harass, threaten, demean or sexualise anyone;</li>
+      <li>post anything illegal, hateful, false or misleading;</li>
+      <li>pretend to be somebody else;</li>
+      <li>advertise, spam or ask people for money;</li>
+      <li>share someone's private details;</li>
+      <li>collect people's data, or try to break or overload the service.</li>
+    </ul>
+    <p>You can block or report anyone from their profile or chat, and report any comment. A comment is hidden once three people report it. We may remove content or close an account that breaks these rules.</p>
+
+    <h2>What you write</h2>
+    <p>It stays yours. You let us show it on {name} so that the service works, until you delete it.</p>
+
+    <h2>Meeting people</h2>
+    <p>We do not check who people are. Meet in public first, and never send money or passwords to someone you met here.</p>
+
+    <h2>No guarantees</h2>
+    <p>{name} is provided as it is. As far as the law allows, we are not responsible for losses that come from using it, from a hackathon, or from other people here. Nothing in these terms takes away rights the law gives you.</p>
+
+    <h2>Changes and contact</h2>
+    <p>If these terms change, the date above changes with them. To ask a question or have a listing removed, {email ? <>write to <a href={`mailto:${email}`}>{email}</a></> : <a href={`${repo}/issues`} rel="noopener noreferrer" target="_blank">open an issue</a>}. See also <a href="/privacy">Privacy</a>.</p>
+  </div>
+</Layout>

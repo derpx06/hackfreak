@@ -12,7 +12,11 @@ import { radius, space, stub, useColors } from "@/theme";
 export function count(e: Hackathon) {
   const left = daysLeft(lastMinute(e.registrationDeadline));
   if (left === null) return { big: "?", small: "no date", tint: stub.later, said: "Deadline not announced" };
-  if (left <= 0) return { big: "0", small: "ends today", tint: stub.now, said: "Closes today" };
+  if (left <= 0) {
+    // on the last day the hours are what counts
+    const hours = Math.ceil((Date.parse(lastMinute(e.registrationDeadline)!) - Date.now()) / 3_600_000);
+    return { big: String(Math.max(hours, 0)), small: hours <= 0 ? "closed" : hours === 1 ? "hour left" : "hours left", tint: stub.now, said: hours <= 0 ? "Closed" : "Closes today" };
+  }
   return { big: left > 99 ? "99+" : String(left), small: left === 1 ? "day left" : "days left", tint: left <= 3 ? stub.now : left <= 7 ? stub.soon : stub.later, said: left === 1 ? "Closes tomorrow" : `Closes in ${left} days` };
 }
 
@@ -24,7 +28,7 @@ export const money = (e: Hackathon) => [e.prize?.replace(" in listed cash prizes
 export function Days({ e, size = 76 }: { e: Hackathon; size?: number }) {
   const { big, small, tint } = count(e);
   return (
-    <View style={{ width: size, height: size, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: tint[0] }}>
+    <View style={{ width: size, height: size, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: tint[0], boxShadow: "0 4px 10px rgba(0,0,0,0.22), inset 0 1px 1px rgba(255,255,255,0.4), inset 0 -2px 4px rgba(0,0,0,0.14)" }}>
       <T v="display" maxFontSizeMultiplier={1.1} style={{ color: tint[1], fontSize: size * 0.43, lineHeight: size * 0.48 }}>{big}</T>
       <T v="tiny" maxFontSizeMultiplier={1.1} style={{ color: tint[1], fontSize: size * 0.13 }}>{small}</T>
     </View>
@@ -60,7 +64,7 @@ const NOTCH = 14;
 export function Pass({ e, away, fresh, ratio = 1.85 }: { e: Hackathon; away?: number | undefined; fresh?: boolean | undefined; ratio?: number }) {
   const c = useColors();
   return (
-    <View>
+    <View style={{ borderRadius: radius.lg, boxShadow: c.low }}>
       <View style={{ borderRadius: radius.lg, borderBottomLeftRadius: NOTCH, borderBottomRightRadius: NOTCH, overflow: "hidden", backgroundColor: c.card }}>
         <Poster src={e.poster} title={e.title} big style={{ aspectRatio: ratio }} />
       </View>

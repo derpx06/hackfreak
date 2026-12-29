@@ -5,7 +5,6 @@ import { readQuery, type Applied, type Query } from "@web/view.ts";
 import type { Hackathon, SourceConfig } from "../../src/schema.ts";
 import { ringFor } from "./alerts";
 import { get } from "./api";
-import { shuffle } from "./motion";
 import { say } from "@/components/snack";
 import { done, undone } from "@/touch";
 import { allowed, syncReminders } from "./reminders";
@@ -26,6 +25,7 @@ function useProvided() {
   // whether this phone will ring, and a nudge to set the reminders again once it says yes
   const [canRemind, setCanRemind] = useState(true);
   const [asked, setAsked] = useState(0);
+  const [reminding, setReminding] = useState<boolean>(() => read("ring-closing", true));
 
   const refresh = useCallback(async () => {
     if (busy.current) return;
@@ -56,8 +56,8 @@ function useProvided() {
   }, [refresh]);
 
   useEffect(() => {
-    if (list) syncReminders(saved, list.events).then(setCanRemind, (e) => console.warn(`reminders not set: ${e.message}`));
-  }, [saved, list, asked]);
+    if (list) syncReminders(reminding ? saved : [], list.events).then(setCanRemind, (e) => console.warn(`reminders not set: ${e.message}`));
+  }, [saved, list, asked, reminding]);
 
   const toggleSaved = useCallback((id: string) => {
     const before = read<string[]>("saved", []);
@@ -70,7 +70,7 @@ function useProvided() {
     (adding ? done : undone)();
     say(adding ? "Saved to your list" : "Removed from your list", () => keep(before));
     // saved at once; asked about reminders at the moment they mean something
-    if (adding) allowed(true).then(() => setAsked((n) => n + 1), () => {});
+    if (adding && read("ring-closing", true)) allowed(true).then(() => setAsked((n) => n + 1), () => {});
   }, []);
 
   return useMemo(
@@ -84,24 +84,26 @@ function useProvided() {
       refresh,
       query,
       change: (patch: Partial<Query>) => {
-        // typing redraws on every letter: nothing should slide about then
-        if (!("q" in patch)) shuffle();
         setQuery((q) => ({ ...q, ...patch }));
       },
       clear: () => {
-        shuffle();
         setQuery(cleared());
       },
       // take one applied filter off and leave the rest
       remove: ({ key, value }: Applied) => {
-        shuffle();
         setQuery((q) => {
           if (key === "near") return { ...q, near: "", within: 100, sort: q.sort === "near" ? "deadline" : q.sort };
           const now = q[key as keyof Query];
           return { ...q, [key]: Array.isArray(now) ? now.filter((v) => v !== value) : cleared()[key as keyof Query] };
         });
       },
-      canRemind,
+      canRemind: canRemind && reminding,
+      reminding,
+      remind: (on: boolean) => {
+        write("ring-closing", on);
+        setReminding(on);
+        setAsked((n) => n + 1);
+      },
       saved,
       toggleSaved,
       rows,
@@ -110,7 +112,7 @@ function useProvided() {
         write("rows", value);
       },
     }),
-    [list, loading, failed, refresh, query, saved, toggleSaved, rows, canRemind],
+    [list, loading, failed, refresh, query, saved, toggleSaved, rows, canRemind, reminding],
   );
 }
 

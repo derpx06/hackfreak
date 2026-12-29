@@ -40,7 +40,8 @@ Needs Node 22.18 or newer.
 In `app/`, built with Expo. It reads the same events through `/api/v1/` and filters them with the website's own code, on the phone.
 
 - **Explore**: search, filters, near me, saved hackathons with a reminder before each closes, and the event page.
-- **Alerts**: a notification when a new hackathon fits your rules (online or in person, near you, cities, free or paid, prize, themes, quiet at night). The rules and your place stay on the phone; the app asks for the list every hour or so in the background, which Android may delay to save battery.
+- **Settings**: everything that can be set, in one place: your account, light or dark, and each kind of notification (new hackathons, closing reminders, messages).
+- **Alerts** (in Settings): a notification when a new hackathon fits your rules (online or in person, near you, cities, free or paid, prize, themes, quiet at night). The rules and your place stay on the phone; the app asks for the list every hour or so in the background, which Android may delay to save battery.
 - **Votes and comments** on every hackathon. Links, emails and phone numbers are taken out of comments, and one that three people report is hidden from then on (`npm run reports` shows you who and why).
 - **People**: sign in with Google or GitHub, make a profile with your LinkedIn, find teammates, say hi, chat once they accept, block and report. The rules are the website's own. Starting and running a team is still only on the website; an invite to one can be answered in the app.
 
@@ -57,6 +58,19 @@ JAVA_HOME=/usr/lib/jvm/java-17-openjdk npx expo run:android
 ```
 
 A release build talks to `https://hackzy.in` instead; `EXPO_PUBLIC_SITE_URL` overrides either.
+
+### For Google Play
+
+Raise `versionCode` in `app/app.json` for every upload. Make a signing key once (`keytool -genkeypair -v -keystore hackzy.jks -alias hackzy -keyalg RSA -keysize 2048 -validity 10000`), keep it and its password outside the repo with a backup, then:
+
+```sh
+cd app && npx expo prebuild -p android && cd android
+JAVA_HOME=/usr/lib/jvm/java-17-openjdk ./gradlew app:bundleRelease \
+  -Pandroid.injected.signing.store.file=/path/to/hackzy.jks -Pandroid.injected.signing.store.password=... \
+  -Pandroid.injected.signing.key.alias=hackzy -Pandroid.injected.signing.key.password=...
+```
+
+Play asks for a privacy policy and an address where an account can be deleted: `https://hackzy.in/privacy` and `https://hackzy.in/privacy#delete`. Set `SUPPORT_EMAIL` on the server to show a contact address on those pages; without it they point to the GitHub issues.
 
 ## Sign-in, teammates and chat
 

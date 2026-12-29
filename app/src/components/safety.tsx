@@ -5,7 +5,6 @@ import { View } from "react-native";
 import { Field } from "./form";
 import { Button, T, Tap } from "./ui";
 import { useAccount } from "@/account";
-import { shuffle } from "@/motion";
 import { radius, space, useColors } from "@/theme";
 
 export function Safety({ id, name, start = false }: { id: string; name: string; start?: boolean }) {
@@ -21,7 +20,7 @@ export function Safety({ id, name, start = false }: { id: string; name: string; 
   };
   if (!shown)
     return (
-      <Tap onPress={() => (shuffle(), setShown(true))} style={{ alignSelf: "center", minHeight: 48, justifyContent: "center", paddingHorizontal: space.lg, borderRadius: radius.full }}>
+      <Tap onPress={() => setShown(true)} style={{ alignSelf: "center", minHeight: 48, justifyContent: "center", paddingHorizontal: space.lg, borderRadius: radius.full }}>
         <T v="label" tone="muted">Block or report</T>
       </Tap>
     );

@@ -106,8 +106,8 @@ export function FindPeople({ event = "", top = 0 }: { event?: string; top?: numb
           </View>
         }
         ListEmptyComponent={
-          problem ? <Quiet mood="lost" title="People could not be loaded" text={problem} action="Try again" onPress={load} />
-          : !people ? <Quiet mood="run" title="Looking around" />
+          problem ? <Quiet mood="offline" title="People could not be loaded" text={problem} action="Try again" onPress={load} />
+          : !people ? <Quiet mood="find" title="Looking around" />
           : role || skill ? <Quiet mood="lost" title="Nobody fits that yet" text="Try another skill or role." action="Clear" onPress={() => (setRole(""), setSkill(""))} />
           : <Quiet mood="sleep" title={event ? "Nobody is on this list yet" : "Nobody is looking yet"} text={event ? "Go back and tap List me, so the next person finds you." : "Switch your profile on and be the first one people find."} {...(!event && { action: "Open my profile", onPress: () => router.push("/profile") })} />
         }

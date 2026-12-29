@@ -1,12 +1,13 @@
 /** Every filter in one sheet: a list of them first, then one to a screen, as on the website. */
 import { useEffect, useMemo, useState } from "react";
-import { FlatList, KeyboardAvoidingView, Modal, Pressable, TextInput, useWindowDimensions, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { FlatList, TextInput, View } from "react-native";
 import { applied, RADII, type Query, type view } from "@web/view.ts";
 import { Button, Chip, Icon, IconButton, T, Tap } from "./ui";
+import { Sheet } from "./sheet";
 import { useData } from "@/data";
+import { Enter } from "@/motion";
 import { tick } from "@/touch";
-import { font, radius, space, TABLET, useColors } from "@/theme";
+import { font, radius, space, useColors } from "@/theme";
 
 type Facets = ReturnType<typeof view>["facets"];
 type Option = { label: string; on: boolean; count?: number; press: () => void; only?: boolean };
@@ -79,14 +80,14 @@ function Tick({ on, round }: { on: boolean; round: boolean }) {
   );
 }
 
-export function FilterSheet({ open, go, facets, total, cities, nearMe, problem, measureFrom }: Props & { measureFrom: (near: string) => void }) {
+export function FilterSheet({ open: asked, go, facets, total, cities, nearMe, problem, measureFrom }: Props & { measureFrom: (near: string) => void }) {
   const c = useColors();
-  const { width, height } = useWindowDimensions();
-  const inset = useSafeAreaInsets();
+  // what it showed stays on it while it leaves
+  const [open, setOpen] = useState(asked);
+  if (asked && asked !== open) setOpen(asked);
   const { query, change, clear, remove, platforms } = useData();
   const [find, setFind] = useState("");
   useEffect(() => setFind(""), [open]);
-  const wide = width >= TABLET;
   const chosen = applied(query, platforms);
   const section = open && open !== "list" ? SECTIONS.find(([key]) => key === open)! : null;
 
@@ -101,17 +102,21 @@ export function FilterSheet({ open, go, facets, total, cities, nearMe, problem, 
 
   const line = { minHeight: 56, flexDirection: "row" as const, alignItems: "center" as const, gap: space.lg, paddingHorizontal: space.xl };
   return (
-    <Modal visible={open !== null} transparent animationType={wide ? "fade" : "slide"} onRequestClose={() => go(section ? "list" : null)} statusBarTranslucent navigationBarTranslucent>
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, flexDirection: wide ? "row" : "column", justifyContent: "flex-end", backgroundColor: "rgba(10,8,24,0.45)" }}>
-        <Pressable style={{ flex: 1 }} onPress={() => go(null)} accessibilityLabel="Close filters" />
-        <View accessibilityViewIsModal style={[{ backgroundColor: c.card, paddingBottom: inset.bottom + space.md }, wide ? { width: 420, paddingTop: inset.top, borderTopLeftRadius: 28, borderBottomLeftRadius: 28 } : { height: height * 0.82, borderTopLeftRadius: 28, borderTopRightRadius: 28 }]}>
-          {!wide && <View style={{ alignSelf: "center", width: 36, height: 4, borderRadius: 2, marginTop: space.md, backgroundColor: c.line }} />}
-          <View style={{ flexDirection: "row", alignItems: "center", minHeight: 64, paddingHorizontal: space.sm }}>
-            {section ? <IconButton name="back" label="Back to all filters" onPress={() => go("list")} /> : <View style={{ width: space.lg }} />}
-            <T v="headline" style={{ flex: 1, paddingLeft: section ? space.xs : 0 }} accessibilityRole="header">{section ? section[1] : "Filters"}</T>
-            <IconButton name="close" label="Close filters" onPress={() => go(null)} />
-          </View>
-
+    <Sheet
+      open={asked !== null}
+      onClose={() => go(null)}
+      onBack={() => go(section ? "list" : null)}
+      label="Close filters"
+      head={
+        <View style={{ flexDirection: "row", alignItems: "center", minHeight: 64, paddingHorizontal: space.sm }}>
+          {section ? <IconButton name="back" label="Back to all filters" onPress={() => go("list")} /> : <View style={{ width: space.lg }} />}
+          <T v="headline" style={{ flex: 1, paddingLeft: section ? space.xs : 0 }} accessibilityRole="header">{section ? section[1] : "Filters"}</T>
+          <IconButton name="close" label="Close filters" onPress={() => go(null)} />
+        </View>
+      }
+    >
+      {/* one step in comes from the right, one step back from the left */}
+      <Enter key={open} side={section ? 28 : -28} style={{ flex: 1 }}>
           {open === "distance" && problem && <T v="small" tone="urgent" style={{ paddingHorizontal: space.xl, paddingBottom: space.sm }}>{problem}</T>}
 
           {section && searchable && (
@@ -175,9 +180,8 @@ export function FilterSheet({ open, go, facets, total, cities, nearMe, problem, 
               }}
             />
           )}
+      </Enter>
           <Button title={`Show ${total} ${total === 1 ? "hackathon" : "hackathons"}`} onPress={() => go(null)} style={{ marginHorizontal: space.lg, marginTop: space.md }} />
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+    </Sheet>
   );
 }

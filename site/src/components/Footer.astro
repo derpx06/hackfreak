@@ -45,6 +45,8 @@ const { name, status, platforms, repo, teams = false } = Astro.props;
           <li><a href="/?saved=" data-saved-link>Your saved list</a></li>
           {repo && <li><a href={`${repo}/issues/new?template=report.yml`} rel="noopener noreferrer" target="_blank">Report a wrong or unwanted listing</a></li>}
           {repo && <li><a href={repo} rel="noopener noreferrer" target="_blank">Source code</a></li>}
+          <li><a href="/privacy">Privacy</a></li>
+          <li><a href="/terms">Terms</a></li>
           <li><a href="#main">Back to the top</a></li>
         </ul>
       </nav>

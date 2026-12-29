@@ -14,7 +14,7 @@ import { Safety } from "@/components/safety";
 import { SignIn } from "@/components/sign-in";
 import { Button, Icon, T, Tag, Tap } from "@/components/ui";
 import { useData } from "@/data";
-import { Enter, shuffle } from "@/motion";
+import { Enter } from "@/motion";
 import { radius, space, useColors } from "@/theme";
 
 type Profile = ReturnType<typeof brief> & { about: string | null; linkedin: string | null; github: GitHub | null; contact: string | null; self: boolean; lookingFor: string[]; chat: boolean; hello: "asked" | "asks" | null; note: string };
@@ -48,20 +48,19 @@ export default function Person() {
 
   const reach = async (form: Record<string, unknown>) => {
     const a = await act({ user: p.id, ...form });
-    shuffle();
     setWriting(false);
     await Promise.all([load(), reload()]);
     return a;
   };
   const chat = () => router.push({ pathname: "/chat/[id]", params: { id: p.id } });
   const wants = p.lookingFor.flatMap((x) => events.find((e) => e.id === x) ?? []);
-  const panel = { padding: space.lg, gap: space.md, borderRadius: radius.lg, backgroundColor: c.card };
+  const panel = { padding: space.lg, gap: space.md, borderRadius: radius.lg, backgroundColor: c.card, boxShadow: c.low };
   const first = p.name.split(" ")[0];
 
   return (
     <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={inset.top + 56} style={{ flex: 1, backgroundColor: c.bg }}>
       <Stack.Screen options={{ title: "" }} />
-      <Aurora art={p.picture} />
+      <Aurora />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: "100%", maxWidth: 720, alignSelf: "center", padding: space.lg, paddingBottom: inset.bottom + space.xxl, gap: space.xl }}>
         <Enter style={{ alignItems: "center", gap: space.md }}>
           <Avatar name={p.name} src={p.picture} size={104} />
@@ -93,11 +92,11 @@ export default function Person() {
             <View style={panel}>
               <Field label={`A line for ${first} (optional)`} value={note} onChangeText={setNote} maxLength={300} multiline autoFocus placeholder="What you are building, or what you want to build together" note="Links, emails and phone numbers are best kept for the chat." />
               <View style={{ flexDirection: "row", gap: space.sm }}>
-                <Button quiet title="Cancel" style={{ flex: 1 }} onPress={() => (shuffle(), setWriting(false))} />
+                <Button quiet title="Cancel" style={{ flex: 1 }} onPress={() => setWriting(false)} />
                 <Button title="Send" style={{ flex: 1 }} onPress={() => reach({ do: "hi", note })} />
               </View>
             </View>
-          ) : <Button icon="chat" title={`Say hi to ${first}`} onPress={() => (shuffle(), setWriting(true))} />}
+          ) : <Button icon="chat" title={`Say hi to ${first}`} onPress={() => setWriting(true)} />}
           {(p.linkedin || p.github || p.contact) && (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
               {p.linkedin && <Button quiet icon="linkedin" title="LinkedIn" style={{ flexGrow: 1 }} onPress={() => Linking.openURL(p.linkedin!)} />}

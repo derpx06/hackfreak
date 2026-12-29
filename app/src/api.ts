@@ -1,5 +1,5 @@
 /** The website's API. A debug build talks to the computer it was built on (`adb reverse`), a release to hackzy.in. */
-export const SITE = process.env.EXPO_PUBLIC_SITE_URL ?? (process.env.EXPO_OS === "web" ? "" : __DEV__ ? "http://localhost:4325" : "https://hackzy.in");
+export const SITE = process.env.EXPO_OS === "web" ? "" : (process.env.EXPO_PUBLIC_SITE_URL ?? (__DEV__ ? "http://localhost:4325" : "https://hackzy.in"));
 /** The address worth sending to a friend: null while the site is only on the builder's computer. */
 export const PUBLIC_SITE = SITE.startsWith("https:") ? SITE : null;
 

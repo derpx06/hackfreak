@@ -55,7 +55,7 @@ async function lookForNew(now = new Date()) {
 
 async function lookForMessages() {
   const token = await SecureStore.getItemAsync("session");
-  if (!token) return;
+  if (!token || !read("ring-people", true)) return;
   carry(token);
   const { inbox } = await call<{ inbox: number }>("GET", "me");
   if (inbox > read<number>("inbox", 0)) await ring({ title: "Someone wrote to you", body: inbox === 1 ? "One message or request is waiting." : `${inbox} messages and requests are waiting.`, data: { to: "/people?tab=messages" } }, "people");
@@ -69,8 +69,9 @@ TaskManager.defineTask(TASK, async () => {
   return done.some((d) => d.status === "rejected") ? BackgroundTask.BackgroundTaskResult.Failed : BackgroundTask.BackgroundTaskResult.Success;
 });
 
-/** On while there is something to look for: alerts switched on, or somebody signed in. */
-export async function keepWatch(on: boolean) {
+/** On while there is something to look for: new hackathons, or messages to somebody signed in. */
+export async function keepWatch(signedIn: boolean) {
+  const on = rules().on || (signedIn && read("ring-people", true));
   const running = await TaskManager.isTaskRegisteredAsync(TASK);
   if (on && !running) await BackgroundTask.registerTaskAsync(TASK, { minimumInterval: 60 });
   if (!on && running) await BackgroundTask.unregisterTaskAsync(TASK);

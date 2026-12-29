@@ -1,20 +1,17 @@
-/** Rules for which new hackathons ring this phone. They stay on it. */
+/** Opened from Settings: which new hackathons ring this phone. The picks stay on it. */
 import { useMemo, useState } from "react";
-import { Linking, ScrollView, TextInput, View } from "react-native";
+import { ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RADII, view } from "@web/view.ts";
 import { matching, type Rules } from "@/alert-rules";
-import { keepWatch, markSeen, mayRing, rules, tryOut } from "@/alerts";
-import { useAccount } from "@/account";
+import { rules } from "@/alerts";
 import { Aurora } from "@/components/aurora";
 import { EventCard } from "@/components/event-card";
-import { PAD, useFoot } from "@/components/event-list";
-import { Switch } from "@/components/form";
-import { Behind } from "@/components/glass";
+import { PAD } from "@/components/event-list";
 import { say } from "@/components/snack";
-import { Button, Chip, Icon, T } from "@/components/ui";
+import { Chip, Icon, T } from "@/components/ui";
 import { cleared, useData } from "@/data";
-import { Pop, shuffle } from "@/motion";
+import { Pop } from "@/motion";
 import { locate } from "@/near-me";
 import { write } from "@/store";
 import { font, radius, space, stub, useColors } from "@/theme";
@@ -34,32 +31,15 @@ function Group({ title, note, children }: { title: string; note?: string; childr
 export default function Alerts() {
   const c = useColors();
   const inset = useSafeAreaInsets();
-  const foot = useFoot();
   const { events, platforms, saved, toggleSaved } = useData();
-  const { me } = useAccount();
   const [r, setR] = useState<Rules>(rules);
-  const [refused, setRefused] = useState(false);
   const [finding, setFinding] = useState(false);
   const [find, setFind] = useState("");
 
   const change = (patch: Partial<Rules>) => {
-    shuffle();
     const next = { ...r, ...patch };
     setR(next);
     write("alerts", next);
-  };
-  const turn = async () => {
-    if (r.on) {
-      change({ on: false });
-      return keepWatch(!!me);
-    }
-    if (!(await mayRing(true))) return setRefused(true);
-    setRefused(false);
-    // what is open today is on the list already: ring for what comes next
-    markSeen(events);
-    change({ on: true });
-    await keepWatch(true);
-    say("Alerts are on");
   };
   const near = async () => {
     if (r.near) return change({ near: "" });
@@ -78,30 +58,14 @@ export default function Alerts() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Behind of="alerts">
-        <Aurora />
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: "100%", maxWidth: 720, alignSelf: "center", paddingTop: inset.top + space.lg, paddingHorizontal: PAD, paddingBottom: foot, gap: space.xl }}>
-          <View style={{ gap: space.xs }}>
-            <T v="display" accessibilityRole="header">Alerts</T>
-            <T tone="muted">Be told when a hackathon you would go to opens.</T>
-          </View>
-
-          <View style={{ padding: space.lg, borderRadius: radius.lg, backgroundColor: c.card, gap: space.md }}>
-            <Switch title={r.on ? "Alerts are on" : "Turn on alerts"} note="New ones are looked for every hour or so, also while the app is closed." on={r.on} onPress={turn} />
-            {refused && (
-              <View style={{ gap: space.md }}>
-                <T v="small" tone="urgent">Notifications are switched off for Hackzy on this phone.</T>
-                <Button quiet title="Open settings" onPress={() => Linking.openSettings()} />
-              </View>
-            )}
-            <View style={{ flexDirection: "row", alignItems: "center", gap: space.lg, padding: space.md, borderRadius: radius.md, backgroundColor: c.raised }}>
+    <Aurora />
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: "100%", maxWidth: 720, alignSelf: "center", paddingTop: space.md, paddingHorizontal: PAD, paddingBottom: inset.bottom + space.xxl, gap: space.xl }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space.lg, padding: space.lg, borderRadius: radius.lg, backgroundColor: c.card, boxShadow: c.low }}>
               <Pop when={found.length}>
                 <T v="display" tone="accent" style={{ minWidth: 44, textAlign: "center", fontVariant: ["tabular-nums"] }}>{found.length}</T>
               </Pop>
               <T v="small" style={{ flex: 1 }}>{found.length === 1 ? "hackathon open today fits" : "hackathons open today fit"} what you picked below.</T>
             </View>
-            {r.on && <Button quiet icon="bell" title="Send me a test alert" onPress={() => mayRing(true).then((yes) => (yes ? tryOut(found) : setRefused(true)))} />}
-          </View>
 
           <Group title="Where" note={r.near ? "In-person ones near you. Online ones have no place, so they are not narrowed." : undefined}>
             <Chip title="Online" icon="globe" on={r.online} onPress={() => change({ online: !r.online, ...(r.online && !r.offline && { offline: true }) })} />
@@ -139,10 +103,6 @@ export default function Alerts() {
             </Group>
           )}
 
-          <View style={{ paddingHorizontal: space.lg, paddingVertical: space.sm, borderRadius: radius.lg, backgroundColor: c.card }}>
-            <Switch title="Quiet at night" note="Nothing between 10 pm and 8 am. It waits for the morning." on={r.quiet} onPress={() => change({ quiet: !r.quiet })} />
-          </View>
-
           {found.length > 0 && (
             <View style={{ gap: space.md }}>
               <T v="title" accessibilityRole="header">Open now</T>
@@ -152,8 +112,7 @@ export default function Alerts() {
             </View>
           )}
           <T v="small" tone="muted">Listings are refreshed twice a day, and a phone that is saving battery may check later.</T>
-        </ScrollView>
-      </Behind>
+    </ScrollView>
     </View>
   );
 }

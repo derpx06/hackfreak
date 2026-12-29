@@ -7,6 +7,7 @@ import { day } from "@web/view.ts";
 import type { brief } from "../../../../src/shapes.ts";
 import { useAccount } from "@/account";
 import { get, Refused, words } from "@/api";
+import { Aurora } from "@/components/aurora";
 import { Avatar } from "@/components/form";
 import { Quiet } from "@/components/quiet";
 import { Safety } from "@/components/safety";
@@ -86,6 +87,7 @@ export default function Chat() {
           headerRight: () => <IconButton name={safety ? "close" : "flag"} label={safety ? "Back to the chat" : "Block or report"} onPress={() => setSafety(!safety)} />,
         }}
       />
+      <Aurora />
       {safety ? (
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: "100%", maxWidth: 720, alignSelf: "center", padding: space.lg }}><Safety id={them.id} name={them.name.split(" ")[0]!} start /></ScrollView>
       ) : (
@@ -97,7 +99,7 @@ export default function Chat() {
             keyExtractor={(m) => m.id}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ width: "100%", maxWidth: 760, alignSelf: "center", padding: space.lg, gap: 4 }}
-            ListEmptyComponent={<Quiet mood="happy" title={`Say hello to ${them.name.split(" ")[0]}`} text="Ask what they like building, or which hackathon they have in mind. Meet in public places, and never send money." />}
+            ListEmptyComponent={<Quiet mood="wave" title={`Say hello to ${them.name.split(" ")[0]}`} text="Ask what they like building, or which hackathon they have in mind. Meet in public places, and never send money." />}
             renderItem={({ item: m, index: i }) => {
               // the list runs backwards: the one after is the older one
               const older = list[i + 1];

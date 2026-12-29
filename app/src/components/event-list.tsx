@@ -1,14 +1,16 @@
 /** Cards in as many columns as the space allows: one on a phone, two or three on a tablet. */
 import { useRef, useState, type ReactElement } from "react";
-import { FlatList, RefreshControl, useWindowDimensions, View } from "react-native";
+import { RefreshControl, View, type FlatList, type ScrollViewProps } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useScrollToTop } from "expo-router/react-navigation";
 import { isNew } from "@web/view.ts";
 import type { Hackathon } from "../../../src/schema.ts";
 import { EventCard } from "./event-card";
 import { useData } from "@/data";
+import { useFrame } from "@/frame";
 import { Enter } from "@/motion";
-import { BAR, space, TABLET, useColors } from "@/theme";
+import { BAR, space, useColors } from "@/theme";
 
 export const PAD = space.lg;
 /** The widest the content gets, so that a big screen has margins and not stretched cards. */
@@ -17,23 +19,24 @@ export const RAIL = 92;
 
 /** The room beside the side rail, before it has been measured. */
 export function useRoom() {
-  const { width } = useWindowDimensions();
+  const { width, wide } = useFrame();
   const [measured, setMeasured] = useState(0);
-  const room = measured || (width >= TABLET ? width - RAIL : width);
+  const room = measured || (wide ? width - RAIL : width);
   return { room, inner: Math.min(room, PAGE) - PAD * 2, onLayout: (e: { nativeEvent: { layout: { width: number } } }) => setMeasured(e.nativeEvent.layout.width) };
 }
 
-type Props = { events: Hackathon[]; distance?: Map<string, number>; header?: ReactElement; empty: ReactElement; onScrolled?: (y: number) => void; top?: number };
+type Props = { events: Hackathon[]; distance?: Map<string, number>; header?: ReactElement; empty: ReactElement; onScroll?: ScrollViewProps["onScroll"]; top?: number; under?: number };
 
-/** How much a list must leave free at its foot for the floating tab bar. A tablet has a rail instead. */
+/** How much a list must leave free at its foot for the tab bar. A tablet has a rail instead. */
 export function useFoot() {
-  const { width } = useWindowDimensions();
+  const { wide } = useFrame();
   const inset = useSafeAreaInsets();
-  return width >= TABLET ? space.xl : inset.bottom + BAR.gap + BAR.height + space.lg;
+  return wide ? space.xl : inset.bottom + BAR + space.lg;
 }
 
-export function EventList({ events, distance, header, empty, onScrolled, top = 0 }: Props) {
-  const foot = useFoot();
+export function EventList({ events, distance, header, empty, onScroll, top = 0, under = 0 }: Props) {
+  // `under`: how far the list reaches below the screen
+  const foot = useFoot() + under;
   const list = useRef<FlatList<Hackathon>>(null);
   useScrollToTop(list);
   const c = useColors();
@@ -44,7 +47,8 @@ export function EventList({ events, distance, header, empty, onScrolled, top = 0
   const cell = (inner - gap * (columns - 1)) / columns;
   return (
     <View style={{ flex: 1 }} onLayout={onLayout}>
-      <FlatList
+      <Enter style={{ flex: 1 }}>
+      <Animated.FlatList
         ref={list}
         key={columns}
         data={events}
@@ -57,18 +61,18 @@ export function EventList({ events, distance, header, empty, onScrolled, top = 0
         keyboardDismissMode="on-drag"
         initialNumToRender={6}
         windowSize={9}
-        onScroll={onScrolled && ((e) => onScrolled(e.nativeEvent.contentOffset.y))}
-        scrollEventThrottle={32}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         refreshControl={<RefreshControl progressViewOffset={top} refreshing={loading && all.length > 0} onRefresh={refresh} colors={[c.accent]} progressBackgroundColor={c.card} />}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
         renderItem={({ item, index }) => (
-          // only the first screenful arrives one after another: the rest is simply there when scrolled to
-          <Enter order={Math.min(index, 6)} from={index < 6 ? 18 : 0} style={{ width: cell }}>
-            <EventCard e={item} platforms={platforms} away={distance?.get(item.id)} fresh={isNew(item, all)} row={rows} level={columns > 1} saved={saved.includes(item.id)} onSave={toggleSaved} />
-          </Enter>
+          <View style={{ width: cell }}>
+            <EventCard e={item} platforms={platforms} away={distance?.get(item.id)} fresh={isNew(item, all)} row={rows} saved={saved.includes(item.id)} onSave={toggleSaved} />
+          </View>
         )}
       />
+      </Enter>
     </View>
   );
 }

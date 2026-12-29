@@ -1,5 +1,6 @@
 /** One source for colour, type, space and shape. The website's palette, layered the Material way: surfaces, not outlines. */
-import { useColorScheme } from "react-native";
+import { Appearance, useColorScheme } from "react-native";
+import { write } from "./store";
 
 const light = {
   dark: false,
@@ -8,7 +9,13 @@ const light = {
   accent: "#5b3df0", accentInk: "#ffffff", soft: "#e6e0fe",
   urgent: "#c2154f", urgentFill: "#d81e50", good: "#0a6b47",
   veil: "rgba(255,255,255,0.45)",
-  glass: "rgba(245,243,252,0.66)", edge: "rgba(23,19,39,0.09)",
+  glass: "rgba(250,249,255,0.8)", edge: "rgba(23,19,39,0.09)",
+  // depth: every surface is lit from above. `low` is for what lies on the page, `lift` for what floats over it
+  low: "0 1px 2px rgba(38,24,94,0.07), 0 4px 12px rgba(38,24,94,0.07)",
+  lift: "0 2px 4px rgba(38,24,94,0.08), 0 14px 30px rgba(38,24,94,0.16)",
+  above: "0 -1px 2px rgba(38,24,94,0.05), 0 -10px 30px rgba(38,24,94,0.13)",
+  rim: "rgba(255,255,255,0.95)",
+  sheen: "linear-gradient(180deg, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0) 60%)",
 };
 const dark: typeof light = {
   dark: true,
@@ -17,7 +24,12 @@ const dark: typeof light = {
   accent: "#ad99ff", accentInk: "#170c48", soft: "#2f2560",
   urgent: "#ff8aab", urgentFill: "#d81e50", good: "#5fe0ac",
   veil: "rgba(10,8,20,0.5)",
-  glass: "rgba(13,10,24,0.62)", edge: "rgba(255,255,255,0.11)",
+  glass: "rgba(20,16,34,0.62)", edge: "rgba(255,255,255,0.11)",
+  low: "0 1px 2px rgba(0,0,0,0.3), 0 6px 14px rgba(0,0,0,0.24), inset 0 1px 0 rgba(255,255,255,0.07)",
+  lift: "0 2px 6px rgba(0,0,0,0.35), 0 18px 36px rgba(0,0,0,0.5)",
+  above: "0 -2px 6px rgba(0,0,0,0.25), 0 -14px 34px rgba(0,0,0,0.42)",
+  rim: "rgba(255,255,255,0.2)",
+  sheen: "linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.02) 55%, rgba(255,255,255,0) 100%)",
 };
 
 /** The colour of a pass's day count says how soon it closes: [fill, writing]. */
@@ -48,7 +60,14 @@ export const type = {
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 36 };
 export const radius = { sm: 10, md: 16, lg: 22, full: 999 };
-/** The floating tab bar of a phone: its height, and its gap from the bottom. */
-export const BAR = { height: 66, gap: 12 };
+/** The height of a phone's tab bar, without what the system keeps for itself below it. */
+export const BAR = 66;
 /** Width, in dp, from which the app lays itself out for a tablet. */
 export const TABLET = 600;
+
+/** How the app looks: as the phone does, or picked by hand. */
+export type Look = "phone" | "light" | "dark";
+export function setLook(look: Look) {
+  write("theme", look);
+  Appearance.setColorScheme?.(look === "phone" ? "unspecified" : look);
+}
