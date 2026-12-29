@@ -4,46 +4,15 @@ import type { Db } from "mongodb";
 import { z } from "zod";
 import { clean, isLive } from "./pipeline/normalise.ts";
 import type { Hackathon } from "./schema.ts";
+import { ROLES, type GitHub, type User } from "./shapes.ts";
 
 export const DAILY_LIMIT = 20; // teams started, requests, invites and hellos sent, per person per India day
 export const MAX_SPOTS = 9; // when the event does not say its team size
 export const MAX_WAITING = 30; // unanswered requests one team can hold
 
-export const ROLES = ["Frontend", "Backend", "ML/AI", "Design", "Mobile", "Product/Pitch", "Hardware"] as const;
+export { ROLES };
 
-/** What GitHub shows anyone about the account, as of the last sign-in or sync. No email, no token. */
-export type GitHub = {
-  id: number;
-  login: string;
-  avatar: string | null;
-  bio: string | null;
-  repoCount: number;
-  languages: string[];
-  repos: { name: string; description: string | null; language: string | null; stars: number; url: string }[];
-  syncedAt: string;
-};
-
-export type User = {
-  _id: string; // Google's id for the account, or "gh-..." for one that started on GitHub
-  name: string;
-  picture: string | null;
-  college: string | null;
-  city: string | null;
-  skills: string[];
-  contact: string | null;
-  adultAt: string | null; // when they confirmed being 18 or older
-  google?: string; // Google's id, once linked or signed in with
-  github?: GitHub;
-  roles?: string[];
-  about?: string | null;
-  linkedin?: string | null;
-  open?: boolean; // looking for a team, for any hackathon
-  lookingFor?: string[]; // and for these ones
-  updatedAt?: string;
-  banned?: boolean;
-  used?: { day: string; n: number };
-  sent?: { day: string; n: number };
-};
+export type { GitHub, User } from "./shapes.ts";
 export type Team = {
   _id: string;
   event: string;
@@ -201,7 +170,7 @@ export const room = (event: Pick<Hackathon, "teamMax">) => (event.teamMax ? even
 
 /** One atomic count per person and day, so that parallel requests cannot slip past a limit. */
 // ponytail: deleting the account resets the count; signing in with Google again is friction enough for now
-export async function spend(db: Db, id: string, now: Date, field: "used" | "sent" = "used", limit = DAILY_LIMIT): Promise<boolean> {
+export async function spend(db: Db, id: string, now: Date, field: "used" | "sent" | "said" = "used", limit = DAILY_LIMIT): Promise<boolean> {
   const day = new Date(now.getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10);
   const after = await users(db).findOneAndUpdate(
     { _id: id },
@@ -340,6 +309,8 @@ export async function deleteAccount(db: Db, id: string) {
   await teams(db).updateMany({}, { $pull: { requests: { user: id }, invites: { user: id }, declined: id, refused: id } });
   await db.collection("links").deleteMany({ users: id });
   await db.collection("messages").deleteMany({ $or: [{ from: id }, { to: id }] });
+  await db.collection("votes").deleteMany({ user: id });
+  await db.collection("comments").deleteMany({ user: id });
   // blocks others made against them stay: signing up again must not undo those. Reports stay too.
   await blocks(db).deleteMany({ by: id });
   await db.collection("sessions").deleteMany({ user: id });

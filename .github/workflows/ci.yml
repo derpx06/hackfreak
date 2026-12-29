@@ -22,4 +22,7 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      # the Android app shares the website's code, so a change there must not break it
+      - run: npm ci && npx tsc --noEmit
+        working-directory: app
       - run: docker build -t hackfreak .

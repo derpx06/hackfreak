@@ -288,6 +288,8 @@ export async function ban(db: Db, id: string): Promise<boolean> {
   await teams(db).updateMany({ members: id }, { $pull: { members: id }, $inc: { spots: 1 } });
   await teams(db).updateMany({}, { $pull: { requests: { user: id }, invites: { user: id } } });
   await links(db).deleteMany({ users: id });
+  await db.collection("votes").deleteMany({ user: id });
+  await db.collection("comments").deleteMany({ user: id });
   await reports(db).updateMany({ user: id }, { $set: { done: true } });
   return true;
 }

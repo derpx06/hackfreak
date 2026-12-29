@@ -1,6 +1,8 @@
 import type { Found, RawDetails } from "../lib/source.ts";
 import { Listing, type Details } from "../schema.ts";
 import { locate, round } from "./geo.ts";
+import { isLive } from "../lib/live.ts";
+export { isLive };
 
 export type Cities = Record<string, string>;
 
@@ -182,14 +184,6 @@ export function isHackathon(title: string): boolean {
   return !/\b(quiz|ctf|capture the flag|case[- ]?study|coding (contest|challenge|competition)|debugging (test|contest|challenge)|webinar|workshop|boot\s?camp|meet-?up)\b/i.test(title);
 }
 
-/** Open or upcoming: the deadline has not passed; with no deadline, the event has not ended. No dates: keep. */
-export function isLive(e: Pick<Listing, "registrationDeadline" | "startsAt" | "endsAt">, now: Date): boolean {
-  const t = now.getTime();
-  if (e.registrationDeadline) return Date.parse(e.registrationDeadline) >= t;
-  if (e.endsAt) return Date.parse(e.endsAt) >= t;
-  if (e.startsAt) return Date.parse(e.startsAt) + 86_400_000 >= t;
-  return true;
-}
 
 export function describe(e: Pick<Listing, "mode" | "city" | "teamMin" | "teamMax" | "isFree">): string {
   const kind = e.mode === "online" ? "Online hackathon" : e.mode === "in-person" ? "In-person hackathon" : e.mode === "hybrid" ? "Hybrid hackathon" : "Hackathon";

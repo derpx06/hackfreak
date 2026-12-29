@@ -1,0 +1,99 @@
+import { createHash } from "node:crypto";
+import { expect, test, type Browser } from "@playwright/test";
+
+test("gives the app every open event the website has, and each one's story", async ({ page, request }) => {
+  const list = await request.get("/api/v1/events");
+  expect(list.status()).toBe(200);
+  const body = await list.json();
+  expect(body.platforms.unstop).toEqual({ name: "Unstop" });
+  await page.goto("/?world=1");
+  await expect(page.locator("#results .count b")).toHaveText(String(body.events.length));
+
+  // unchanged since last time: nothing is sent again
+  const again = await request.get("/api/v1/events", { headers: { "if-none-match": list.headers().etag! } });
+  expect(again.status()).toBe(304);
+
+  const orbit = body.events.find((e: { title: string }) => e.title === "Code Orbit Online");
+  const told = await (await request.get(`/api/v1/events/${orbit.id}`)).json();
+  expect(told.about.text).toContain("orbit maths");
+  expect(JSON.stringify(told)).not.toContain("98765");
+  expect(told.prizes).toEqual(["Winner: ₹10,000"]);
+  expect(told.joined).toBe(120);
+
+  expect((await request.get("/api/v1/events/nothing-like-this")).status()).toBe(404);
+});
+
+/** Signs in the way the phone app does: through the browser, then a one-time code for a token. */
+async function phone(browser: Browser, who: string) {
+  const { baseURL } = test.info().project.use;
+  const context = await browser.newContext({ baseURL: baseURL! });
+  const secret = createHash("sha256").update(who).digest("base64url");
+  const challenge = createHash("sha256").update(secret).digest("base64url");
+  const get = (url: string) => context.request.get(url, { maxRedirects: 0 });
+  const login = await get(`/auth/login?with=google&app=${challenge}`);
+  const provider = new URL(login.headers().location!);
+  provider.searchParams.set("who", who);
+  const back = await get((await get(provider.href)).headers().location!);
+  const handed = new URL(back.headers().location!);
+  expect(handed.protocol).toBe("hackzy:");
+  // the browser itself is not signed in by this
+  expect((await context.cookies()).map((c) => c.name)).not.toContain("session");
+  const code = handed.searchParams.get("code");
+  expect((await context.request.post("/api/v1/session", { data: { code, verifier: "someone else" } })).status()).toBe(400);
+  // the first sign-in's cookie is used up, so the same start cannot be used twice
+  expect((await get((await get(provider.href)).headers().location!)).headers().location).toContain("said=signinfailed");
+  const fresh = new URL((await get(`/auth/login?with=google&app=${challenge}`)).headers().location!);
+  fresh.searchParams.set("who", who);
+  const last = new URL((await get((await get(fresh.href)).headers().location!)).headers().location!).searchParams.get("code");
+  const answer = await context.request.post("/api/v1/session", { data: { code: last, verifier: secret } });
+  const { token } = await answer.json();
+  const headers = { authorization: `Bearer ${token}` };
+  return {
+    get: async (path: string) => (await context.request.get(`/api/v1/${path}`, { headers })).json(),
+    put: async (path: string, data: unknown) => context.request.put(`/api/v1/${path}`, { headers, data }),
+    act: async (data: unknown) => (await context.request.post("/api/v1/act", { headers, data })).json(),
+    end: async (path: string) => context.request.delete(`/api/v1/${path}`, { headers: { ...headers, "content-type": "application/json" } }),
+  };
+}
+
+test("lets two people meet, chat, vote and comment from the app, and nobody else in", async ({ browser, request }) => {
+  const run = `${test.info().project.name}-${Math.random().toString(36).replace(/[^a-z]/g, "").slice(0, 6)}`;
+  const [asha, ravi] = [await phone(browser, `asha-${run}`), await phone(browser, `ravi-${run}`)];
+  expect((await asha.get("me")).me).toMatchObject({ ready: false, open: false });
+  expect((await asha.put("me", { college: "COEP" })).status()).toBe(422);
+  for (const p of [asha, ravi]) expect((await p.put("me", { college: "COEP", city: "Pune", roles: ["Design"], linkedin: "linkedin.com/in/some-one", open: "on", adult: "on" })).status()).toBe(200);
+  const [a, r] = [(await asha.get("me")).me.id, (await ravi.get("me")).me.id];
+
+  expect((await asha.get("people")).people.find((p: { id: string }) => p.id === r)).toMatchObject({ reasons: ["Same college", "Same city"], has: { linkedin: true } });
+  expect((await asha.act({ do: "send", user: r, text: "hello" })).said).toBe("nochat");
+  expect((await asha.act({ do: "hi", user: r, note: "Team up?" })).said).toBe("hi");
+  expect((await ravi.get("inbox")).hellos[0]).toMatchObject({ id: a, note: "Team up?" });
+  expect((await ravi.act({ do: "yes", user: a })).said).toBe("connected");
+  expect((await ravi.act({ do: "send", user: a, text: "Yes!" })).fine).toBe(true);
+  expect((await asha.get("me")).inbox).toBe(1);
+  expect((await asha.get(`chat/${r}`)).messages).toMatchObject([{ text: "Yes!", mine: false }]);
+  expect((await asha.get("me")).inbox).toBe(0);
+
+  const { events } = await asha.get("events");
+  const event = events.find((e: { title: string }) => e.title === (test.info().project.name === "phone" ? "Delhi Buildathon" : "Mumbai AI Sprint")).id;
+  await asha.act({ do: "vote", event, v: 1 });
+  await ravi.act({ do: "comment", event, text: "Mentors were great. Call 98765 43210" });
+  const seen = await (await request.get(`/api/v1/talk/${event}`)).json();
+  expect(seen).toMatchObject({ up: 1, down: 0, mine: 0, comments: [{ name: "A student", user: null }] });
+  expect(JSON.stringify(seen)).not.toContain("98765");
+  expect((await asha.get(`talk/${event}`)).comments[0].name).toBe(`ravi-${run}`);
+
+  // no token, no cookie sign-in, no form posts from other sites
+  for (const path of ["people", "inbox", `people/${r}`, `chat/${r}`]) expect((await request.get(`/api/v1/${path}`)).status(), path).toBe(401);
+  expect((await request.post("/api/v1/act", { data: { do: "vote", event, v: 1 } })).status()).toBe(401);
+  expect((await request.post("/api/v1/act", { form: { do: "vote" } })).status()).toBe(415);
+
+  await ravi.act({ do: "block", user: a });
+  expect((await ravi.get("me")).blocked).toEqual([{ id: a, name: `asha-${run}` }]);
+  expect((await asha.get(`people/${r}`)).error).toBeTruthy();
+  expect((await asha.get(`talk/${event}`)).comments).toEqual([]);
+  await ravi.end("me");
+  expect((await ravi.get("me")).me).toBeNull();
+  await asha.end("session");
+  expect((await asha.get("me")).me).toBeNull();
+});

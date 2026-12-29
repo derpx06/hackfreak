@@ -1,8 +1,8 @@
 /** Pure display logic: what to show, in what words. */
 import MiniSearch from "minisearch";
 export { countdown } from "./countdown.ts";
-import { isLive } from "../../../src/pipeline/normalise.ts";
-import type { Hackathon, SourceConfig } from "../../../src/schema.ts";
+import { isLive } from "../../../src/lib/live.ts";
+import type { Details, Hackathon, SourceConfig } from "../../../src/schema.ts";
 
 export const PER_PAGE = 24;
 export const NONE = "Not announced";
@@ -115,7 +115,7 @@ export function isNew(e: Hackathon, all: Hackathon[], now = new Date()): boolean
 
 export type Option = { value: string; label: string; count: number; on: boolean };
 
-export function view(all: Hackathon[], query: Query, now = new Date(), config: SourceConfig = {}) {
+export function view(all: Hackathon[], query: Query, now = new Date(), config: SourceConfig = {}, perPage = PER_PAGE) {
   const open = all.filter((e) => isLive(e, now)); // something may have closed since the last update
   const from = query.near ? origin(query.near, open) : null;
   const matched = open.find((e) => e.city?.toLowerCase() === query.near.toLowerCase())?.city ?? null;
@@ -169,13 +169,13 @@ export function view(all: Hackathon[], query: Query, now = new Date(), config: S
     source: facet("source", (e) => e.links.map((l) => l.source), (v) => platformName(v, config), query.source),
   };
 
-  const pages = Math.max(1, Math.ceil(found.length / PER_PAGE));
+  const pages = Math.max(1, Math.ceil(found.length / perPage));
   const page = Math.min(query.page, pages);
   return {
     total: found.length,
     page,
     pages,
-    events: found.slice((page - 1) * PER_PAGE, page * PER_PAGE),
+    events: found.slice((page - 1) * perPage, page * perPage),
     facets,
     distance,
     located: from !== null,
@@ -248,7 +248,7 @@ const escapeIcs = (s: string) => s.replace(/[\\;,]/g, "\\$&").replace(/\r\n|[\r\
 function fold(line: string): string {
   const parts = [""];
   for (const char of line) {
-    if (Buffer.byteLength(parts.at(-1)! + char) > 74) parts.push("");
+    if (new TextEncoder().encode(parts.at(-1)! + char).length > 74) parts.push("");
     parts[parts.length - 1] += char;
   }
   return parts.join("\r\n ");
@@ -270,4 +270,55 @@ export function calendar(e: Hackathon, page: string, now = new Date()): string |
     "END:VEVENT", "END:VCALENDAR",
   ];
   return lines.map(fold).join("\r\n") + "\r\n";
+}
+
+/** The one-tap filters under the search box: [key, value, label]. */
+export const QUICK: [string, string, string][] = [["mode", "online", "Online"], ["closes", "7", "Closing this week"], ["fee", "free", "Free entry"], ["team", "1", "Solo friendly"]];
+
+const SPAN: Record<number, string> = { 3: "3 days", 7: "a week", 30: "a month", 90: "3 months" };
+
+/** Everything applied: which filter it belongs to, the address key and value that hold it, and its words. */
+export type Applied = { by: string; key: string; value?: string; label: string };
+export function applied(query: Query, config: SourceConfig): Applied[] {
+  const list: Applied[] = [];
+  const add = (by: string, key: string, label: string, value?: string) => list.push({ by, key, label, ...(value !== undefined && { value }) });
+  if (query.q) add("q", "q", `“${query.q}”`);
+  for (const v of query.mode) add("mode", "mode", MODE_NAMES[v as keyof typeof MODE_NAMES], v);
+  for (const v of query.city) add("city", "city", v, v);
+  for (const v of query.state) add("state", "state", v, v);
+  if (query.world) add("world", "world", "Worldwide");
+  if (query.near) add("distance", "near", `${query.within} km of ${query.near.includes(",") ? "me" : query.near}`);
+  if (query.closes) add("when", "closes", `Closes within ${SPAN[query.closes]}`);
+  if (query.starts) add("when", "starts", `Starts within ${SPAN[query.starts]}`);
+  if (query.fresh) add("when", "fresh", "Added in the last 3 days");
+  if (query.team) add("team", "team", query.team === 1 ? "Solo" : `Team of ${query.team}`);
+  if (query.fee) add("entry", "fee", query.fee === "free" ? "Free entry" : "Paid entry");
+  if (query.prize) add("entry", "prize", "Has a prize");
+  if (query.open) add("entry", "open", "Not school-only");
+  for (const v of query.topic) add("topic", "topic", topicName(v), v);
+  for (const v of query.source) add("source", "source", platformName(v, config), v);
+  return list;
+}
+
+/** "Closing soon": what closes first and has a picture, one per organiser, wide artwork first. */
+export function spotlight(scope: Hackathon[]): Hackathon[] {
+  const WIDE = ["devfolio", "hackclub", "commudle"];
+  return [...new Map(scope.filter((e) => e.poster && e.registrationDeadline).map((e) => [e.organiser ?? e.id, e])).values()]
+    .sort((a, b) => Number(WIDE.includes(b.links[0]!.source)) - Number(WIDE.includes(a.links[0]!.source)) || a.registrationDeadline!.localeCompare(b.registrationDeadline!))
+    .slice(0, 24);
+}
+
+export type Told = { source: string; url: string; details: Details };
+/** Each platform tells its own part of the story: take the fullest version of each. */
+export function story(told: Told[]) {
+  const longest = <T,>(pick: (d: Details) => T[]) => told.map((t) => pick(t.details)).sort((a, b) => b.length - a.length)[0] ?? [];
+  const main = [...told].sort((a, b) => (b.details.about?.length ?? 0) - (a.details.about?.length ?? 0)).find((t) => t.details.about);
+  return {
+    about: main ? { text: main.details.about!, source: main.source, url: main.url } : null,
+    themes: [...new Set(told.flatMap((t) => t.details.themes))],
+    eligibility: [...new Set(told.flatMap((t) => t.details.eligibility))],
+    prizes: longest((d) => d.prizes),
+    rounds: longest((d) => d.schedule),
+    joined: Math.max(0, ...told.map((t) => t.details.participants ?? 0)),
+  };
 }

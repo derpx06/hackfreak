@@ -35,6 +35,29 @@ npm run build && npm start   # http://localhost:4321 (set PORT=... if that is ta
 
 Needs Node 22.18 or newer.
 
+## Android app
+
+In `app/`, built with Expo. It reads the same events through `/api/v1/` and filters them with the website's own code, on the phone.
+
+- **Explore**: search, filters, near me, saved hackathons with a reminder before each closes, and the event page.
+- **Alerts**: a notification when a new hackathon fits your rules (online or in person, near you, cities, free or paid, prize, themes, quiet at night). The rules and your place stay on the phone; the app asks for the list every hour or so in the background, which Android may delay to save battery.
+- **Votes and comments** on every hackathon. Links, emails and phone numbers are taken out of comments, and one that three people report is hidden from then on (`npm run reports` shows you who and why).
+- **People**: sign in with Google or GitHub, make a profile with your LinkedIn, find teammates, say hi, chat once they accept, block and report. The rules are the website's own. Starting and running a team is still only on the website; an invite to one can be answered in the app.
+
+Signing in needs nothing beyond the website's own keys (below): the app opens the website's sign-in in the phone's browser and gets a one-time code back.
+
+With the website running on this computer (`PORT=4325 npm start` after `npm run build`) and a phone plugged in with USB debugging on:
+
+```sh
+cd app
+npm ci
+adb reverse tcp:4325 tcp:4325   # the phone's localhost:4325 is now this computer's
+adb reverse tcp:8081 tcp:8081
+JAVA_HOME=/usr/lib/jvm/java-17-openjdk npx expo run:android
+```
+
+A release build talks to `https://hackzy.in` instead; `EXPO_PUBLIC_SITE_URL` overrides either.
+
 ## Sign-in, teammates and chat
 
 Off until `SITE_URL` and the two keys of at least one provider are set; without them there is no sign-in and nothing about people.

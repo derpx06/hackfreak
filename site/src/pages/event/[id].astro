@@ -10,7 +10,7 @@ import { isLive } from "../../../../src/pipeline/normalise.ts";
 import { authConfig } from "../../../../src/auth.ts";
 import { readConfig, readDetails, readSite } from "../../../../src/store.ts";
 import { room } from "../../../../src/teams.ts";
-import { closes, countdown, day, daysLeft, lastMinute, moment, MODE_NAMES, NONE, place, platformName, runs, teamSize } from "../../lib/view.ts";
+import { closes, countdown, day, daysLeft, lastMinute, moment, MODE_NAMES, NONE, place, platformName, runs, story, teamSize } from "../../lib/view.ts";
 
 const { events, status } = await readSite();
 const config = readConfig();
@@ -34,17 +34,9 @@ const teaming = !!e && !!authConfig() && room(e) > 0;
 const link = e ? new URL(`/event/${e.id}`, process.env.SITE_URL ?? Astro.url.origin).href : "";
 const invite = e ? `${e.title}${deadline ? `: registration closes ${part({ day: "numeric", month: "long" })}` : ""}. Want to team up?` : "";
 
-// each platform tells its own part of the story: take the fullest version of each
-const told = e ? await readDetails(e.links) : [];
-const longest = <T,>(pick: (d: (typeof told)[number]["details"]) => T[]) => told.map((t) => pick(t.details)).sort((a, b) => b.length - a.length)[0] ?? [];
-const story = [...told].sort((a, b) => (b.details.about?.length ?? 0) - (a.details.about?.length ?? 0)).find((t) => t.details.about);
-const themes = [...new Set(told.flatMap((t) => t.details.themes))];
-const eligibility = [...new Set(told.flatMap((t) => t.details.eligibility))];
-const prizes = longest((d) => d.prizes);
-const rounds = longest((d) => d.schedule);
-const joined = Math.max(0, ...told.map((t) => t.details.participants ?? 0));
+const { about, themes, eligibility, prizes, rounds, joined } = story(e ? await readDetails(e.links) : []);
 
-const paragraphs = story?.details.about!.split(/\n{2,}/).filter(Boolean) ?? [];
+const paragraphs = about?.text.split(/\n{2,}/).filter(Boolean) ?? [];
 // the first screenful stays open; the rest waits behind "Read more"
 let cut = 0;
 for (let shown = 0; cut < paragraphs.length && shown < 700; cut++) shown += paragraphs[cut]!.length;
@@ -172,7 +164,7 @@ const similar = e
 
         <section>
           <h2>About</h2>
-          {story ? (
+          {about ? (
             <>
               {paragraphs.slice(0, cut).map((p) => <p class="about-text">{p}</p>)}
               {paragraphs.length > cut && (
@@ -181,7 +173,7 @@ const similar = e
                   {paragraphs.slice(cut).map((p) => <p class="about-text">{p}</p>)}
                 </details>
               )}
-              <p class="small">As written on {platformName(story.source, config)}. Contact details are left out. <a href={story.url} target="_blank" rel="noopener noreferrer">Read it there</a></p>
+              <p class="small">As written on {platformName(about.source, config)}. Contact details are left out. <a href={about.url} target="_blank" rel="noopener noreferrer">Read it there</a></p>
             </>
           ) : (
             <p class="about-text">{e.description}</p>

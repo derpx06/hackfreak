@@ -1,0 +1,120 @@
+/** Who is signed in, and everything they do to the server. */
+import * as Crypto from "expo-crypto";
+import { router } from "expo-router";
+import * as SecureStore from "expo-secure-store";
+import * as WebBrowser from "expo-web-browser";
+import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { AppState } from "react-native";
+import type { Me } from "../../src/shapes.ts";
+import { keepWatch, rules } from "./alerts";
+import { call, carry, Refused, SITE, words } from "./api";
+import { say } from "@/components/snack";
+import { write } from "./store";
+import { done, undone } from "./touch";
+
+export type { Me };
+type State = { ways: { google: boolean; github: boolean }; me: Me | null; inbox: number; blocked: { id: string; name: string }[] };
+export type Answer = { said: string; fine: boolean; text?: string };
+
+const urlSafe = (base64: string) => base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+function useProvided() {
+  const [state, setState] = useState<State | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  const reload = useCallback(async () => {
+    try {
+      carry(await SecureStore.getItemAsync("session"));
+      const next = await call<State>("GET", "me");
+      setState(next);
+      setFailed(false);
+      write("inbox", next.inbox);
+      // a session that ran out or was ended elsewhere
+      if (!next.me) await SecureStore.deleteItemAsync("session");
+      await keepWatch(!!next.me || rules().on);
+    } catch (e) {
+      console.warn(`account not read: ${(e as Error).message}`);
+      setFailed(true);
+    }
+  }, []);
+  useEffect(() => {
+    reload();
+    const back = AppState.addEventListener("change", (s) => s === "active" && reload());
+    return () => back.remove();
+  }, [reload]);
+
+  return useMemo(() => {
+    const leave = async () => {
+      await SecureStore.deleteItemAsync("session");
+      carry(null);
+      await reload();
+    };
+    return {
+      ...(state ?? { ways: { google: false, github: false }, me: null, inbox: 0, blocked: [] }),
+      known: state !== null,
+      failed,
+      reload,
+      /** Opens the phone's browser. What comes back lands on the `signed-in` screen. */
+      signIn: async (way: "google" | "github") => {
+        const secret = urlSafe(btoa(String.fromCharCode(...Crypto.getRandomBytes(32))));
+        // kept, because Android may close the app while the browser is in front
+        await SecureStore.setItemAsync("signing-in", secret);
+        const challenge = urlSafe(await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, secret, { encoding: Crypto.CryptoEncoding.BASE64 }));
+        await WebBrowser.openAuthSessionAsync(`${SITE}/auth/login?with=${way}&app=${challenge}`, "hackzy://signed-in").catch(() => say("No browser could be opened."));
+      },
+      finish: async (code: string): Promise<boolean> => {
+        const verifier = await SecureStore.getItemAsync("signing-in");
+        await SecureStore.deleteItemAsync("signing-in");
+        if (!verifier) return false;
+        try {
+          const { token } = await call<{ token: string }>("POST", "session", { code, verifier });
+          await SecureStore.setItemAsync("session", token);
+          await reload();
+          return true;
+        } catch (e) {
+          say(words(e));
+          return false;
+        }
+      },
+      signOut: async () => {
+        await call("DELETE", "session").catch(() => {});
+        await leave();
+      },
+      remove: async () => {
+        await call("DELETE", "me");
+        await leave();
+      },
+      /** Returns what is wrong, or nothing once it is saved. */
+      save: async (form: Record<string, unknown>): Promise<string[]> => {
+        try {
+          const { me } = await call<{ me: Me }>("PUT", "me", form);
+          setState((s) => s && { ...s, me });
+          return [];
+        } catch (e) {
+          return e instanceof Refused && e.body.errors ? e.body.errors : [words(e)];
+        }
+      },
+      /** One action. Says what happened, unless it is there to see. */
+      act: async (form: Record<string, unknown>, quietly = false): Promise<Answer | null> => {
+        try {
+          const answer = await call<Answer>("POST", "act", form);
+          (answer.fine ? done : undone)();
+          if (answer.text && (!quietly || !answer.fine)) say(answer.text);
+          if (answer.said === "profile") router.push("/profile");
+          return answer;
+        } catch (e) {
+          if (e instanceof Refused && e.status === 401) {
+            await reload();
+            router.push("/signin");
+          }
+          say(words(e));
+          return null;
+        }
+      },
+    };
+  }, [state, failed, reload]);
+}
+
+const Account = createContext<ReturnType<typeof useProvided> | null>(null);
+export const AccountProvider = ({ children }: { children: ReactNode }) => <Account value={useProvided()}>{children}</Account>;
+export const useAccount = () => use(Account)!;

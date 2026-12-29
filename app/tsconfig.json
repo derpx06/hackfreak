@@ -1,0 +1,22 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ],
+      "@web/*": [
+        "../site/src/lib/*"
+      ],
+      "minisearch": [
+        "./node_modules/minisearch"
+      ]
+    }
+  },
+  "include": [
+    "src"
+  ]
+}

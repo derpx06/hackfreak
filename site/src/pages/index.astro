@@ -9,7 +9,7 @@ import Spotlight from "../components/Spotlight.astro";
 import Ticket from "../components/Ticket.astro";
 import Layout from "../layouts/Layout.astro";
 import { readConfig, readSite } from "../../../src/store.ts";
-import { dateHeading, daysLeft, isNew, lastMinute, MODE_NAMES, place, platformName, RADII, readQuery, topicName, view } from "../lib/view.ts";
+import { applied, dateHeading, daysLeft, isNew, lastMinute, MODE_NAMES, place, platformName, QUICK, RADII, readQuery, spotlight, view } from "../lib/view.ts";
 
 const { events: all, status } = await readSite();
 const config = readConfig();
@@ -45,36 +45,18 @@ const quick = ([key, value, label]: [string, string, string]) => {
     }),
   };
 };
-const chips = ([["mode", "online", "Online"], ["closes", "7", "Closing this week"], ["fee", "free", "Free entry"], ["team", "1", "Solo friendly"]] as [string, string, string][]).map(quick);
+const chips = QUICK.map(quick);
 
 // everything applied, by the filter it belongs to; each entry links to the list without it
-const chosen: { by: string; label: string; href: string }[] = [];
-const pick = (by: string, key: string, label: string, value?: string) =>
-  chosen.push({ by, label, href: link((p) => {
-    const kept = value === undefined ? [] : p.getAll(key).filter((v) => v !== value);
-    p.delete(key);
-    for (const v of kept) p.append(key, v);
-    if (key === "near") {
-      p.delete("within");
-      if (p.get("sort") === "near") p.delete("sort");
-    }
-  }) });
-const SPAN: Record<number, string> = { 3: "3 days", 7: "a week", 30: "a month", 90: "3 months" };
-if (query.q) pick("q", "q", `“${query.q}”`);
-for (const v of query.mode) pick("mode", "mode", MODE_NAMES[v as keyof typeof MODE_NAMES], v);
-for (const v of query.city) pick("city", "city", v, v);
-for (const v of query.state) pick("state", "state", v, v);
-if (query.world) pick("world", "world", "Worldwide");
-if (query.near) pick("distance", "near", `${query.within} km of ${query.near.includes(",") ? "me" : query.near}`);
-if (query.closes) pick("when", "closes", `Closes within ${SPAN[query.closes]}`);
-if (query.starts) pick("when", "starts", `Starts within ${SPAN[query.starts]}`);
-if (query.fresh) pick("when", "fresh", "Added in the last 3 days");
-if (query.team) pick("team", "team", query.team === 1 ? "Solo" : `Team of ${query.team}`);
-if (query.fee) pick("entry", "fee", query.fee === "free" ? "Free entry" : "Paid entry");
-if (query.prize) pick("entry", "prize", "Has a prize");
-if (query.open) pick("entry", "open", "Not school-only");
-for (const v of query.topic) pick("topic", "topic", topicName(v), v);
-for (const v of query.source) pick("source", "source", platformName(v, config), v);
+const chosen = applied(query, config).map(({ by, key, value, label }) => ({ by, label, href: link((p) => {
+  const kept = value === undefined ? [] : p.getAll(key).filter((v) => v !== value);
+  p.delete(key);
+  for (const v of kept) p.append(key, v);
+  if (key === "near") {
+    p.delete("within");
+    if (p.get("sort") === "near") p.delete("sort");
+  }
+}) }));
 const said = (by: string) => chosen.filter((c) => c.by === by).map((c) => c.label).join(", ");
 const clearAll = link((p) => {
   const saved = p.get("saved");
@@ -93,12 +75,7 @@ const closing = result.scope.filter((e) => (daysLeft(lastMinute(e.registrationDe
 
 // the spotlight: what closes soonest and has a picture, one per organiser, wide artwork first
 const browsing = !narrowed && !query.world && result.page === 1;
-const WIDE = ["devfolio", "hackclub", "commudle"];
-const spot = browsing
-  ? [...new Map(result.scope.filter((e) => e.poster && e.registrationDeadline).map((e) => [e.organiser ?? e.id, e])).values()]
-      .sort((a, b) => Number(WIDE.includes(b.links[0]!.source)) - Number(WIDE.includes(a.links[0]!.source)) || a.registrationDeadline!.localeCompare(b.registrationDeadline!))
-      .slice(0, 24)
-  : [];
+const spot = browsing ? spotlight(result.scope) : [];
 const sortLabel = { deadline: "", starts: ", by start date", new: ", newest first", near: ", nearest first" }[query.sort as "deadline"]; // the usual order goes without saying
 const picked = [query.mode, query.city, query.state, query.source, query.topic].reduce((n, l) => n + l.length, 0) + [query.team, query.fee, query.prize, query.closes, query.starts, query.fresh, query.open, query.near, query.world].filter(Boolean).length;
 

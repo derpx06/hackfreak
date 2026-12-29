@@ -11,13 +11,17 @@ const DOWN = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="v
 export const onRequest = defineMiddleware(async (context, next) => {
   const auth = authConfig();
   const { method, headers } = context.request;
-  if (method !== "GET" && method !== "HEAD") {
+  // the app's part of the site knows people only by a token in a header, which no other website can make a browser send
+  const api = context.url.pathname.startsWith("/api/v1/");
+  if (api && method !== "GET" && method !== "HEAD") {
+    if (!headers.get("content-type")?.startsWith("application/json")) return new Response("Send JSON", { status: 415 });
+  } else if (method !== "GET" && method !== "HEAD") {
     // Astro's own check compares with "localhost" behind a proxy, so it is off (astro.config.mjs) and done here
     const site = headers.get("sec-fetch-site");
     const same = site ? site === "same-origin" || site === "none" : headers.get("origin") === (auth?.site ?? context.url.origin);
     if (!same) return new Response("Cross-site form submissions are forbidden", { status: 403 });
   }
-  const token = auth && context.cookies.get("session")?.value;
+  const token = auth && (api ? /^Bearer ([\w-]{43})$/.exec(headers.get("authorization") ?? "")?.[1] : context.cookies.get("session")?.value);
   if (token) {
     try {
       context.locals.user = (await sessionUser(await database(), token)) ?? undefined;

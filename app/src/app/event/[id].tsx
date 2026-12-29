@@ -1,0 +1,364 @@
+import { router, Stack, useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
+import { Linking, ScrollView, Share, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { WebView } from "react-native-webview";
+import { closes, countdown, day, daysLeft, lastMinute, moment, MODE_NAMES, NONE, platformName, runs, teamSize, type story } from "@web/view.ts";
+import type { Hackathon } from "../../../../src/schema.ts";
+import { get, PUBLIC_SITE } from "@/api";
+import { EventCard, SaveButton } from "@/components/event-card";
+import { Behind, Glass } from "@/components/glass";
+import { Poster } from "@/components/poster";
+import { Aurora } from "@/components/aurora";
+import { Quiet } from "@/components/quiet";
+import { Button, Icon, IconButton, T, Tag, Tap } from "@/components/ui";
+import { Comments, TeamUp, useTalk, Votes } from "@/components/talk";
+import { useData } from "@/data";
+import { Enter, Pop, shuffle } from "@/motion";
+import type { PATHS } from "@web/icons.ts";
+import { read, write } from "@/store";
+import { radius, space, useColors } from "@/theme";
+
+type Story = ReturnType<typeof story>;
+
+export default function EventScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { events, ready, loading, platforms, saved, toggleSaved } = useData();
+  const e = events.find((x) => x.id === id);
+  if (!e) return ready && !loading ? <Quiet mood="lost" title="This event has closed or moved" text="Registration may have ended since you saw it." action="See open hackathons" onPress={() => router.replace("/")} /> : <Quiet mood="run" title="Finding this hackathon" />;
+  return <Event key={e.id} e={e} all={events} platforms={platforms} saved={saved} onSave={toggleSaved} />;
+}
+
+/** The time left, redrawn every second. */
+function Countdown({ deadline, urgent }: { deadline: string; urgent: boolean }) {
+  const c = useColors();
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <View style={{ flexDirection: "row", gap: space.sm }} accessible accessibilityLabel={closes(deadline)}>
+      {countdown(deadline, now).split(" ").map((part) => (
+        <View key={part.replace(/\d/g, "")} style={{ flex: 1, alignItems: "center", paddingVertical: space.md, borderRadius: radius.md, backgroundColor: urgent ? c.raised : c.soft }}>
+          <Pop when={part}>
+            <T v="display" tone={urgent ? "urgent" : "ink"} style={{ fontVariant: ["tabular-nums"] }}>{part.replace(/\D+$/, "")}</T>
+          </Pop>
+          <T v="tiny" tone="muted">{{ d: "days", h: "hours", m: "min", s: "sec" }[part.replace(/^\d+/, "")] ?? part}</T>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <View style={{ gap: space.md }}>
+      <T v="headline" accessibilityRole="header">{title}</T>
+      {children}
+    </View>
+  );
+}
+
+/** One fact with its icon: when, or where. */
+function Fact({ icon, title, note }: { icon: keyof typeof PATHS; title: string; note?: string }) {
+  const c = useColors();
+  return (
+    <View style={{ flexDirection: "row", gap: space.lg, alignItems: "center" }}>
+      <View style={{ width: 48, height: 48, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}>
+        <Icon name={icon} color={c.accent} />
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <T v="label" selectable>{title}</T>
+        {note && <T v="small" tone="muted">{note}</T>}
+      </View>
+    </View>
+  );
+}
+
+function Event({ e, all, platforms, saved, onSave }: { e: Hackathon; all: Hackathon[]; platforms: Parameters<typeof platformName>[1]; saved: string[]; onSave: (id: string) => void }) {
+  const c = useColors();
+  const inset = useSafeAreaInsets();
+  const [room, setRoom] = useState(0);
+  const [scrolled, setScrolled] = useState(false);
+  const [told, setTold] = useState<Story | null>(() => read<Story | null>(`story:${e.id}`, null));
+  const [more, setMore] = useState(false);
+  const talk = useTalk(e.id);
+  useEffect(() => {
+    get<Story>(`events/${encodeURIComponent(e.id)}`).then(
+      (next) => {
+        setTold(next);
+        write(`story:${e.id}`, next);
+      },
+      (problem) => console.warn(`story not loaded: ${problem.message}`),
+    );
+  }, [e.id]);
+  const deadline = lastMinute(e.registrationDeadline);
+  const left = daysLeft(deadline);
+  const where = e.mode === "online" ? "Online, join from anywhere" : [...new Set([e.venue, ...[e.city, e.state, e.country].filter((v) => v && !e.venue?.toLowerCase().includes(v.toLowerCase()))].filter(Boolean))].join(", ").replace(/,(?=\p{L})/gu, ", ") || NONE;
+  // a place we can point a map at: never for an online event, and never a placeholder like "TBA"
+  const venue = e.venue && !/^(tba|tbd|online|virtual|to be |not )/i.test(e.venue.trim()) ? e.venue : null;
+  const spot = e.mode !== "online" && (venue || e.city) ? where : null;
+  const q = spot ? encodeURIComponent(spot) : "";
+  const listedOn = [...new Set(e.links.map((l) => platformName(l.source, platforms)))].join(", ");
+
+  const link = PUBLIC_SITE ? `${PUBLIC_SITE}/event/${e.id}` : e.links[0]!.url;
+  const invite = `${e.title}${deadline ? `: registration closes ${day(deadline)}` : ""}. Want to team up?`;
+  const send = () => Share.share({ message: `${invite}\n${link}` }).catch(() => {});
+  const stamp = (t: number) => new Date(t).toISOString().replace(/[-:]|\.\d{3}/g, "");
+  const calendar = () => {
+    const end = Date.parse(deadline!);
+    const text = `Registration closes ${moment(deadline)}. Check the official page: ${e.links[0]!.url}`;
+    Linking.openURL(`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`Register: ${e.title}`)}&dates=${stamp(end - 3_600_000)}/${stamp(end)}&details=${encodeURIComponent(text)}`);
+  };
+
+  const steps = [
+    ...(deadline ? [{ name: "Registration closes", at: deadline, when: moment(deadline) }] : []),
+    ...(told?.rounds ?? []).filter((r) => r.start || r.end).map((r) => ({ name: r.name, at: (r.start ?? r.end)!, when: r.start && r.end && day(r.start) !== day(r.end) ? `${day(r.start)} to ${day(r.end)}` : day(r.start ?? r.end) })),
+    // rounds already tell when it happens
+    ...(told?.rounds.length ? [] : [e.startsAt && { name: "Hacking starts", at: e.startsAt, when: day(e.startsAt) }, e.endsAt && { name: "It wraps up", at: e.endsAt, when: day(e.endsAt) }].flatMap((s) => s || [])),
+  ].sort((a, b) => a.at.localeCompare(b.at));
+
+  const stats: [string, string][] = [
+    ["Prize", e.prize?.replace(" in listed cash prizes", " cash") ?? NONE],
+    ["Team size", teamSize(e) ?? NONE],
+    ["Entry", e.isFree === null ? NONE : e.isFree ? "Free" : "Paid"],
+    ["Runs", runs(e) ?? NONE],
+    ...(told?.joined ? [["Signed up", told.joined.toLocaleString("en-IN")] as [string, string]] : []),
+    ...(e.audience ? [["Limited to", e.audience] as [string, string]] : []),
+  ];
+  // same city first, then the same mode; the list is already in deadline order
+  const similar = [...all.filter((x) => x.id !== e.id && x.city && x.city === e.city), ...all.filter((x) => x.id !== e.id && x.mode === e.mode && (x.country === e.country || x.mode === "online") && x.city !== e.city)].slice(0, 3);
+
+  const paragraphs = told?.about?.text.split(/\n{2,}/).filter(Boolean) ?? [e.description];
+  // the first screenful stays open; the rest waits behind "Read more"
+  let cut = 0;
+  for (let shown = 0; cut < paragraphs.length && shown < 700; cut++) shown += paragraphs[cut]!.length;
+
+  const panel = { borderRadius: radius.lg, backgroundColor: c.card, padding: space.lg, gap: space.md };
+  // two columns once there is room for reading beside registering
+  const two = room >= 860;
+  const phone = room > 0 && room < 600;
+  const has = saved.includes(e.id);
+
+  const poster = (
+    <Enter from={0}>
+      <Poster src={e.poster} title={e.title} big style={{ aspectRatio: 1.85, borderRadius: phone ? 0 : radius.lg, ...(phone && { marginHorizontal: -space.lg }) }} />
+    </Enter>
+  );
+  const intro = (
+    <Enter order={2} style={{ gap: space.lg }}>
+      <View style={{ gap: space.md }}>
+        <T v="display" accessibilityRole="header" selectable>{e.title}</T>
+        {(e.mode || !!told?.themes.length) && (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+            {e.mode && <Tag title={MODE_NAMES[e.mode]} tone="accent" />}
+            {told?.themes.slice(0, 4).map((t) => <Tag key={t} title={t} />)}
+          </View>
+        )}
+      </View>
+      <Fact icon="calendar" title={deadline ? `Registration ${left !== null && left <= 1 ? closes(deadline).toLowerCase() : `closes ${day(deadline)}`}` : "Deadline not announced"} note={deadline ? moment(deadline)! : "Check the official page."} />
+      <Fact icon={e.mode === "online" ? "globe" : "pin"} title={where === NONE ? "Place not announced" : where} />
+    </Enter>
+  );
+  const facts = (
+    <View style={[panel, { flexDirection: "row", flexWrap: "wrap", gap: 0, paddingVertical: space.sm }]}>
+      {stats.map(([name, value]) => (
+        <View key={name} style={{ width: "50%", paddingVertical: space.sm, paddingRight: space.md, gap: 2 }}>
+          <T v="tiny" tone="muted">{name}</T>
+          <T v="label" selectable>{value}</T>
+        </View>
+      ))}
+    </View>
+  );
+  const shares: [keyof typeof PATHS, string, string, () => void][] = [
+    ["share", "Share", "Send to your team", send],
+    ["whatsapp", "WhatsApp", "Share on WhatsApp", () => Linking.openURL(`https://wa.me/?text=${encodeURIComponent(`${invite}\n${link}`)}`)],
+    ["telegram", "Telegram", "Share on Telegram", () => Linking.openURL(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(invite)}`)],
+    ["linkedin", "LinkedIn", "Share on LinkedIn", () => Linking.openURL(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(link)}`)],
+  ];
+  const sharing = (
+    <View style={{ flexDirection: "row" }}>
+      {shares.map(([icon, name, label, press]) => (
+        <Tap key={name} onPress={press} label={label} style={{ flex: 1, alignItems: "center", gap: space.xs, paddingVertical: space.sm, borderRadius: radius.md }}>
+          <View style={{ width: 48, height: 48, borderRadius: radius.full, alignItems: "center", justifyContent: "center", backgroundColor: c.raised }}>
+            <Icon name={icon} />
+          </View>
+          <T v="tiny" tone="muted">{name}</T>
+        </Tap>
+      ))}
+    </View>
+  );
+  const registerButtons = e.links.map((l, i) => <Button key={l.url} quiet={i > 0} title={`Register on ${platformName(l.source, platforms)}`} onPress={() => Linking.openURL(l.url)} />);
+  const calendarButton = deadline && <Button quiet icon="calendar" title="Add to calendar" onPress={calendar} />;
+
+  const reading = (
+    <>
+      {steps.length > 0 && (
+        <Section title="The run sheet">
+          <View style={[panel, { gap: 0 }]}>
+            {steps.map((s, i) => {
+              const past = Date.parse(s.at) < Date.now();
+              return (
+                <View key={`${s.name}${s.at}`} style={{ flexDirection: "row", gap: space.md }}>
+                  <View style={{ alignItems: "center", width: 12 }}>
+                    <View style={{ width: 12, height: 12, borderRadius: radius.full, marginTop: 4, backgroundColor: past ? c.line : c.accent }} />
+                    {i < steps.length - 1 && <View style={{ flex: 1, width: 2, backgroundColor: c.line }} />}
+                  </View>
+                  <View style={{ flex: 1, paddingBottom: i < steps.length - 1 ? space.lg : 0, opacity: past ? 0.6 : 1 }}>
+                    <T v="label">{s.name}</T>
+                    <T v="small" tone="muted">{s.when}</T>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        </Section>
+      )}
+
+      {!!told?.prizes.length && (
+        <Section title="What you can win">
+          <View style={panel}>
+            {told.prizes.map((p, i) => (
+              <View key={i} style={{ flexDirection: "row", gap: space.md }}>
+                <View style={{ paddingTop: 2 }}>
+                  <Icon name="trophy" size={18} color={c.accent} />
+                </View>
+                <T style={{ flex: 1 }}>{p}</T>
+              </View>
+            ))}
+          </View>
+        </Section>
+      )}
+
+      <Section title="About">
+        {paragraphs.slice(0, more ? paragraphs.length : cut).map((p, i) => <T key={i} selectable>{p}</T>)}
+        {paragraphs.length > cut && (
+          <Button quiet title={more ? "Read less" : "Read more"} style={{ alignSelf: "flex-start", minHeight: 44 }} onPress={() => {
+            shuffle();
+            setMore(!more);
+          }} />
+        )}
+        {told?.about && (
+          <Tap flat onPress={() => Linking.openURL(told.about!.url)} role="link" style={{ minHeight: 48, justifyContent: "center" }}>
+            <T v="small" tone="muted">As written on {platformName(told.about.source, platforms)}. Contact details are left out. <T v="small" tone="accent">Read it there</T></T>
+          </Tap>
+        )}
+      </Section>
+
+      {!!told?.eligibility.length && (
+        <Section title="Who can join">
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>{told.eligibility.map((x) => <Tag key={x} title={x} />)}</View>
+        </Section>
+      )}
+
+      <TeamUp id={e.id} solo={e.teamMax === 1} />
+
+      <Section title={talk.said?.comments.length ? `Comments (${talk.said.comments.length})` : "Comments"}>
+        <Comments talk={talk} />
+      </Section>
+
+      {/* a small preview, low on the page: useful, but never in the way of registering */}
+      {spot && (
+        <Section title="Where it happens">
+          <View style={{ height: 180, borderRadius: radius.lg, overflow: "hidden", backgroundColor: c.raised }}>
+            <WebView
+              source={{ html: `<meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,iframe{margin:0;border:0;width:100%;height:100%;overflow:hidden}</style><iframe src="https://www.google.com/maps?q=${q}&output=embed" referrerpolicy="no-referrer"></iframe>`, baseUrl: "https://www.google.com" }}
+              // the preview stays a preview: anything tapped inside it opens in the phone's own apps
+              onShouldStartLoadWithRequest={(r) => {
+                if (r.url.startsWith("about:") || r.url === "https://www.google.com/" || r.url.includes("output=embed")) return true;
+                if (/^https:\/\//.test(r.url)) Linking.openURL(r.url);
+                return false;
+              }}
+              nestedScrollEnabled
+              accessibilityLabel={`Map of ${spot}`}
+            />
+          </View>
+          {!venue && <T v="small" tone="muted">The exact venue is not announced, so this shows the city.</T>}
+          <View style={{ flexDirection: "row", gap: space.md }}>
+            <Button quiet icon="locate" title="Directions" onPress={() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${q}`)} style={{ flex: 1 }} />
+            <Button quiet icon="map" title="Google Maps" onPress={() => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${q}`)} style={{ flex: 1 }} />
+          </View>
+        </Section>
+      )}
+
+      <View style={{ gap: space.xs }}>
+        {e.organiser && <T v="small" tone="muted">Hosted by <T v="small">{e.organiser}</T></T>}
+        <T v="small" tone="muted">Listed on {listedOn}. Last checked {moment(e.lastSeenAt)}.</T>
+      </View>
+
+      {similar.length > 0 && (
+        <Section title={similar[0]!.city === e.city && e.city ? `Also in ${e.city}` : "More to hack on"}>
+          <View style={{ gap: space.sm }}>
+            {similar.map((x) => <EventCard key={x.id} e={x} platforms={platforms} row saved={saved.includes(x.id)} onSave={onSave} />)}
+          </View>
+        </Section>
+      )}
+    </>
+  );
+
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }} onLayout={(x) => setRoom(x.nativeEvent.layout.width)}>
+      <Stack.Screen
+        options={{
+          // the name moves up into the bar once it has scrolled away
+          title: scrolled ? e.title : "",
+          headerRight: () => (
+            <View style={{ flexDirection: "row" }}>
+              <Pop when={has}>
+                <IconButton name="save" label={`${has ? "Remove" : "Save"} ${e.title}`} state={{ selected: has }} color={has ? c.accent : c.ink} fill={has ? c.accent : "none"} onPress={() => onSave(e.id)} />
+              </Pop>
+              <IconButton name="share" label="Share" onPress={send} />
+            </View>
+          ),
+        }}
+      />
+      {two ? (
+        <View style={{ flex: 1, flexDirection: "row", justifyContent: "center", gap: space.xl, paddingHorizontal: space.xl }}>
+          <Aurora art={e.poster} />
+          <ScrollView style={{ flex: 1, maxWidth: 720 }} contentContainerStyle={{ gap: space.xl, paddingTop: space.sm, paddingBottom: inset.bottom + space.xxl }} onScroll={(x) => setScrolled(x.nativeEvent.contentOffset.y > 260)} scrollEventThrottle={32} showsVerticalScrollIndicator={false}>
+            {poster}
+            {intro}
+            {reading}
+          </ScrollView>
+          {/* registering stays on screen however far the reading goes */}
+          <ScrollView style={{ width: 360, flexGrow: 0 }} contentContainerStyle={{ gap: space.lg, paddingTop: space.sm, paddingBottom: inset.bottom + space.xl }} showsVerticalScrollIndicator={false}>
+            <View style={panel}>
+              {deadline && <Countdown deadline={deadline} urgent={left !== null && left <= 3} />}
+              {registerButtons}
+              {calendarButton}
+            </View>
+            <Votes talk={talk} />
+            {facts}
+            {sharing}
+          </ScrollView>
+        </View>
+      ) : (
+        <>
+          <Behind of="event">
+          <Aurora art={e.poster} />
+          <ScrollView contentContainerStyle={{ alignItems: "center", paddingBottom: inset.bottom + 96 }} onScroll={(x) => setScrolled(x.nativeEvent.contentOffset.y > 220)} scrollEventThrottle={32}>
+            <View style={{ width: "100%", maxWidth: 720, paddingHorizontal: space.lg, paddingTop: phone ? 0 : space.sm, gap: space.xl }}>
+              {poster}
+              {intro}
+              {deadline && <Countdown deadline={deadline} urgent={left !== null && left <= 3} />}
+              <Votes talk={talk} />
+              {facts}
+              <View style={{ gap: space.sm }}>
+                {calendarButton}
+                {sharing}
+              </View>
+              {reading}
+            </View>
+          </ScrollView>
+          </Behind>
+          {/* the one thing to do here, always under the thumb, on glass over the page */}
+          <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: inset.bottom + space.md, borderTopWidth: 1, borderColor: c.edge, alignItems: "center" }}>
+            <Glass of="event" />
+            <View style={{ width: "100%", maxWidth: 688, gap: space.sm }}>{registerButtons}</View>
+          </View>
+        </>
+      )}
+    </View>
+  );
+}

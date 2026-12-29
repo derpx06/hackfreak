@@ -195,11 +195,38 @@ async function account(db: Db, who: Identity): Promise<User> {
   }
 }
 
+async function begin(db: Db, user: string, now: Date): Promise<string> {
+  const token = random();
+  await sessions(db).insertOne({ _id: sha256(token), user, expires: new Date(now.getTime() + SESSION_DAYS * 86_400_000) });
+  return token;
+}
+
 export async function signIn(db: Db, who: Identity, now = new Date()): Promise<{ token: string; user: User }> {
   const user = await account(db, who);
-  const token = random();
-  await sessions(db).insertOne({ _id: sha256(token), user: user._id, expires: new Date(now.getTime() + SESSION_DAYS * 86_400_000) });
-  return { token, user };
+  return { token: await begin(db, user._id, now), user };
+}
+
+/**
+ * The phone app signs in through the phone's browser, which hands it a code by opening an app link. Another app
+ * could catch that link, so the code is good once, for two minutes, and only with the secret whose hash the
+ * app sent when it started (PKCE again, this time between the app and us).
+ */
+type Handoff = { _id: string; user: string; challenge: string; expires: Date };
+const handoffs = (db: Db) => db.collection<Handoff>("handoffs");
+export const isChallenge = (value: unknown): value is string => typeof value === "string" && /^[\w-]{43}$/.test(value);
+
+export async function handOff(db: Db, who: Identity, challenge: string, now = new Date()): Promise<string> {
+  const user = await account(db, who);
+  const code = random();
+  await handoffs(db).insertOne({ _id: sha256(code), user: user._id, challenge, expires: new Date(now.getTime() + 120_000) });
+  return code;
+}
+
+export async function takeOver(db: Db, code: unknown, verifier: unknown, now = new Date()): Promise<string | null> {
+  if (typeof code !== "string" || typeof verifier !== "string") return null;
+  // taken out whatever the answer: a wrong secret does not get a second try
+  const found = await handoffs(db).findOneAndDelete({ _id: sha256(code) });
+  return found && found.expires > now && found.challenge === sha256(verifier) ? begin(db, found.user, now) : null;
 }
 
 export const hasGoogle = (user: User) => !!user.google || !user._id.startsWith("gh-");

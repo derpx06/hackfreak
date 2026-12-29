@@ -218,6 +218,9 @@ export async function database(): Promise<Db> {
         db.collection("users").createIndex({ "github.id": 1 }, { unique: true, partialFilterExpression: { "github.id": { $type: "number" } } }),
         db.collection("messages").createIndex({ chat: 1, at: 1 }),
         db.collection("messages").createIndex({ to: 1, read: 1 }),
+        db.collection("handoffs").createIndex({ expires: 1 }, { expireAfterSeconds: 0 }),
+        db.collection("votes").createIndex({ event: 1 }),
+        db.collection("comments").createIndex({ event: 1, at: -1 }),
       ]);
     } catch (e) {
       await client.close().catch(() => {});
