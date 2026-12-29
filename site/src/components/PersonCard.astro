@@ -1,26 +1,20 @@
 ---
 import Avatar from "./Avatar.astro";
-import Icon from "./Icon.astro";
 import type { Found } from "../../../src/people.ts";
 
 interface Props { found: Found; level?: "h2" | "h3" }
 const { found: { user: u, reasons, events }, level = "h2" } = Astro.props;
 const Heading = level;
-const from = [u.college, u.city].filter(Boolean).join(", ");
-const knows = [...new Set([...u.skills, ...(u.github?.languages ?? [])])].slice(0, 6);
+const from = [u.college, u.year, u.city].filter(Boolean).join(", ");
+const does = [...new Set([...(u.roles ?? []), ...u.skills, ...(u.github?.languages ?? [])])].slice(0, 5).join(", ");
 ---
+{/* who, what they do, why they fit; the rest is on their profile, one tap away */}
 <article class="who card">
-  <header>
-    <Avatar name={u.name} src={u.picture ?? u.github?.avatar ?? null} />
-    <div>
-      <Heading><a href={`/people/${encodeURIComponent(u._id)}`}>{u.name}</a></Heading>
-      {from && <p>{from}</p>}
-    </div>
-  </header>
-  {u.roles && u.roles.length > 0 && <ul class="pills roles" aria-label="Roles">{u.roles.map((r) => <li>{r}</li>)}</ul>}
-  {(u.about ?? u.github?.bio) && <p class="about">{u.about ?? u.github!.bio}</p>}
-  {knows.length > 0 && <p class="knows"><Icon name="code" /><span>{knows.join(", ")}</span></p>}
-  {u.github && <p class="knows"><Icon name="link" /><span>{u.github.repoCount} public {u.github.repoCount === 1 ? "repository" : "repositories"} on GitHub</span></p>}
-  <p class="wants">{events.length ? `Looking at ${events.slice(0, 2).join(", ")}${events.length > 2 ? ` and ${events.length - 2} more` : ""}` : "Open to any hackathon"}</p>
-  {reasons.length > 0 && <ul class="why">{reasons.map((r) => <li><Icon name="check" />{r}</li>)}</ul>}
+  <Avatar name={u.name} src={u.picture ?? u.github?.avatar ?? null} />
+  <div>
+    <Heading><a href={`/people/${encodeURIComponent(u._id)}`}>{u.name}</a></Heading>
+    {from && <p>{from}</p>}
+    {does && <p>{does}</p>}
+    {reasons.length > 0 ? <p class="why">{reasons.slice(0, 2).join(". ")}</p> : events.length > 0 && <p>Looking at {events[0]}</p>}
+  </div>
 </article>

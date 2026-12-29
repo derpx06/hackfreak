@@ -26,28 +26,28 @@ const next = encodeURIComponent(back);
 const reachable = t.you === "owner" || t.you === "member" || t.you === "invited" || (t.live && t.open && t.spots > 0);
 ---
 <article class="team card" id={`team-${t.id}`}>
+  <p class:list={["seats", { free: t.live && t.open && t.spots > 0 }]}>{seats}</p>
   {named && <p class="team-event">{t.live ? <a href={`/event/${t.event}`}>{t.eventTitle}</a> : t.eventTitle}</p>}
   <Heading>{t.owner ? `${t.owner.name}'s team` : "A team looking for people"}</Heading>
-  <p>{t.building}</p>
+  <p class="idea">{t.building}</p>
   {t.wanted.length > 0 && (
-    <Fragment>
-      <p class="small">Looking for</p>
+    <div class="needs">
+      <span class="small">Needs</span>
       <ul class="pills">{t.wanted.map((s) => <li>{s}</li>)}</ul>
-    </Fragment>
+    </div>
   )}
-  <p><b>{seats}</b></p>
 
   {t.members.length > 0 ? (
     <ul class="people" aria-label="Team members">
       {t.members.map((m) => (
         <li>
-          <Person p={m} open />
+          <Person p={m} open slim />
           {t.you === "owner" && m.id !== user?._id && <Act to="remove" team={t.id} back={back} user={m.id} label="Remove" about={m.name} secondary />}
         </li>
       ))}
     </ul>
   ) : (
-    t.owner && <Person p={t.owner} open={reachable} />
+    t.owner && <Person p={t.owner} open={reachable} slim />
   )}
 
   {t.requests.length > 0 && (
@@ -83,13 +83,16 @@ const reachable = t.you === "owner" || t.you === "member" || t.you === "invited"
   )}
 
   {t.you === "owner" && (
-    <div class="row">
+    <details>
+      <summary>Manage team</summary>
+      <div class="row">
       {t.open ? <Act to="close" team={t.id} back={back} label="Stop taking requests" secondary /> : <Act to="open" team={t.id} back={back} label="Take requests again" secondary />}
       <details>
         <summary>Delete team</summary>
         <Act to="delete" team={t.id} back={back} label="Yes, delete it" secondary />
       </details>
-    </div>
+      </div>
+    </details>
   )}
   {t.you === "member" && (
     <details>

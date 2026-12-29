@@ -8,7 +8,7 @@ import { rules } from "@/alerts";
 import { Aurora } from "@/components/aurora";
 import { EventCard } from "@/components/event-card";
 import { PAD } from "@/components/event-list";
-import { say } from "@/components/snack";
+import { sorry } from "@/components/snack";
 import { Chip, Icon, T } from "@/components/ui";
 import { cleared, useData } from "@/data";
 import { Pop } from "@/motion";
@@ -47,7 +47,7 @@ export default function Alerts() {
     const at = await locate();
     setFinding(false);
     if (at) change({ near: at, city: [] });
-    else say("Your location is not available. Pick a city instead.");
+    else sorry("Your location is not available. Pick a city instead.");
   };
   const toggle = (key: "city" | "topic", value: string) => change({ [key]: r[key].includes(value) ? r[key].filter((v) => v !== value) : [...r[key], value], ...(key === "city" && { near: "" }) });
 

@@ -2,9 +2,10 @@
 import { randomUUID } from "node:crypto";
 import type { Db } from "mongodb";
 import { z } from "zod";
-import { clean, isLive } from "./pipeline/normalise.ts";
+import { cityName, clean, isLive } from "./pipeline/normalise.ts";
 import type { Hackathon } from "./schema.ts";
-import { ROLES, type GitHub, type User } from "./shapes.ts";
+import { readCities } from "./store.ts";
+import { GOALS, HACKS, MAX_ACHIEVEMENTS, ROLES, TIMES, YEARS, type Card, type Person, type User } from "./shapes.ts";
 
 export const DAILY_LIMIT = 20; // teams started, requests, invites and hellos sent, per person per India day
 export const MAX_SPOTS = 9; // when the event does not say its team size
@@ -12,7 +13,7 @@ export const MAX_WAITING = 30; // unanswered requests one team can hold
 
 export { ROLES };
 
-export type { GitHub, User } from "./shapes.ts";
+export type { Card, GitHub, Person, User } from "./shapes.ts";
 export type Team = {
   _id: string;
   event: string;
@@ -64,6 +65,9 @@ const contactUrl = z
   .refine((v) => URL.canParse(v) && !new URL(v).username && !new URL(v).password)
   .transform((v) => new URL(v).href);
 
+/** One of a list, or nothing. */
+const pick = (from: readonly string[]) => z.string().default("").refine((v) => !v || from.includes(v)).transform((v) => v || null);
+
 const ProfileForm = z.object({
   college: text(80),
   city: text(60),
@@ -78,6 +82,18 @@ const ProfileForm = z.object({
     .refine((v) => !v || linkedinUrl(v) !== null)
     .transform((v) => (v ? linkedinUrl(v) : null)),
   contact: z.union([z.literal("").transform(() => null), contactUrl]).default(null),
+  site: z.union([z.literal("").transform(() => null), z.string().trim().transform((v) => (/^https?:/i.test(v) ? v.replace(/^http:/i, "https:") : `https://${v}`)).pipe(contactUrl)]).default(null),
+  year: pick(YEARS),
+  hacks: pick(HACKS),
+  goal: pick(GOALS),
+  time: pick(TIMES),
+  // one to a line
+  achievements: z
+    .string()
+    .max(1000)
+    .default("")
+    .transform((v) => v.split(/\r?\n/).flatMap((line) => clean(line, 160) ?? []))
+    .pipe(z.array(z.string()).max(MAX_ACHIEVEMENTS)),
   open: z.literal("on").optional().transform((v) => !!v),
   lookingFor: z.array(z.string().max(100)).max(20).default([]),
   adult: z.literal("on"),
@@ -90,6 +106,12 @@ const PROFILE_ERRORS: Record<string, string> = {
   roles: "Roles: pick from the list.",
   linkedin: "LinkedIn: your profile's address, like linkedin.com/in/your-name",
   contact: "Contact link: a full web address starting with https://",
+  site: "GitHub or portfolio: a web address, like github.com/your-name",
+  year: "Year: pick from the list.",
+  hacks: "Hackathons so far: pick from the list.",
+  goal: "What you want: pick from the list.",
+  time: "Time: pick from the list.",
+  achievements: "Achievements: five lines at most.",
   lookingFor: "Too many hackathons picked.",
   adult: "Teams are only for people who are 18 or older. Tick the box to confirm.",
 };
@@ -99,8 +121,12 @@ export async function saveProfile(db: Db, id: string, form: Record<string, unkno
   const input = ProfileForm.safeParse(form);
   if (!input.success) return [...new Set(input.error.issues.map((i) => PROFILE_ERRORS[String(i.path[0])]!))];
   const { adult, ...profile } = input.data;
+  // "Bangalore" and "bengaluru" are one place; its middle is what "near me" measures from
+  const known = cityName(profile.city, readCities());
+  const { locate } = await import("./pipeline/geo.ts");
+  const place = { city: known ?? profile.city, at: locate(known, null, readCities()) };
   // one write: a confirmed age is never saved without the rest beside it. $literal keeps "$..." as text
-  const typed = Object.fromEntries(Object.entries({ ...profile, updatedAt: now.toISOString() }).map(([name, value]) => [name, { $literal: value }]));
+  const typed = Object.fromEntries(Object.entries({ ...profile, ...place, updatedAt: now.toISOString() }).map(([name, value]) => [name, { $literal: value }]));
   await users(db).updateOne({ _id: id }, [{ $set: { ...typed, adultAt: { $ifNull: ["$adultAt", now.toISOString()] } } }]);
   return [];
 }
@@ -333,23 +359,9 @@ export async function looking(db: Db, events: Hackathon[], filter: { event?: str
 export const theirs = (db: Db, id: string, event?: string) =>
   teams(db).find({ $or: [{ members: id }, { "requests.user": id }, { "invites.user": id }, { declined: id }], ...(event && { event }) }, { sort: { createdAt: -1 } }).toArray();
 
-export type Person = Pick<User, "name" | "picture" | "college" | "city" | "skills" | "contact"> & { id: string; roles: string[]; github: GitHub | null };
-
 export const person = (u: User, contact: string | null = null): Person => ({
   id: u._id, name: u.name, picture: u.picture ?? u.github?.avatar ?? null, college: u.college, city: u.city, skills: u.skills, roles: u.roles ?? [], github: u.github ?? null, contact,
 });
-
-export type Card = Pick<Team, "event" | "eventTitle" | "building" | "wanted" | "spots" | "open"> & {
-  id: string;
-  live: boolean;
-  you: "owner" | "member" | "asked" | "invited" | "declined" | null;
-  /** the note that came with your invite */
-  invite: string;
-  owner: Person | null;
-  members: Person[];
-  requests: (Person & { note: string })[];
-  invited: Person[];
-};
 
 /**
  * What one viewer may see; pages render nothing else. Names are for people who confirmed their age,

@@ -17,7 +17,7 @@ The site is on http://localhost:4321 (`PORT=8080 docker compose ...` for another
 - Filters that combine: mode, city, state, distance, registration and start dates, team size, entry fee, prize, theme, platform. Several values at once, and the address can be shared. What is applied shows as chips that come off one at a time or all at once; "All filters" opens them as a list, one screen each.
 - Save hackathons (kept in your browser), add a deadline to your calendar, and send one to your team on WhatsApp, Telegram, LinkedIn, X or email.
 - Events held in person show a small Google Maps preview with directions. The preview loads from Google, so Google sees that visit to that page; nothing else on the site does this.
-- Find teammates (when sign-in is set up): sign in with Google or GitHub, sync your public projects, add LinkedIn, and switch on "Looking for a team" for any hackathon or chosen ones. Browse people by hackathon, role, skill, college or city, best fit first with the reason shown.
+- Find teammates (when sign-in is set up): sign in with Google or GitHub, sync your public projects, add LinkedIn, and switch on "Looking for a team" for any hackathon or chosen ones. Browse people by hackathon, role, skill, college or city, best fit first with the reason shown, or nearest to your city, or those who do what you do not. Year, achievements, hackathons so far and what you go for are optional.
 - Say hi, or invite someone to your team. Chat opens only after they say yes. Block and report on every profile and chat.
 - Teams: start one on an event, ask to join, accept or decline.
 - A grid or list of events under a "Closing soon" feature with the next ones queued beside it, search and filters, in light and dark, for phone and desktop, keyboard and screen reader friendly. Filtering works without JavaScript.
@@ -43,7 +43,7 @@ In `app/`, built with Expo. It reads the same events through `/api/v1/` and filt
 - **Settings**: everything that can be set, in one place: your account, light or dark, and each kind of notification (new hackathons, closing reminders, messages).
 - **Alerts** (in Settings): a notification when a new hackathon fits your rules (online or in person, near you, cities, free or paid, prize, themes, quiet at night). The rules and your place stay on the phone; the app asks for the list every hour or so in the background, which Android may delay to save battery.
 - **Votes and comments** on every hackathon. Links, emails and phone numbers are taken out of comments, and one that three people report is hidden from then on (`npm run reports` shows you who and why).
-- **People**: sign in with Google or GitHub, make a profile with your LinkedIn, find teammates, say hi, chat once they accept, block and report. The rules are the website's own. Starting and running a team is still only on the website; an invite to one can be answered in the app.
+- **People** (a side feature; hackathons come first): the app asks for a Google or GitHub sign-in once, when the website has keys for it. A profile is asked for only when somebody looks for a team. Each hackathon has one "Find a team" row, which opens the people who want it and the teams with room: list yourself, start a team, invite, ask to join, answer, chat, block and report. People can be sorted by best fit, nearest city or who fills your gaps. The rules are the website's own.
 
 Signing in needs nothing beyond the website's own keys (below): the app opens the website's sign-in in the phone's browser and gets a one-time code back.
 
@@ -71,6 +71,8 @@ JAVA_HOME=/usr/lib/jvm/java-17-openjdk ./gradlew app:bundleRelease \
 ```
 
 Play asks for a privacy policy and an address where an account can be deleted: `https://hackzy.in/privacy` and `https://hackzy.in/privacy#delete`. Set `SUPPORT_EMAIL` on the server to show a contact address on those pages; without it they point to the GitHub issues.
+
+Google reviews the app behind its sign-in, so give them a test account under "App access" in the Play Console.
 
 ## Sign-in, teammates and chat
 

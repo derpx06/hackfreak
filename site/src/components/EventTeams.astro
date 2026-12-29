@@ -39,7 +39,7 @@ const here = !!user?.lookingFor?.includes(event.id);
     {found.length ? (
       <div class="teams">{found.map((t) => <TeamCard team={t} back={back} taken={onOne} />)}</div>
     ) : (
-      <p>No team is looking for people here yet.</p>
+      <p class="small">No team is looking for people here yet.</p>
     )}
 
     {!onOne &&
@@ -65,11 +65,11 @@ const here = !!user?.lookingFor?.includes(event.id);
       ))}
     {user?.adultAt && (
       <div class="seeking">
-        <h3>People looking for a team</h3>
+        <h3>People looking</h3>
         {folk.length ? (
           <div class="folk">{folk.slice(0, 4).map((f) => <PersonCard found={f} level="h3" />)}</div>
         ) : (
-          <p>Nobody has put their hand up for this one yet.</p>
+          <p class="small">Nobody has put their hand up for this one yet.</p>
         )}
         <div class="row">
           <form method="post" action="/people/act">

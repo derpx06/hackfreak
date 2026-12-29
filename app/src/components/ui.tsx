@@ -1,9 +1,9 @@
 /** The few pieces every screen is made of. */
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Text, View, type AccessibilityState, type StyleProp, type TextProps, type ViewStyle } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { PATHS } from "@web/icons.ts";
-import { Springy } from "@/motion";
+import { Glide, Springy } from "@/motion";
 import { tick } from "@/touch";
 import { font, radius, type as scale, useColors, type Colors } from "@/theme";
 
@@ -53,11 +53,11 @@ export function IconButton({ name, label, onPress, color, bg, fill, state, size 
   );
 }
 
-export function Button({ title, icon, onPress, quiet, danger, style }: { title: string; icon?: keyof typeof PATHS; onPress: () => void; quiet?: boolean; danger?: boolean; style?: StyleProp<ViewStyle> }) {
+export function Button({ title, icon, onPress, quiet, danger, small, label, style }: { title: string; small?: boolean; label?: string; icon?: keyof typeof PATHS; onPress: () => void; quiet?: boolean; danger?: boolean; style?: StyleProp<ViewStyle> }) {
   const c = useColors();
   const ink = danger ? "#ffffff" : quiet ? c.ink : c.accentInk;
   return (
-    <Tap onPress={onPress} style={[{ minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 22, borderRadius: radius.full, backgroundColor: danger ? c.urgentFill : quiet ? c.raised : c.accent, boxShadow: quiet ? c.low : `${c.low}, inset 0 1px 0 rgba(255,255,255,0.35)` }, style]}>
+    <Tap onPress={onPress} label={label} style={[{ minHeight: small ? 44 : 52, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: small ? 16 : 22, borderRadius: radius.full, backgroundColor: danger ? c.urgentFill : quiet ? c.raised : c.accent, boxShadow: quiet ? c.low : `${c.low}, inset 0 1px 0 rgba(255,255,255,0.35)` }, style]}>
       {icon && <Icon name={icon} color={ink} size={18} />}
       <T v="label" style={{ color: ink, textAlign: "center", flexShrink: 1 }} numberOfLines={1}>{title}</T>
     </Tap>
@@ -70,11 +70,28 @@ export function Chip({ title, on, onPress, remove, icon, tint }: { title: string
   const [fill, ink] = on && tint ? tint : [on || remove ? c.soft : c.card, c.ink];
   const lead = on && !remove ? "check" : icon;
   return (
-    <Tap onPress={() => (tick(), onPress())} label={remove ? `Remove ${title}` : title} state={{ selected: !!on }} style={{ minHeight: 40, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 14, borderRadius: radius.full, backgroundColor: fill, borderWidth: 1, borderColor: on || remove ? "transparent" : c.line, boxShadow: c.low }}>
+    <Tap onPress={() => (tick(), onPress())} label={remove ? `Remove ${title}` : title} state={{ selected: !!on }} style={{ minWidth: 48, minHeight: 40, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, paddingHorizontal: 14, borderRadius: radius.full, backgroundColor: fill, borderWidth: 1, borderColor: on || remove ? "transparent" : c.line, boxShadow: c.low }}>
       {lead && <Icon name={lead} size={15} color={on ? ink : (tint?.[0] ?? c.accent)} />}
       <T v="small" style={{ color: ink }}>{title}</T>
       {remove && <Icon name="close" size={14} color={c.muted} />}
     </Tap>
+  );
+}
+
+/** One of a few, side by side; the mark slides over to the one picked. */
+export function Segments({ at, onPick, of }: { at: string; onPick: (key: string) => void; of: readonly (readonly [string, string])[] }) {
+  const c = useColors();
+  const [width, setWidth] = useState(0);
+  const one = (width - 8) / of.length;
+  return (
+    <View accessibilityRole="tablist" onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ flexDirection: "row", padding: 4, borderRadius: radius.full, backgroundColor: c.raised, alignSelf: "stretch", maxWidth: 460, boxShadow: "inset 0 1px 3px rgba(20,8,60,0.12)" }}>
+      {width > 0 && <Glide style={{ position: "absolute", top: 4, left: 4, width: one, height: 44, borderRadius: radius.full, backgroundColor: c.dark ? "#3d3560" : c.card, boxShadow: c.low, transform: [{ translateX: one * Math.max(0, of.findIndex(([key]) => key === at)) }] }} />}
+      {of.map(([key, name]) => (
+        <Tap key={key} role="tab" state={{ selected: key === at }} onPress={() => (tick(), onPick(key))} style={{ flex: 1, height: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.full }}>
+          <T v="label" numberOfLines={1} tone={key === at ? "ink" : "muted"}>{name}</T>
+        </Tap>
+      ))}
+    </View>
   );
 }
 

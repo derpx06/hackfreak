@@ -7,6 +7,7 @@ import type { Talk as Said } from "../../../src/shapes.ts";
 import { Crew } from "./crew";
 import { Avatar, Field } from "./form";
 import { say } from "./snack";
+import { inside, useTeams } from "./teams";
 import { Button, Icon, T, Tap } from "./ui";
 import { useAccount } from "@/account";
 import { get } from "@/api";
@@ -133,31 +134,24 @@ export function Comments({ talk: { said, failed, load, doing, known } }: { talk:
   );
 }
 
-/** Put yourself on the list for this hackathon, and see who else is on it. */
-export function TeamUp({ id, solo }: { id: string; solo: boolean }) {
+/** The way to a team for this hackathon, and how many are already looking. */
+export function TeamUp({ id }: { id: string }) {
   const c = useColors();
-  const { me, act, reload } = useAccount();
-  const on = !!me?.lookingFor.includes(id);
-  if (solo) return null;
-  const go = async () => {
-    if (!me) return router.push("/signin");
-    if (!me.ready) return router.push("/profile");
-    await act({ do: on ? "unlook" : "look", event: id });
-    await reload();
-  };
+  const { me } = useAccount();
+  const { found } = useTeams(id);
+  const own = found?.teams.find(inside);
+  const open = found?.teams.filter((t) => t.live && t.open && t.spots > 0 && !inside(t)).length ?? 0;
+  const some = (n: number, one: string) => n > 0 && `${n} ${one}${n === 1 ? "" : "s"}`;
+  const there = [some(found?.wanting ?? 0, "student"), some(open, "team")].filter(Boolean);
+  const text = own ? own.building : there.length ? `${there.join(" and ")} looking` : me?.lookingFor.includes(id) ? "You are on the list" : "Meet others who want this one";
   return (
-    <View style={{ padding: space.lg, gap: space.md, borderRadius: radius.lg, backgroundColor: c.soft }}>
-      <View style={{ flexDirection: "row", gap: space.md, alignItems: "center" }}>
-        <Icon name="team" color={c.accent} />
-        <View style={{ flex: 1 }}>
-          <T v="title">{on ? "You are on the list" : "Need a team for this one?"}</T>
-          <T v="small" tone="muted">{on ? "Students who want this hackathon can find you." : "Meet students who want to go too."}</T>
-        </View>
+    <Tap role="link" onPress={() => router.push({ pathname: "/looking", params: { event: id, tab: own ? "teams" : "" } })} label={`${own ? "Your team" : "Find a team"}. ${text}`} style={{ minHeight: 60, flexDirection: "row", gap: space.md, alignItems: "center", paddingHorizontal: space.lg, paddingVertical: space.sm, borderRadius: radius.md, backgroundColor: c.card, boxShadow: c.low }}>
+      <Icon name="team" color={c.accent} />
+      <View style={{ flex: 1 }}>
+        <T v="label">{own ? "Your team" : "Find a team"}</T>
+        <T v="small" tone="muted" numberOfLines={1}>{text}</T>
       </View>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-        <Button title="See who is looking" style={{ flexGrow: 1 }} onPress={() => (me && !me.ready ? router.push("/profile") : router.push({ pathname: "/looking", params: { event: id } }))} />
-        <Button quiet title={on ? "Take me off" : "List me"} style={{ flexGrow: 1 }} onPress={go} />
-      </View>
-    </View>
+      <Icon name="arrow" size={18} color={c.muted} />
+    </Tap>
   );
 }

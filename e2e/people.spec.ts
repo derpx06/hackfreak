@@ -11,6 +11,7 @@ const save = async (page: Page, college: string) => {
 /** The profile of one person, reached the way a student would: by college on the people page. */
 const find = async (page: Page, college: string, who: string) => {
   await page.goto("/people");
+  await page.getByText("Filters", { exact: true }).click();
   await page.getByLabel("College or city").fill(college);
   await page.getByRole("button", { name: "Show people" }).click();
   await page.getByRole("link", { name: who }).click();
@@ -52,9 +53,10 @@ test("two students find each other, chat only after a yes, team up, and can bloc
   await expect(b.getByRole("link", { name: `Message ${dev}` })).toHaveCount(0);
 
   await a.goto("/people");
+  await a.getByText("Filters", { exact: true }).click();
   await a.getByLabel("College or city").fill(college);
   await a.getByRole("button", { name: "Show people" }).click();
-  await expect(a.locator(".who")).toContainText("Brings Design, which you don't list");
+  await expect(a.locator(".who")).toContainText("Brings Design, which you don't do");
   await expect(a.locator(".who")).toContainText("Same college");
   await accessible(a);
 

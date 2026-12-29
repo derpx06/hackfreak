@@ -58,15 +58,16 @@ export function SignIn({ title = "Find your team", text = "Sign in to meet stude
         <T v="display" style={{ textAlign: "center" }} accessibilityRole="header">{title}</T>
         <T tone="muted" style={{ textAlign: "center" }}>{text}</T>
       </View>
+      {!known && !failed && <View style={{ height: 124, alignItems: "center", justifyContent: "center" }}><T tone="muted">One moment</T></View>}
       {ways.google && button("google", "Google", <Google />, "#ffffff", "#1f1f1f")}
       {ways.github && button("github", "GitHub", <GitHub color={c.dark ? "#0d0a18" : "#ffffff"} />, c.ink, c.bg)}
       {!ways.google && !ways.github &&
         (known && !failed ? (
-          <T v="small" tone="muted" style={{ textAlign: "center" }}>Sign in is not open yet. Browsing, saving and alerts work without it.</T>
+          <T v="small" tone="muted" style={{ textAlign: "center" }}>Sign in is not open yet. You can still browse, save and get alerts.</T>
         ) : failed ? (
           <Button quiet title="No connection. Try again" onPress={reload} />
         ) : null)}
-      {(ways.google || ways.github) && <T v="small" tone="muted" style={{ textAlign: "center" }}>We read your name and picture, never your email or contacts. You are on the list only if you switch it on. By signing in you accept the terms and privacy policy.</T>}
+      {(ways.google || ways.github) && <T v="small" tone="muted" style={{ textAlign: "center" }}>We read your name and picture, never your email or contacts. Others see you only once you publish a profile. By signing in you accept the terms and privacy policy.</T>}
       <Small />
     </View>
   );

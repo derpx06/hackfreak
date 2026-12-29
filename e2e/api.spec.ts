@@ -83,8 +83,31 @@ test("lets two people meet, chat, vote and comment from the app, and nobody else
   expect(JSON.stringify(seen)).not.toContain("98765");
   expect((await asha.get(`talk/${event}`)).comments[0].name).toBe(`ravi-${run}`);
 
+  // a team: started, seen without names by strangers, joined by request and by invite
+  const sasha = await phone(browser, `sasha-${run}`);
+  await sasha.put("me", { college: "PICT", city: "Pune", roles: ["Backend"], open: "on", adult: "on" });
+  const s = (await sasha.get("me")).me.id;
+  expect((await asha.act({ do: "create", event, building: "short", spots: 2 })).fine).toBe(false);
+  expect(await asha.act({ do: "create", event, building: "A bus tracker for campus", wanted: "React", spots: 2 })).toMatchObject({ said: "created", fine: true });
+  const mine = async (p: typeof asha) => (await p.get(`teams?event=${event}`)).teams.find((t: { building: string; you: string }) => t.building === "A bus tracker for campus" && (p !== asha || t.you === "owner"));
+  const team = (await mine(asha)).id;
+  const outside = (await (await request.get(`/api/v1/teams?event=${event}`)).json()).teams.find((t: { id: string }) => t.id === team);
+  expect(outside).toMatchObject({ owner: null, members: [], requests: [], you: null });
+  expect((await ravi.act({ do: "request", team, note: "I do React" })).said).toBe("asked");
+  expect((await asha.get("me")).inbox).toBe(1);
+  expect((await asha.get("inbox")).requests).toMatchObject([{ id: r, team, note: "I do React" }]);
+  expect((await sasha.act({ do: "accept", team, user: r })).fine).toBe(false); // the owner's alone
+  expect((await asha.get(`people/${s}`)).yours).toMatchObject([{ team, state: "open" }]);
+  expect((await asha.act({ do: "accept", team, user: r })).said).toBe("accepted");
+  expect((await asha.act({ do: "invite", team, user: s, note: "Backend?" })).said).toBe("invited");
+  expect((await sasha.get(`people/${a}`)).invites).toMatchObject([{ team, note: "Backend?" }]);
+  expect((await sasha.act({ do: "join", team })).said).toBe("joined");
+  expect((await mine(ravi)).members.map((m: { id: string }) => m.id)).toEqual([a, r, s]);
+  expect((await ravi.get("teams")).teams[0]).toMatchObject({ id: team, you: "member", spots: 0 });
+  await sasha.end("me");
+
   // no token, no cookie sign-in, no form posts from other sites
-  for (const path of ["people", "inbox", `people/${r}`, `chat/${r}`]) expect((await request.get(`/api/v1/${path}`)).status(), path).toBe(401);
+  for (const path of ["people", "teams", "inbox", `people/${r}`, `chat/${r}`]) expect((await request.get(`/api/v1/${path}`)).status(), path).toBe(401);
   expect((await request.post("/api/v1/act", { data: { do: "vote", event, v: 1 } })).status()).toBe(401);
   expect((await request.post("/api/v1/act", { form: { do: "vote" } })).status()).toBe(415);
 

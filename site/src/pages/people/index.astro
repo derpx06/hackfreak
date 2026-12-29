@@ -2,6 +2,7 @@
 import Crew from "../../components/Crew.astro";
 import GitHubButton from "../../components/GitHubButton.astro";
 import GoogleButton from "../../components/GoogleButton.astro";
+import Icon from "../../components/Icon.astro";
 import PersonCard from "../../components/PersonCard.astro";
 import Said from "../../components/Said.astro";
 import Tabs from "../../components/Tabs.astro";
@@ -19,7 +20,9 @@ const { events, status } = await readSite();
 const now = new Date();
 const live = new Set(events.filter((e) => isLive(e, now)).map((e) => e.id));
 const ask = (name: string) => (Astro.url.searchParams.get(name) ?? "").slice(0, 100);
-const filter = { event: ask("event"), role: ask("role"), skill: ask("skill"), place: ask("place") };
+const filter = { event: ask("event"), role: ask("role"), skill: ask("skill"), place: ask("place"), by: ask("by") };
+const FIRST = [["", "Best fit", "spark"], ["near", "Near me", "locate"], ["gaps", "Fills my gaps", "team"]] as const;
+const sorted = (by: string) => `/people?${new URLSearchParams(Object.entries({ ...filter, by }).filter(([, v]) => v))}`.replace(/\?$/, "");
 const filtered = Object.values(filter).some(Boolean);
 
 const all = user?.adultAt ? await people(await database(), user, events) : [];
@@ -31,7 +34,6 @@ const choices = events.filter((e) => picked.has(e.id) && live.has(e.id)).sort((a
 <Layout status={status} title="Find teammates" description="Students looking for a hackathon team.">
   <div class="page-head">
     <h1>Find teammates</h1>
-    <p>Students looking for a team, best fit for you first.</p>
   </div>
   <Tabs />
   <Said />
@@ -60,6 +62,11 @@ const choices = events.filter((e) => picked.has(e.id) && live.has(e.id)).sort((a
           <a class="button" href="/profile#looking">Show me to others</a>
         </p>
       )}
+      <nav class="first" aria-label="Who comes first">
+        {FIRST.map(([key, name, icon]) => <a href={sorted(key)} aria-current={key === filter.by ? "true" : undefined}><Icon name={icon} />{name}</a>)}
+      </nav>
+      <details class="narrow-down" open={filtered && !!(filter.event || filter.role || filter.skill || filter.place)}>
+      <summary><Icon name="sliders" />Filters</summary>
       <form class="finding" method="get" action="/people">
         <label>Hackathon
           <select name="event">
@@ -73,10 +80,12 @@ const choices = events.filter((e) => picked.has(e.id) && live.has(e.id)).sort((a
             {ROLES.map((r) => <option selected={r === filter.role}>{r}</option>)}
           </select>
         </label>
+        {filter.by && <input type="hidden" name="by" value={filter.by} />}
         <label>Skill<input class="narrow" type="search" name="skill" value={filter.skill} maxlength="40" placeholder="Python" /></label>
         <label>College or city<input class="narrow" type="search" name="place" value={filter.place} maxlength="60" placeholder="Pune" /></label>
         <button class="button">Show people</button>
       </form>
+      </details>
       {found.length ? (
         <Fragment>
           <p class="counted"><b>{found.length}</b> {found.length === 1 ? "person" : "people"} {filtered && <a href="/people">Clear filters</a>}</p>
@@ -87,7 +96,7 @@ const choices = events.filter((e) => picked.has(e.id) && live.has(e.id)).sort((a
         <div class="quiet">
           <Crew state="lost" size={190} />
           <h2>{filtered ? "Nobody matches" : "Nobody is looking yet"}</h2>
-          <p>{filtered ? "Try fewer filters." : "Be the first: switch yourself on and share the page with your class."}</p>
+          <p>{filtered ? filter.by === "near" && !user.at ? "Add your city to your profile first, so there is something to measure from." : "Try fewer filters." : "Be the first: switch yourself on and share the page with your class."}</p>
           <a class="button" href={filtered ? "/people" : "/profile#looking"}>{filtered ? "See everyone" : "Show me to others"}</a>
         </div>
       )}

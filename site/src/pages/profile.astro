@@ -8,7 +8,8 @@ import Layout from "../layouts/Layout.astro";
 import { authConfig, hasGoogle, safePath, unlinkGitHub } from "../../../src/auth.ts";
 import { isLive } from "../../../src/pipeline/normalise.ts";
 import { database, readSite } from "../../../src/store.ts";
-import { blocks, deleteAccount, ROLES, saveProfile, users } from "../../../src/teams.ts";
+import { GOALS, HACKS, ROLES, TIMES, YEARS } from "../../../src/shapes.ts";
+import { blocks, deleteAccount, saveProfile, users } from "../../../src/teams.ts";
 import { day } from "../lib/view.ts";
 
 const auth = authConfig();
@@ -47,7 +48,9 @@ if (posted) {
   }
   if (errors.length) Astro.response.status = 422;
 }
-const value = (name: "college" | "city" | "contact" | "about" | "linkedin") => String(typed?.get(name) ?? user[name] ?? "");
+const value = (name: "college" | "city" | "contact" | "about" | "linkedin" | "site" | "year" | "hacks" | "goal" | "time") => String(typed?.get(name) ?? user[name] ?? "");
+const achievements = String(typed?.get("achievements") ?? (user.achievements ?? []).join("\n"));
+const lists = [["year", "Year", YEARS], ["hacks", "Hackathons so far", HACKS], ["goal", "Why you go to hackathons", GOALS], ["time", "Time you can give", TIMES]] as const;
 const roles = typed ? typed.getAll("roles").map(String) : (user.roles ?? []);
 const skills = String(typed?.get("skills") ?? user.skills.join(", "));
 const gh = user.github;
@@ -98,8 +101,17 @@ const blocked = blockedIds.length ? await users(db).find({ _id: { $in: blockedId
       )}
       <label>College<input class="narrow" name="college" maxlength="80" value={value("college")} autocomplete="organization" /></label>
       <label>City<input class="narrow" name="city" maxlength="60" value={value("city")} autocomplete="address-level2" /></label>
-      <label>LinkedIn profile (optional)<input class="narrow" name="linkedin" maxlength="200" value={value("linkedin")} placeholder="linkedin.com/in/your-name" inputmode="url" /></label>
-      <p class="small">Your name, picture, roles, skills, college, city, LinkedIn and GitHub are shown to signed-in adults.</p>
+      <h2>More about you</h2>
+      <p class="small">All optional. It is what others go by when they choose a teammate.</p>
+      {lists.map(([name, label, from]) => (
+        <label>{label}
+          <select name={name}><option value="">Not said</option>{from.map((o) => <option selected={value(name) === o}>{o}</option>)}</select>
+        </label>
+      ))}
+      <label>Achievements, one to a line<textarea name="achievements" rows="4" maxlength="800" placeholder="Won the Smart India Hackathon 2026&#10;Built a mess-menu app that 400 students use">{achievements}</textarea></label>
+      <label>GitHub or portfolio link<input class="narrow" name="site" maxlength="200" value={value("site")} placeholder="github.com/your-name" inputmode="url" /></label>
+      <label>LinkedIn profile<input class="narrow" name="linkedin" maxlength="200" value={value("linkedin")} placeholder="linkedin.com/in/your-name" inputmode="url" /></label>
+      <p class="small">All of the above, with your name, picture and GitHub, is shown to signed-in adults.</p>
       <label>Contact link for teammates (optional)
         <input class="narrow" type="url" name="contact" maxlength="200" pattern="https://.*" value={value("contact")} placeholder="https://t.me/you" />
       </label>

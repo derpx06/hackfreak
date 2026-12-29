@@ -212,6 +212,7 @@ function Event({ e, all, platforms, saved, onSave }: { e: Hackathon; all: Hackat
   const registerButtons = e.links.map((l, i) => <Button key={l.url} quiet={i > 0} title={`Register on ${platformName(l.source, platforms)}`} onPress={() => Linking.openURL(l.url)} />);
   const calendarButton = deadline && <Button quiet icon="calendar" title="Add to calendar" onPress={calendar} />;
 
+  const team = e.teamMax !== 1 && <TeamUp id={e.id} />;
   const reading = (
     <>
       {steps.length > 0 && (
@@ -270,8 +271,6 @@ function Event({ e, all, platforms, saved, onSave }: { e: Hackathon; all: Hackat
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>{told.eligibility.map((x) => <Tag key={x} title={x} />)}</View>
         </Section>
       )}
-
-      <TeamUp id={e.id} solo={e.teamMax === 1} />
 
       <Section title={talk.said?.comments.length ? `Comments (${talk.said.comments.length})` : "Comments"}>
         <Comments talk={talk} />
@@ -336,6 +335,7 @@ function Event({ e, all, platforms, saved, onSave }: { e: Hackathon; all: Hackat
               {calendarButton}
             </View>
             <Votes talk={talk} />
+            {team}
             {facts}
             {sharing}
           </ScrollView>
@@ -347,6 +347,7 @@ function Event({ e, all, platforms, saved, onSave }: { e: Hackathon; all: Hackat
               {intro}
               {deadline && <Countdown deadline={deadline} urgent={left !== null && left <= 3} />}
               <Votes talk={talk} />
+              {team}
               {facts}
               <View style={{ gap: space.sm }}>
                 {calendarButton}

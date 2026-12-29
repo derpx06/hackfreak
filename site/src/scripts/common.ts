@@ -20,10 +20,13 @@ export function paintSaved() {
   for (const count of document.querySelectorAll("[data-saved-count]")) count.textContent = list.length ? String(list.length) : "";
 }
 
-function toast(text: string) {
+function toast(text: string, bad = false) {
   const el = document.querySelector<HTMLElement>(".toast");
   if (!el) return;
   el.textContent = text;
+  el.classList.toggle("not", bad);
+  el.hidden = true;
+  void el.offsetWidth; // so that a second one arrives too
   el.hidden = false;
   clearTimeout(Number(el.dataset.timer));
   el.dataset.timer = String(setTimeout(() => (el.hidden = true), Math.max(2500, text.length * 60)));
@@ -39,7 +42,7 @@ document.addEventListener("click", async (event) => {
     try {
       localStorage.setItem(KEY, JSON.stringify(on ? [...list, id].slice(-200) : list.filter((x) => x !== id)));
     } catch {
-      return toast("This browser will not let the site save events.");
+      return toast("This browser will not let the site save events.", true);
     }
     paintSaved();
     for (const el of [save, ...document.querySelectorAll("[data-saved-count]")]) {
@@ -63,7 +66,7 @@ document.addEventListener("click", async (event) => {
       }
     } catch (error) {
       // closing the share sheet is not an error; a refused clipboard is worth saying
-      if ((error as Error).name !== "AbortError") toast("Could not copy. Use the address bar instead.");
+      if ((error as Error).name !== "AbortError") toast("Could not copy. Use the address bar instead.", true);
     }
   }
 });

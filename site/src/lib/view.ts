@@ -1,4 +1,6 @@
 /** Pure display logic: what to show, in what words. */
+import { km } from "../../../src/shapes.ts";
+export { km };
 import MiniSearch from "minisearch";
 export { countdown } from "./countdown.ts";
 import { isLive } from "../../../src/lib/live.ts";
@@ -83,12 +85,6 @@ export function search(events: Hackathon[], q: string): Hackathon[] {
   index.addAll(events);
   const hits = new Set(index.search(q).map((r) => r.id));
   return events.filter((e) => hits.has(e.id));
-}
-
-export function km([lat1, lng1]: [number, number], [lat2, lng2]: [number, number]): number {
-  const rad = Math.PI / 180;
-  const a = Math.sin(((lat2 - lat1) * rad) / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lng2 - lng1) * rad) / 2) ** 2;
-  return 12_742 * Math.asin(Math.sqrt(a));
 }
 
 /** Where "near me" measures from: coordinates from the browser, or a city we have events in. */

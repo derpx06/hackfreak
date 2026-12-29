@@ -12,11 +12,13 @@ import { Avatar } from "@/components/form";
 import { Behind } from "@/components/glass";
 import { Quiet } from "@/components/quiet";
 import { SignIn } from "@/components/sign-in";
-import { Button, T, Tap } from "@/components/ui";
+import { TeamList } from "@/components/teams";
+import { Button, Segments, T, Tap } from "@/components/ui";
 import { stamp } from "@web/chat.ts";
 import { radius, space, useColors } from "@/theme";
 
 type Inbox = {
+  requests: (Brief & { team: string; event: string; eventTitle: string; note: string })[];
   hellos: (Brief & { note: string; at: string })[];
   invites: (Brief & { team: string; event: string; eventTitle: string; building: string; note: string })[];
   chats: (Brief & { unread: number; last: { text: string; at: string; mine: boolean } | null })[];
@@ -77,6 +79,16 @@ function Messages() {
           </View>
         </View>
       ))}
+      {box.requests.map((r) => (
+        <View key={`${r.team}${r.id}`} style={ask}>
+          {who(r, `wants to join your team for ${r.eventTitle}`)}
+          {r.note !== "" && <T>{r.note}</T>}
+          <View style={{ flexDirection: "row", gap: space.sm }}>
+            <Button quiet title="Decline" style={{ flex: 1 }} onPress={() => answer({ do: "decline", team: r.team, user: r.id })} />
+            <Button title="Accept" style={{ flex: 1 }} onPress={() => answer({ do: "accept", team: r.team, user: r.id })} />
+          </View>
+        </View>
+      ))}
       {box.hellos.map((h) => (
         <View key={h.id} style={ask}>
           {who(h, from(h) || "wants to say hi")}
@@ -101,7 +113,7 @@ function Messages() {
         </Tap>
       ))}
       </View>
-      {!box.invites.length && !box.hellos.length && !box.chats.length && <Quiet mood="chat" title="No messages yet" text="Say hi to someone. You can chat once they accept." action="Find people" onPress={() => router.setParams({ tab: "" })} />}
+      {!box.requests.length && !box.invites.length && !box.hellos.length && !box.chats.length && <Quiet mood="chat" title="No messages yet" text="Say hi to someone. You can chat once they accept." action="Find people" onPress={() => router.setParams({ tab: "" })} />}
     </ScrollView>
   );
 }
@@ -125,24 +137,18 @@ export default function People() {
           <>
             <View style={{ paddingTop: inset.top + space.lg, paddingBottom: space.md, paddingHorizontal: PAD, width: "100%", maxWidth: PAGE, alignSelf: "center", gap: space.md }}>
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <T v="display" style={{ flex: 1 }} accessibilityRole="header">{talk ? "Messages" : "Teammates"}</T>
+                <T v="display" style={{ flex: 1 }} accessibilityRole="header">{talk ? "Messages" : tab === "teams" ? "Teams" : "Teammates"}</T>
                 <Tap onPress={() => router.push("/profile")} label="Your profile" style={{ width: 48, height: 48, alignItems: "center", justifyContent: "center", borderRadius: radius.full }}>
                   <Avatar name={me.name} src={me.picture} size={40} />
                 </Tap>
               </View>
               {me.ready && (
-                <View accessibilityRole="tablist" style={{ flexDirection: "row", padding: 4, borderRadius: radius.full, backgroundColor: c.raised, alignSelf: "stretch", maxWidth: 420 }}>
-                  {([["", "Find people"], ["messages", inbox ? `Messages (${inbox})` : "Messages"]] as const).map(([key, name]) => (
-                    <Tap key={key} flat role="tab" state={{ selected: talk === (key !== "") }} onPress={() => router.setParams({ tab: key })} style={{ flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.full, backgroundColor: talk === (key !== "") ? c.card : "transparent" }}>
-                      <T v="label" tone={talk === (key !== "") ? "ink" : "muted"}>{name}</T>
-                    </Tap>
-                  ))}
-                </View>
+                <Segments at={tab} onPick={(key) => router.setParams({ tab: key })} of={[["", "People"], ["teams", "Teams"], ["messages", inbox ? `Messages (${inbox})` : "Messages"]]} />
               )}
             </View>
             {!me.ready ? (
-              <Quiet mood="cheer" title={`Hi ${me.name.split(" ")[0]}, tell people who you are`} text="Your college, what you can do and your LinkedIn. It takes a minute." action="Make my profile" onPress={() => router.push("/profile")} />
-            ) : talk ? <Messages /> : <FindPeople />}
+              <Quiet mood="cheer" title={`Hi ${me.name.split(" ")[0]}, tell people who you are`} text="What you do, and what you are good at. It takes a minute, and it is how teams choose." action="Make my profile" onPress={() => router.push("/profile")} />
+            ) : talk ? <Messages /> : tab === "teams" ? <TeamList /> : <FindPeople />}
           </>
         )}
       </Behind>

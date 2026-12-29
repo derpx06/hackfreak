@@ -3,8 +3,9 @@ import Avatar from "./Avatar.astro";
 import type { Person } from "../../../src/teams.ts";
 
 /** `open` links the name to their profile, where the viewer may see it. */
-interface Props { p: Person; open?: boolean }
-const { p, open } = Astro.props;
+/** `slim` leaves out what only matters while deciding on somebody. */
+interface Props { p: Person; open?: boolean; slim?: boolean }
+const { p, open, slim } = Astro.props;
 const from = [p.college, p.city].filter(Boolean).join(", ");
 const knows = [...new Set([...p.skills, ...(p.github?.languages ?? [])])].slice(0, 6);
 ---
@@ -13,8 +14,8 @@ const knows = [...new Set([...p.skills, ...(p.github?.languages ?? [])])].slice(
   <p>
     <b>{open ? <a href={`/people/${encodeURIComponent(p.id)}`}>{p.name}</a> : p.name}</b>
     {p.roles.length > 0 && <span>{p.roles.join(", ")}</span>}
-    {from && <span>{from}</span>}
-    {knows.length > 0 && <span>Knows {knows.join(", ")}</span>}
+    {!slim && from && <span>{from}</span>}
+    {!slim && knows.length > 0 && <span>Knows {knows.join(", ")}</span>}
     {p.contact && <a href={p.contact} target="_blank" rel="noopener noreferrer nofollow">Contact {p.name} on {new URL(p.contact).hostname.replace(/^www\./, "")}</a>}
   </p>
 </div>

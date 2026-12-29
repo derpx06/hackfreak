@@ -17,6 +17,15 @@ export async function locate(): Promise<string | null> {
   }
 }
 
+/** The name of the city the phone is in, or nothing. The phone's own maps answer this; we are not told where it is. */
+export async function cityHere(): Promise<string | null> {
+  const at = await locate();
+  if (!at) return null;
+  const [latitude, longitude] = at.split(",").map(Number) as [number, number];
+  const found = await Location.reverseGeocodeAsync({ latitude, longitude }).catch(() => []);
+  return found[0]?.city ?? found[0]?.district ?? null;
+}
+
 export function useNearMe() {
   const { events, platforms, query, change } = useData();
   const [finding, setFinding] = useState(false);

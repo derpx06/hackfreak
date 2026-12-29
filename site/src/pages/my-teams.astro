@@ -17,7 +17,7 @@ const invited = all.filter((t) => t.you === "invited");
 const groups = [
   ...(invited.length ? ([["Invitations", invited, ""]] as const) : []),
   ["Teams you are on", all.filter((t) => t.you === "owner" || t.you === "member"), "You are not on a team yet."],
-  ["Your requests", all.filter((t) => t.you === "asked" || t.you === "declined"), "No requests waiting."],
+  ["Your requests", all.filter((t) => t.you === "asked" || t.you === "declined"), ""],
 ] as const;
 ---
 <Layout status={status} title="My teams">
@@ -26,7 +26,7 @@ const groups = [
   </div>
   <Tabs />
   <Said />
-  {groups.map(([name, teams, none]) => (
+  {groups.filter(([, teams, none]) => teams.length || none).map(([name, teams, none]) => (
     <section class="group">
       <h2>{name}</h2>
       {teams.length ? (

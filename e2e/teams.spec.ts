@@ -90,9 +90,11 @@ test("two students find each other: create, ask, accept, then contacts show", as
 
   // closing takes it off the list; deleting the account takes it away entirely
   await owner.goto("/my-teams");
+  await owner.getByText("Manage team", { exact: true }).click();
   await owner.getByRole("button", { name: "Stop taking requests" }).click();
   await stranger.reload();
   await expect(seen).toHaveCount(0);
+  await owner.getByText("Manage team", { exact: true }).click();
   await owner.getByRole("button", { name: "Take requests again" }).click();
   await owner.getByRole("link", { name: "Your profile" }).click();
   await accessible(owner);

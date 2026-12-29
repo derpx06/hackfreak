@@ -10,7 +10,7 @@ const me = Astro.locals.user!;
 const profile = (id: string) => `/people/${encodeURIComponent(id)}`;
 ---
 <div class="inbox">
-  {(asked.hellos.length > 0 || asked.invites.length > 0) && (
+  {asked.hellos.length + asked.invites.length + asked.requests.length > 0 && (
     <section>
       <h2>Waiting for you</h2>
       <ul class="asks">
@@ -25,6 +25,23 @@ const profile = (id: string) => `/people/${encodeURIComponent(id)}`;
                   <input type="hidden" name="user" value={l.from} />
                   <input type="hidden" name="back" value="/messages" />
                   <button class={what === "yes" ? "button" : "plain"} aria-label={`${what === "yes" ? "Accept" : "Decline"} ${l.them.name}`}>{what === "yes" ? "Accept" : "Decline"}</button>
+                </form>
+              ))}
+            </div>
+          </li>
+        ))}
+        {asked.requests.map((t) => (
+          <li class="card">
+            <p><b><a href={profile(t.them._id)}>{t.them.name}</a></b> wants to join your team for {t.eventTitle}</p>
+            {t.note && <p class="note">{t.note}</p>}
+            <div class="row">
+              {(["accept", "decline"] as const).map((what) => (
+                <form method="post" action="/teams/act">
+                  <input type="hidden" name="do" value={what} />
+                  <input type="hidden" name="team" value={t._id} />
+                  <input type="hidden" name="user" value={t.them._id} />
+                  <input type="hidden" name="back" value="/messages" />
+                  <button class={what === "accept" ? "button" : "plain"} aria-label={`${what === "accept" ? "Accept" : "Decline"} ${t.them.name}`}>{what === "accept" ? "Accept" : "Decline"}</button>
                 </form>
               ))}
             </div>

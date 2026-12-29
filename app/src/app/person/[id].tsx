@@ -17,7 +17,7 @@ import { useData } from "@/data";
 import { Enter } from "@/motion";
 import { radius, space, useColors } from "@/theme";
 
-type Profile = ReturnType<typeof brief> & { about: string | null; linkedin: string | null; github: GitHub | null; contact: string | null; self: boolean; lookingFor: string[]; chat: boolean; hello: "asked" | "asks" | null; note: string };
+type Profile = ReturnType<typeof brief> & { about: string | null; time: string | null; achievements: string[]; site: string | null; open: boolean; lacks?: string[]; linkedin: string | null; github: GitHub | null; contact: string | null; self: boolean; lookingFor: string[]; chat: boolean; hello: "asked" | "asks" | null; note: string; yours: { team: string; event: string; eventTitle: string; state: "open" | "invited" | "asks"; note: string }[]; invites: { team: string; eventTitle: string; note: string }[] };
 
 export default function Person() {
   const c = useColors();
@@ -66,13 +66,19 @@ export default function Person() {
           <Avatar name={p.name} src={p.picture} size={104} />
           <View style={{ alignItems: "center", gap: 2 }}>
             <T v="display" style={{ textAlign: "center" }} accessibilityRole="header">{p.name}</T>
-            {(p.college || p.city) && <T tone="muted" style={{ textAlign: "center" }}>{[p.college, p.city].filter(Boolean).join(", ")}</T>}
+            {(p.college || p.year || p.city) && <T tone="muted" style={{ textAlign: "center" }}>{[p.college, p.year, p.city].filter(Boolean).join(", ")}</T>}
           </View>
           {p.roles.length > 0 && <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: space.sm }}>{p.roles.map((r) => <Tag key={r} title={r} tone="accent" />)}</View>}
         </Enter>
 
         <Enter order={1} style={{ gap: space.sm }}>
-          {p.self ? <Button title="Edit your profile" onPress={() => router.push("/profile")} />
+          {p.self ? (
+            <View style={panel}>
+              <T v="label">This is how others see you.{!p.open && !p.lookingFor.length ? " It is not published yet." : ""}</T>
+              {!!p.lacks?.length && <T v="small" tone="muted">Add {new Intl.ListFormat("en-GB").format(p.lacks.slice(0, 3))} to stand out.</T>}
+              <Button title="Edit your profile" onPress={() => router.push("/profile")} />
+            </View>
+          )
           : p.chat ? <Button icon="chat" title={`Message ${first}`} onPress={chat} />
           : p.hello === "asked" ? (
             <View style={panel}>
@@ -97,10 +103,37 @@ export default function Person() {
               </View>
             </View>
           ) : <Button icon="chat" title={`Say hi to ${first}`} onPress={() => setWriting(true)} />}
-          {(p.linkedin || p.github || p.contact) && (
+          {p.invites.map((t) => (
+            <View key={t.team} style={panel}>
+              <T v="label">{first} wants you on their team for {t.eventTitle}</T>
+              {t.note !== "" && <T>{t.note}</T>}
+              <View style={{ flexDirection: "row", gap: space.sm }}>
+                <Button quiet title="No thanks" style={{ flex: 1 }} onPress={() => reach({ do: "refuse", team: t.team })} />
+                <Button title="Join" style={{ flex: 1 }} onPress={() => reach({ do: "join", team: t.team })} />
+              </View>
+            </View>
+          ))}
+          {p.yours.map((t) => (
+            <View key={t.team} style={panel}>
+              <View style={{ flexDirection: "row", gap: space.md, alignItems: "center" }}>
+                <Icon name="team" color={c.accent} />
+                <T v="label" style={{ flex: 1 }}>{t.state === "asks" ? `${first} wants to join your team for ${t.eventTitle}` : t.state === "invited" ? `Invited to your team for ${t.eventTitle}` : `Your team for ${t.eventTitle}`}</T>
+              </View>
+              {t.note !== "" && <T>{t.note}</T>}
+              {t.state === "asks" ? (
+                <View style={{ flexDirection: "row", gap: space.sm }}>
+                  <Button quiet title="Decline" style={{ flex: 1 }} onPress={() => reach({ do: "decline", team: t.team })} />
+                  <Button title="Accept" style={{ flex: 1 }} onPress={() => reach({ do: "accept", team: t.team })} />
+                </View>
+              ) : t.state === "invited" ? <Button quiet title="Withdraw the invite" onPress={() => reach({ do: "uninvite", team: t.team })} />
+              : <Button quiet title={`Invite ${first}`} onPress={() => reach({ do: "invite", team: t.team })} />}
+            </View>
+          ))}
+          {(p.linkedin || p.github || p.contact || p.site) && (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
               {p.linkedin && <Button quiet icon="linkedin" title="LinkedIn" style={{ flexGrow: 1 }} onPress={() => Linking.openURL(p.linkedin!)} />}
               {p.github && <Button quiet icon="globe" title="GitHub" style={{ flexGrow: 1 }} onPress={() => Linking.openURL(`https://github.com/${p.github!.login}`)} />}
+              {p.site && <Button quiet icon="link" title={new URL(p.site).hostname.replace(/^www\./, "")} style={{ flexGrow: 1 }} onPress={() => Linking.openURL(p.site!)} />}
               {p.contact && <Button quiet icon="person" title="Contact link" style={{ flexGrow: 1 }} onPress={() => Linking.openURL(p.contact!)} />}
             </View>
           )}
@@ -112,6 +145,32 @@ export default function Person() {
             {p.about && <T selectable>{p.about}</T>}
             {p.skills.length > 0 && <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>{p.skills.map((s) => <Tag key={s} title={s} />)}</View>}
           </Enter>
+        )}
+
+        {(p.hacks || p.goal || p.time) && (
+          <View style={panel}>
+            <T v="title" accessibilityRole="header">At a hackathon</T>
+            {([["flag", "So far", p.hacks], ["spark", "Goes", p.goal], ["calendar", "Can give", p.time]] as const).map(([icon, name, value]) => value && (
+              <View key={name} style={{ flexDirection: "row", gap: space.md, alignItems: "center" }}>
+                <Icon name={icon} size={18} color={c.accent} />
+                <T tone="muted" style={{ width: 76 }}>{name}</T>
+                <T v="label" style={{ flex: 1 }}>{value}</T>
+              </View>
+            ))}
+          </View>
+        )}
+
+        {p.achievements.length > 0 && (
+          <View style={panel}>
+            <T v="title" accessibilityRole="header">Achievements</T>
+            {p.achievements.map((a) => (
+              <View key={a} style={{ flexDirection: "row", gap: space.md }}>
+                <View style={{ paddingTop: 2 }}><Icon name="trophy" size={18} color={c.accent} /></View>
+                <T style={{ flex: 1 }} selectable>{a}</T>
+              </View>
+            ))}
+            <T v="small" tone="muted">In their own words. Ask about it when you chat.</T>
+          </View>
         )}
 
         {wants.length > 0 && (

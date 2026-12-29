@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { githubProfile, link, sessionUser, signIn, unlinkGitHub } from "../src/auth.ts";
 import { merge } from "../src/pipeline/merge.ts";
 import { ban, canChat, chats, DAILY_MESSAGES, inboxCount, messages, people, reach, reports, thread, visible, waiting } from "../src/people.ts";
+import { lacks } from "../src/shapes.ts";
 import { closeCache, database } from "../src/store.ts";
 import { act, cards, deleteAccount, linkedinUrl, looking, saveProfile, teams, users, type User } from "../src/teams.ts";
 import { listing, NOW } from "./helpers.ts";
@@ -96,7 +97,7 @@ describe("who is on the list and whose profile opens", () => {
     await press(same, { do: "look", event: id("Trio Fest") });
     const found = await people(db, await fresh("me"), events, {}, NOW);
     expect(found.map((p) => p.user._id)).toEqual(["near", "same", "far"]);
-    expect(found[0]!.reasons).toEqual(["Brings Design, which you don't list", "Same college", "Same city"]);
+    expect(found[0]!.reasons).toEqual(["Brings Design, which you don't do", "Same college", "Same city"]);
     expect(found[1]!.reasons).toEqual(["Also looking at Trio Fest"]);
     expect((await people(db, me, events, { role: "Design" }, NOW)).map((p) => p.user._id)).toEqual(["near"]);
     expect((await people(db, me, events, { place: "coep", skill: "rea" }, NOW)).map((p) => p.user._id).sort()).toEqual(["far", "same"]);
@@ -180,6 +181,48 @@ describe("chat opens only after a yes", () => {
     expect(await press(asha, { do: "send", user: "ravi", text: "one" })).toBe("sent");
     expect(await press(asha, { do: "send", user: "ravi", text: "two" })).toBe("limit");
     expect(await press(asha, { do: "send", user: "ravi", text: "next day" }, new Date(NOW.getTime() + 86_400_000))).toBe("sent");
+  });
+});
+
+describe("a profile to judge a teammate by", () => {
+  it("keeps the optional details, tidied, and refuses what is not on the lists", async () => {
+    const asha = await person("asha", { year: "3rd year", hacks: "1 to 3", goal: "To win", time: "Weekends", site: "github.com/asha", achievements: "Won SIH 2026\n\nCall me on 98765 43210\r\nBuilt a bus app" });
+    expect(asha).toMatchObject({ year: "3rd year", hacks: "1 to 3", goal: "To win", time: "Weekends", site: "https://github.com/asha" });
+    expect(asha.achievements!.length).toBe(3);
+    expect(asha.achievements!.join()).not.toContain("98765");
+    for (const wrong of [{ year: "9th year" }, { site: "javascript:alert(1)" }, { site: "https://user:pass@a.org" }, { achievements: "a\nb\nc\nd\ne\nf" }]) expect(await saveProfile(db, "asha", { adult: "on", ...wrong }, NOW), JSON.stringify(wrong)).toHaveLength(1);
+    expect(lacks(asha)).toEqual(["what you do on a team", "a few words about you", "your LinkedIn"]);
+  });
+  it("puts who your team asks for first, then the fuller profile", async () => {
+    const asha = await person("asha", { goal: "To win" });
+    await person("bare", { college: "X", city: "Y", skills: "" });
+    await person("full", { college: "X", city: "Y", skills: "Go", about: "I build things", hacks: "10 or more" });
+    await person("fits", { college: "X", city: "Y", skills: "Figma" });
+    expect(await act(db, asha, { do: "create", event: id("Trio Fest"), building: "A campus map for freshers", wanted: "figma", spots: "2" }, events, NOW)).toBe("created");
+    const found = await people(db, asha, events, {}, NOW);
+    expect(found.map((p) => p.user._id)).toEqual(["fits", "full", "bare"]);
+    expect(found[0]!.reasons).toEqual(["Has figma, which your team wants"]);
+  });
+  it("finds who is near by city, and who does what you do not", async () => {
+    const asha = await person("asha", { city: "pune", roles: ["Design"], skills: "Figma" });
+    await person("far", { city: "Delhi", roles: ["Backend", "ML/AI"], skills: "Go, SQL" });
+    await person("near", { city: "Mumbai", roles: ["Design"], skills: "Figma" });
+    await person("nowhere", { city: "Xyzzyville", roles: ["Mobile"], skills: "Kotlin" });
+    expect(asha.city).toBe("Pune");
+    expect((await fresh("nowhere")).at).toBeNull();
+    const by = async (what: string) => (await people(db, asha, events, { by: what }, NOW)).map((p) => p.user._id);
+    expect(await by("near")).toEqual(["near", "far"]);
+    expect(await by("gaps")).toEqual(["far", "nowhere"]);
+    expect((await people(db, asha, events, { by: "near" }, NOW))[0]!.km).toBeGreaterThan(80);
+  });
+  it("tells an owner who is waiting to join", async () => {
+    const [asha, ravi] = [await person("asha"), await person("ravi")];
+    const t = await team(asha);
+    expect(await act(db, ravi, { do: "request", team: t, note: "I do React" }, events, NOW)).toBe("asked");
+    expect((await waiting(db, asha)).requests.map((r) => [r.them._id, r.note])).toEqual([["ravi", "I do React"]]);
+    expect(await inboxCount(db, asha)).toBe(1);
+    expect(await act(db, asha, { do: "decline", team: t, user: "ravi" }, events, NOW)).toBe("declined");
+    expect(await inboxCount(db, asha)).toBe(0);
   });
 });
 

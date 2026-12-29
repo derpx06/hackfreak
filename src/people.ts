@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { Db } from "mongodb";
 import { isLive } from "./pipeline/normalise.ts";
 import type { Hackathon } from "./schema.ts";
+import { km, lacks } from "./shapes.ts";
 import { blockedWith, blocks, DAILY_LIMIT, MAX_WAITING, room, spend, teams, users, type Said, type Team, type User } from "./teams.ts";
 
 export const MAX_MESSAGE = 1000;
@@ -88,19 +89,21 @@ export async function chats(db: Db, me: User): Promise<Chat[]> {
     .sort((a, b) => (b.last?.at ?? "").localeCompare(a.last?.at ?? "") || a.them.name.localeCompare(b.them.name));
 }
 
-/** Hellos and team invites waiting for this person's answer. */
+/** Hellos, team invites, and people asking to join their team: all waiting for this person's answer. */
 export async function waiting(db: Db, me: User) {
-  if (!me.adultAt) return { hellos: [] as (Link & { them: User })[], invites: [] as (Team & { them: User; note: string })[] };
-  const [hellos, invited, blocked] = await Promise.all([
+  if (!me.adultAt) return { hellos: [] as (Link & { them: User })[], invites: [] as (Team & { them: User; note: string })[], requests: [] as (Team & { them: User; note: string })[] };
+  const [hellos, invited, asked, blocked] = await Promise.all([
     links(db).find({ to: me._id, status: "pending" }, { sort: { at: -1 }, limit: 100 }).toArray(),
     teams(db).find({ "invites.user": me._id }).toArray(),
+    teams(db).find({ owner: me._id, "requests.0": { $exists: true } }).toArray(),
     blockedWith(db, me._id),
   ]);
-  const ids = [...hellos.map((l) => l.from), ...invited.map((t) => t.owner)].filter((id) => !blocked.has(id));
+  const ids = [...hellos.map((l) => l.from), ...invited.map((t) => t.owner), ...asked.flatMap((t) => t.requests.map((r) => r.user))].filter((id) => !blocked.has(id));
   const people = new Map((ids.length ? await users(db).find({ _id: { $in: ids }, banned: { $ne: true } }).toArray() : []).map((u) => [u._id, u]));
   return {
     hellos: hellos.flatMap((l) => (people.has(l.from) ? [{ ...l, them: people.get(l.from)! }] : [])),
     invites: invited.flatMap((t) => (people.has(t.owner) ? [{ ...t, them: people.get(t.owner)!, note: t.invites!.find((i) => i.user === me._id)!.note }] : [])),
+    requests: asked.flatMap((t) => t.requests.flatMap((r) => (people.has(r.user) ? [{ ...t, them: people.get(r.user)!, note: r.note }] : []))),
   };
 }
 
@@ -110,7 +113,7 @@ export async function inboxCount(db: Db, me: User): Promise<number> {
   const [asked, unread] = await Promise.all([waiting(db, me), messages(db).find({ to: me._id, read: false }, { projection: { from: 1 }, limit: 100 }).toArray()]);
   // a chat that has since closed must not leave a number that can never be cleared
   const open = unread.length ? new Set((await partners(db, me)).map((u) => u._id)) : new Set<string>();
-  return asked.hellos.length + asked.invites.length + unread.filter((m) => open.has(m.from)).length;
+  return asked.hellos.length + asked.invites.length + asked.requests.length + unread.filter((m) => open.has(m.from)).length;
 }
 
 /** The thread with one person, oldest first, marked read. Null when there is no chat between them. */
@@ -124,13 +127,14 @@ export async function thread(db: Db, me: User, id: string) {
   return { them, messages: found };
 }
 
-export type Filter = { event?: string; role?: string; skill?: string; place?: string };
-export type Found = { user: User; reasons: string[]; events: string[] };
+/** `by`: "near" puts the closest city first, "gaps" those who do what you do not. */
+export type Filter = { event?: string; role?: string; skill?: string; place?: string; by?: string };
+export type Found = { user: User; reasons: string[]; events: string[]; km: number | null };
 
 const same = (a: string | null | undefined, b: string | null | undefined) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
 const listing = (names: string[]) => new Intl.ListFormat("en-GB").format(names);
 
-/** The people looking for a team, best fit first, each with the plain reasons for their place in the order. */
+/** The people looking for a team, best fit first and the fuller profile between equals, each with the plain reasons for their place in the order. */
 export async function people(db: Db, me: User, events: Hackathon[], filter: Filter = {}, now = new Date()): Promise<Found[]> {
   if (!me.adultAt) return [];
   const title = new Map(events.filter((e) => isLive(e, now)).map((e) => [e.id, e.title]));
@@ -142,6 +146,8 @@ export async function people(db: Db, me: User, events: Hackathon[], filter: Filt
     .toArray();
   const skill = filter.skill?.trim().toLowerCase();
   const place = filter.place?.trim().toLowerCase();
+  // skills your own teams still ask for
+  const asked = [...new Set((await teams(db).find({ owner: me._id, spots: { $gt: 0 }, ...(filter.event ? { event: filter.event } : { event: { $in: [...live] } }) }).toArray()).flatMap((t) => t.wanted))];
   const mine = new Set((me.lookingFor ?? []).filter((id) => live.has(id)));
   return found
     .filter((u) => !filter.event || u.open || u.lookingFor?.includes(filter.event))
@@ -149,19 +155,29 @@ export async function people(db: Db, me: User, events: Hackathon[], filter: Filt
     .filter((u) => !skill || [...u.skills, ...(u.github?.languages ?? [])].some((s) => s.toLowerCase().includes(skill)))
     .filter((u) => !place || [u.college, u.city].some((v) => v?.toLowerCase().includes(place)))
     .map((user) => {
+      const far = me.at && user.at ? Math.round(km(me.at, user.at)) : null;
+      const have = new Set(me.skills.map((s) => s.toLowerCase()));
+      const fresh = user.skills.filter((s) => !have.has(s.toLowerCase()));
       const chosen = (user.lookingFor ?? []).filter((id) => live.has(id));
       const shared = chosen.filter((id) => mine.has(id));
       const brings = me.roles?.length ? (user.roles ?? []).filter((r) => !me.roles!.includes(r)) : [];
+      const knows = [...user.skills, ...(user.roles ?? []), ...(user.github?.languages ?? [])].map((s) => s.toLowerCase());
+      const fits = asked.filter((s) => knows.includes(s.toLowerCase()));
       const reasons: [number, string][] = [];
+      if (fits.length) reasons.push([6, `Has ${listing(fits.slice(0, 3))}, which your team wants`]);
       if (filter.event && chosen.includes(filter.event)) reasons.push([8, "Wants this hackathon"]);
       if (shared.length) reasons.push([4, `Also looking at ${title.get(shared[0]!)}${shared.length > 1 ? ` and ${shared.length - 1} more` : ""}`]);
-      if (brings.length) reasons.push([2, `Brings ${listing(brings)}, which you don't list`]);
+      const more = brings.filter((r) => !fits.some((s) => same(s, r)));
+      if (more.length) reasons.push([2, `Brings ${listing(more)}, which you don't do`]);
+      if (same(me.goal, user.goal)) reasons.push([2, `Also here ${user.goal!.toLowerCase()}`]);
       if (same(me.college, user.college)) reasons.push([2, "Same college"]);
       if (same(me.city, user.city)) reasons.push([1, "Same city"]);
-      return { user, reasons: reasons.map((r) => r[1]), events: chosen.map((id) => title.get(id)!), score: reasons.reduce((n, r) => n + r[0], 0) };
+      else if (far !== null && far <= 100) reasons.push([0.5, `About ${Math.max(1, far)} km away`]);
+      return { user, reasons: reasons.map((r) => r[1]), events: chosen.map((id) => title.get(id)!), km: far, gap: brings.length * 3 + Math.min(fresh.length, 5) / 2, score: reasons.reduce((n, r) => n + r[0], 0) - lacks(user).length / 20 };
     })
-    .sort((a, b) => b.score - a.score)
-    .map(({ score, ...rest }) => rest);
+    .filter((p) => (filter.by === "near" ? p.km !== null : filter.by === "gaps" ? p.gap >= 1 : true))
+    .sort((a, b) => (filter.by === "near" ? a.km! - b.km! : filter.by === "gaps" ? b.gap - a.gap : 0) || b.score - a.score)
+    .map(({ score, gap, ...rest }) => rest);
 }
 
 /** Blocking ends everything between two people: the hello, open requests and invites, and a shared team of your own. */

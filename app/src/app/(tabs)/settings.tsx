@@ -14,7 +14,7 @@ import { Crew } from "@/components/crew";
 import { PAD, useFoot } from "@/components/event-list";
 import { Avatar, Switch } from "@/components/form";
 import { Behind } from "@/components/glass";
-import { say } from "@/components/snack";
+import { sorry } from "@/components/snack";
 import { Icon, T, Tap, } from "@/components/ui";
 import type { IconName } from "@web/icons.ts";
 import { useData } from "@/data";
@@ -101,7 +101,7 @@ export default function Settings() {
   };
   const fits = matching(events, r, platforms);
   const rings = may && (r.on || reminding || (!!me && people));
-  const page = (name: string) => Linking.openURL(`${SITE}/${name}`).catch(() => say("This page could not be opened."));
+  const page = (name: string) => Linking.openURL(`${SITE}/${name}`).catch(() => sorry("This page could not be opened."));
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>

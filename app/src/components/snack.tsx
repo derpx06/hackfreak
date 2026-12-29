@@ -1,54 +1,80 @@
-/** A short word at the bottom of the screen after something is done, with a way to take it back. */
+/** A short word at the top of the screen after something is done, with a way to take it back. Thrown upwards, it is gone. */
 import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, View } from "react-native";
-import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
-import { usePathname } from "expo-router";
+import { AccessibilityInfo, StyleSheet, View } from "react-native";
+import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
+import Animated, { cubicBezier, FadeInUp, FadeOutUp, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { T, Tap } from "./ui";
-import { EASE } from "@/motion";
-import { BAR, radius, space, useColors } from "@/theme";
+import { scheduleOnRN } from "react-native-worklets";
+import { Icon, T, Tap } from "./ui";
+import { EASE, SPRING, useStill } from "@/motion";
+import { radius, space, useColors } from "@/theme";
 
-type Word = { text: string; undo?: () => void };
+type Tone = "good" | "bad";
+type Word = { id: number; text: string; tone: Tone; undo?: () => void };
 let show: (word: Word) => void = () => {};
-export const say = (text: string, undo?: () => void) => show({ text, ...(undo && { undo }) });
+let count = 0;
+export const say = (text: string, undo?: () => void, tone: Tone = "good") => show({ id: ++count, text, tone, ...(undo && { undo }) });
+/** Something did not work. */
+export const sorry = (text: string) => say(text, undefined, "bad");
 
-const STAYS = 4000;
+const STAYS = 4200;
+const LAND = cubicBezier(0.34, 1.7, 0.64, 1);
+
+function Toast({ word, hide }: { word: Word; hide: () => void }) {
+  const c = useColors();
+  const calm = useStill();
+  const y = useSharedValue(0);
+  const pan = usePanGesture({
+    activeOffsetY: [-6, 6],
+    onUpdate: (e) => {
+      y.set(e.translationY < 0 ? e.translationY : e.translationY / 6);
+    },
+    onDeactivate: (e) => {
+      if (e.translationY < -24 || e.velocityY < -400) scheduleOnRN(hide);
+      else y.set(withSpring(0, SPRING));
+    },
+  });
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }));
+  const [fill, ink] = word.tone === "bad" ? [c.urgentFill, "#ffffff"] : ["#21c08b", "#04241a"];
+  return (
+    <GestureDetector gesture={pan}>
+      <Animated.View style={[{ maxWidth: 460, minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, paddingLeft: 10, paddingRight: word.undo ? 6 : space.xl, paddingVertical: 8, borderRadius: 28, overflow: "hidden", backgroundColor: c.card, borderWidth: StyleSheet.hairlineWidth, borderColor: c.edge, boxShadow: `${c.lift}, inset 0 1px 0 ${c.rim}` }, style]}>
+        <Animated.View style={[{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: fill, boxShadow: `0 4px 10px ${fill}55, inset 0 1px 0 rgba(255,255,255,0.45)` }, !calm && { animationName: { from: { transform: [{ scale: 0.4 }] }, to: { transform: [{ scale: 1 }] } }, animationDuration: 380, animationDelay: 90, animationTimingFunction: LAND, animationFillMode: "both" }]}>
+          <Icon name={word.tone === "bad" ? "alert" : "check"} size={19} color={ink} />
+        </Animated.View>
+        <T v="label" numberOfLines={3} style={{ flexShrink: 1 }}>{word.text}</T>
+        {word.undo && (
+          <Tap onPress={() => (word.undo!(), hide())} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: space.lg, borderRadius: radius.full, backgroundColor: c.soft }}>
+            <T v="label" tone="accent">Undo</T>
+          </Tap>
+        )}
+        {/* how long there is left to take it back */}
+        {word.undo && !calm && <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 2.5, backgroundColor: c.accent, transformOrigin: "left", animationName: { from: { transform: [{ scaleX: 1 }] }, to: { transform: [{ scaleX: 0 }] } }, animationDuration: STAYS, animationTimingFunction: "linear", animationFillMode: "both" }} />}
+      </Animated.View>
+    </GestureDetector>
+  );
+}
 
 export function Snack() {
-  const c = useColors();
   const inset = useSafeAreaInsets();
-  // an event has its Register buttons at the foot, and nothing may lie over those
-  const above = usePathname().startsWith("/event/") ? 160 : BAR + space.md;
   const [word, setWord] = useState<Word | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const hide = () => setWord(null);
+  const hide = () => (clearTimeout(timer.current), setWord(null));
 
   useEffect(() => {
     show = (next) => {
       clearTimeout(timer.current);
       setWord(next);
       AccessibilityInfo.announceForAccessibility(next.text);
-      timer.current = setTimeout(hide, STAYS);
+      timer.current = setTimeout(() => setWord(null), STAYS);
     };
     return () => clearTimeout(timer.current);
   }, []);
 
   if (!word) return null;
   return (
-    <Animated.View key={word.text} entering={FadeInDown.duration(240).easing(EASE)} exiting={FadeOutDown.duration(160)} pointerEvents="box-none" style={{ position: "absolute", left: space.lg, right: space.lg, bottom: inset.bottom + above, alignItems: "center" }}>
-      {/* the opposite of the page, so it is seen */}
-      <View style={{ width: "100%", maxWidth: 440, minHeight: 52, flexDirection: "row", alignItems: "center", gap: space.md, paddingLeft: space.lg, paddingRight: space.sm, borderRadius: radius.md, backgroundColor: c.ink, boxShadow: c.lift }}>
-        <T v="small" numberOfLines={2} style={{ flex: 1, color: c.bg }}>{word.text}</T>
-        {word.undo && (
-          <Tap onPress={() => {
-            clearTimeout(timer.current);
-            word.undo!();
-            hide();
-          }} style={{ minHeight: 40, justifyContent: "center", paddingHorizontal: space.md, borderRadius: radius.sm }}>
-            <T v="label" style={{ color: c.dark ? "#4a2fd0" : "#c3b5ff" }}>Undo</T>
-          </Tap>
-        )}
-      </View>
+    <Animated.View key={word.id} entering={FadeInUp.duration(300).easing(EASE)} exiting={FadeOutUp.duration(180)} pointerEvents="box-none" style={{ position: "absolute", left: space.lg, right: space.lg, top: inset.top + space.sm, alignItems: "center" }}>
+      <Toast word={word} hide={hide} />
     </Animated.View>
   );
 }

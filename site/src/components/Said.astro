@@ -1,8 +1,11 @@
 ---
+import Icon from "./Icon.astro";
 import { SAID } from "../../../src/teams.ts";
 
 // only our own words are ever shown; the address carries just the key
 const key = Astro.url.searchParams.get("said") ?? "";
 const text = Object.hasOwn(SAID, key) ? SAID[key as keyof typeof SAID] : null;
+// what did not happen gets another colour and sign than what did
+const NOT = ["profile", "signin", "signinfailed", "closed", "solo", "invalid", "already", "full", "taken", "limit", "gone", "taken_account", "otheraccount", "onlyway", "alreadyasked", "noroom", "waiting", "nope", "nochat", "empty"];
 ---
-{text && <p class="notice card" role="status">{text}</p>}
+{text && <p class:list={["notice", "card", "told", { not: NOT.includes(key) }]} role="status"><i class="disc"><Icon name={NOT.includes(key) ? "alert" : "check"} /></i>{text}</p>}

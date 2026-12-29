@@ -8,7 +8,7 @@ import { AppState } from "react-native";
 import type { Me } from "../../src/shapes.ts";
 import { keepWatch } from "./alerts";
 import { call, carry, Refused, SITE, words } from "./api";
-import { say } from "@/components/snack";
+import { say, sorry } from "@/components/snack";
 import { write } from "./store";
 import { done, undone } from "./touch";
 
@@ -21,16 +21,23 @@ const urlSafe = (base64: string) => base64.replace(/\+/g, "-").replace(/\//g, "_
 function useProvided() {
   const [state, setState] = useState<State | null>(null);
   const [failed, setFailed] = useState(false);
+  // whether this phone holds a sign-in; null until looked up
+  const [held, setHeld] = useState<boolean | null>(null);
 
   const reload = useCallback(async () => {
     try {
-      carry(await SecureStore.getItemAsync("session"));
+      const token = await SecureStore.getItemAsync("session");
+      carry(token);
+      setHeld(!!token);
       const next = await call<State>("GET", "me");
       setState(next);
       setFailed(false);
       write("inbox", next.inbox);
       // a session that ran out or was ended elsewhere
-      if (!next.me) await SecureStore.deleteItemAsync("session");
+      if (!next.me) {
+        await SecureStore.deleteItemAsync("session");
+        setHeld(false);
+      }
       await keepWatch(!!next.me);
     } catch (e) {
       console.warn(`account not read: ${(e as Error).message}`);
@@ -52,6 +59,8 @@ function useProvided() {
     return {
       ...(state ?? { ways: { google: false, github: false }, me: null, inbox: 0, blocked: [] }),
       known: state !== null,
+      /** Past the front door: signed in, also without a connection, or on a server that has no sign-in. Null while not known. */
+      inside: held === null ? null : held || (state !== null && !state.ways.google && !state.ways.github),
       failed,
       reload,
       /** Opens the phone's browser. What comes back lands on the `signed-in` screen. */
@@ -60,7 +69,7 @@ function useProvided() {
         // kept, because Android may close the app while the browser is in front
         await SecureStore.setItemAsync("signing-in", secret);
         const challenge = urlSafe(await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, secret, { encoding: Crypto.CryptoEncoding.BASE64 }));
-        await WebBrowser.openAuthSessionAsync(`${SITE}/auth/login?with=${way}&app=${challenge}`, "hackzy://signed-in").catch(() => say("No browser could be opened."));
+        await WebBrowser.openAuthSessionAsync(`${SITE}/auth/login?with=${way}&app=${challenge}`, "hackzy://signed-in").catch(() => sorry("No browser could be opened."));
       },
       finish: async (code: string): Promise<boolean> => {
         const verifier = await SecureStore.getItemAsync("signing-in");
@@ -72,7 +81,7 @@ function useProvided() {
           await reload();
           return true;
         } catch (e) {
-          say(words(e));
+          sorry(words(e));
           return false;
         }
       },
@@ -99,7 +108,7 @@ function useProvided() {
         try {
           const answer = await call<Answer>("POST", "act", form);
           (answer.fine ? done : undone)();
-          if (answer.text && (!quietly || !answer.fine)) say(answer.text);
+          if (answer.text && (!quietly || !answer.fine)) (answer.fine ? say : sorry)(answer.text);
           if (answer.said === "profile") router.push("/profile");
           return answer;
         } catch (e) {
@@ -107,12 +116,12 @@ function useProvided() {
             await reload();
             router.push("/signin");
           }
-          say(words(e));
+          sorry(words(e));
           return null;
         }
       },
     };
-  }, [state, failed, reload]);
+  }, [state, failed, held, reload]);
 }
 
 const Account = createContext<ReturnType<typeof useProvided> | null>(null);
