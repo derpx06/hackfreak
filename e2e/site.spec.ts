@@ -287,10 +287,10 @@ test("keeps the header on one line on the narrowest phones", async ({ page }) =>
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/?q=orbit");
   await page.getByRole("button", { name: "Save Code Orbit Online" }).click();
-  const brand = await page.getByRole("link", { name: "HackHub" }).boundingBox();
+  const brand = await page.getByRole("link", { name: "Hackzy" }).boundingBox();
   expect(brand!.height).toBeLessThan(50);
   await expect(page.locator(".brand .name")).toBeInViewport({ ratio: 1 });
-  expect((await page.locator(".brand .name").boundingBox())!.width).toBeGreaterThan(60);
+  expect((await page.locator(".brand .name").boundingBox())!.width).toBeGreaterThan(45);
   expect(brand!.x + brand!.width).toBeLessThanOrEqual((await page.getByRole("navigation", { name: "Site", exact: true }).boundingBox())!.x);
   await noSideScroll(page);
 });

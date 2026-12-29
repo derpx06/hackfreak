@@ -1,4 +1,4 @@
-# HackHub for Android: plan
+# Hackzy for Android: plan
 
 Written 29 December 2026. Nothing here is built yet.
 
@@ -9,6 +9,7 @@ Written 29 December 2026. Nothing here is built yet.
 | Scope | Everything the website does, built in stages |
 | Where students get it | Google Play Store |
 | Server while building | The laptop. Hosting is chosen before testers get the app |
+| Web address | `hackzy.in`, which the released app talks to |
 
 ## Approach
 
@@ -69,7 +70,7 @@ Each step ends with a check that has to pass before the next.
 **Stage 3: publishing**
 
 7. Privacy policy and terms pages on the website, and accepting the terms before posting anything (Play asks this of apps where people write to each other).
-8. Put the server online (needs a hosting choice and MongoDB Atlas).
+8. Buy `hackzy.in` and put the server online there (needs a hosting choice and MongoDB Atlas).
 9. Icon, screenshots, store text, data safety form, signed build.
 10. Closed test with 12 testers for 14 days, then apply for public release.
 
@@ -88,13 +89,14 @@ Each step ends with a check that has to pass before the next.
 | Google and GitHub sign-in keys in `.env` (README has the steps) | Step 5 |
 | Play Console account: $25 once, with identity check. Start early | Step 9 |
 | A public contact email for the store listing and privacy policy | Step 7 |
+| Buy `hackzy.in` (soon, before someone else does) | Now |
 | Hosting choice | Step 8 |
 | 12 people with Android phones who stay signed up for 14 days | Step 10 |
 
-Proposed app ID: `com.hackhub.app`. It can never be changed after publishing.
+Proposed app ID: `in.hackzy.app`, to match the domain. It can never be changed after publishing. `in` is a reserved word in Kotlin, so step 1 checks that it builds; `com.hackzy.app` is the fallback.
 
 ## Risks
 
 - **Listing terms.** The table under "Before going public" in the README is still empty, and some platforms restrict reuse. A store listing makes the app much more visible, so settle it before step 10.
-- **The name.** A web platform for hackathon organisers already uses "HackHub". A quick search found no Play app under that name, but that is not a full check: search Play and any trademarks before step 9.
+- **The name.** `hackzy.com` is already registered; `hackzy.in` looked free on 29 December 2026. A quick search found no app or platform called Hackzy, but that is not a full check: search Play and trademarks before step 9.
 - **Moderation.** Reports are only seen when you run `npm run reports`. With real users, that has to be often.

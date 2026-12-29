@@ -2,7 +2,7 @@
 import { countdown } from "../lib/countdown.ts";
 import { busy, done } from "./loader.ts";
 
-const KEY = "hackhub:saved";
+const KEY = "hackzy:saved";
 
 function saved(): string[] {
   try {
@@ -115,7 +115,7 @@ addEventListener("offline", offline);
 offline();
 
 // light or dark: the system's choice until the reader makes one, and again once they agree with it
-const THEME = "hackhub:theme";
+const THEME = "hackzy:theme";
 const night = matchMedia("(prefers-color-scheme: dark)");
 const system = () => (night.matches ? "dark" : "light");
 function dress(theme: string) {

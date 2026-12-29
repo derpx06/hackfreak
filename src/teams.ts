@@ -168,7 +168,7 @@ export const SAID = {
   bye: "Your account and everything in it is deleted.",
   linked: "Connected.",
   unlinked: "GitHub removed. Nothing from it is kept.",
-  taken_account: "That account already has its own HackHub profile. Sign in with it, or delete that profile first.",
+  taken_account: "That account already has its own Hackzy profile. Sign in with it, or delete that profile first.",
   otheraccount: "A different account is already connected.",
   onlyway: "GitHub is your only way to sign in, so it stays. Connect Google first.",
   invited: "Invite sent.",

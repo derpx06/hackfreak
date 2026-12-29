@@ -200,9 +200,9 @@ html:not(.js) .track { display: none; }
 /* the name runs the full width and ends the page */
 .word { position: relative; padding: 4.5rem .75rem 0; }
 .word { container-type: inline-size; }
-/* 178 is fitted to the letters of "HackHub": a new name needs checking here */
+/* 186 is fitted to the letters of "Hackzy": a new name needs checking here */
 /* a letter jumps into one of their three colours under the pointer and fades back slowly, leaving a trail */
-.word p { display: flex; justify-content: space-between; font: 800 calc(178cqi / var(--n))/.76 var(--display); letter-spacing: -.02em; user-select: none; }
+.word p { display: flex; justify-content: space-between; font: 800 calc(186cqi / var(--n))/.76 var(--display); letter-spacing: -.02em; padding-bottom: .17em; user-select: none; }
 .word i { --hue: light-dark(#4a2fd0, #9c85ff); font-style: normal; color: light-dark(rgb(84 54 224 / .2), rgb(168 150 255 / .2)); transition: color 1.1s, translate .5s cubic-bezier(.3, 1.8, .5, 1), rotate .5s cubic-bezier(.3, 1.8, .5, 1); }
 .word i:nth-child(3n+2) { --hue: light-dark(#e43d63, #ff94a8); }
 .word i:nth-child(3n) { --hue: light-dark(#0f8a62, #5fe0b0); }

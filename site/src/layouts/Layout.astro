@@ -65,9 +65,9 @@ const face = user && (user.picture ?? user.github?.avatar);
       // before anything is drawn: scripts are on, and the layout this person last chose
       document.documentElement.classList.add("js");
       let theme = null;
-      try { theme = localStorage.getItem("hackhub:theme"); } catch {}
+      try { theme = localStorage.getItem("hackzy:theme"); } catch {}
       document.documentElement.dataset.theme = theme === "light" || theme === "dark" ? theme : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-      try { localStorage.getItem("hackhub:view") === "rows" && document.documentElement.classList.add("rows"); } catch {}
+      try { localStorage.getItem("hackzy:view") === "rows" && document.documentElement.classList.add("rows"); } catch {}
       document.addEventListener("error", (e) => e.target.tagName === "IMG" && e.target.remove(), true);
       // image load events never reach window, so this one must sit on document
       // pictures fill their frame; only a very wide banner is shown whole, or its words would be cut off
