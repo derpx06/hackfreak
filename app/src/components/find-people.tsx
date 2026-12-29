@@ -93,7 +93,7 @@ export function FindPeople({ event = "", lead, team, invited }: { event?: string
             {lead}
             {!lead && me && !me.open && !me.lookingFor.length && (
               <Tap flat onPress={() => router.push("/profile")} style={{ flexDirection: "row", gap: space.md, alignItems: "center", padding: space.md, borderRadius: radius.md, backgroundColor: c.soft }}>
-                <Icon name="person" color={c.accent} />
+                <Icon name="person" color={c.ink} />
                 <T v="small" style={{ flex: 1 }}>Your profile is not published, so nobody can find you yet. <T v="small" tone="accent">Publish it</T></T>
               </Tap>
             )}

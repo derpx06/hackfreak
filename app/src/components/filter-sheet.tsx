@@ -168,7 +168,7 @@ export function FilterSheet({ open: asked, go, facets, total, cities, nearMe, pr
                 return (
                   <Tap flat onPress={() => go(key)} style={[line, { minHeight: 68 }]}>
                     <View style={{ width: 40, height: 40, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: c.raised }}>
-                      <Icon name={icon} color={c.accent} size={19} />
+                      <Icon name={icon} color={c.ink} size={19} />
                     </View>
                     <View style={{ flex: 1 }}>
                       <T v="label">{title}</T>

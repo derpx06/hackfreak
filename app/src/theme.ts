@@ -2,38 +2,39 @@
 import { Appearance, useColorScheme } from "react-native";
 import { write } from "./store";
 
+// Greys with no tint, and one violet kept for what is chosen or can be followed: the posters bring the colour.
 const light = {
   dark: false,
-  bg: "#f5f3fc", card: "#ffffff", raised: "#eae7f7", line: "#dcd8ee",
-  ink: "#171327", muted: "#5e597a",
-  accent: "#5b3df0", accentInk: "#ffffff", soft: "#e6e0fe",
-  urgent: "#c2154f", urgentFill: "#d81e50", good: "#0a6b47",
+  bg: "#f6f6f7", card: "#ffffff", raised: "#ededf0", line: "#dfdfe4",
+  ink: "#17171b", muted: "#5d5d67",
+  accent: "#5746c6", accentInk: "#ffffff", soft: "#ecebf4",
+  urgent: "#b3263f", urgentFill: "#c8324c", good: "#1c6b4c",
   veil: "rgba(255,255,255,0.45)",
-  glass: "rgba(250,249,255,0.8)", edge: "rgba(23,19,39,0.09)",
+  glass: "rgba(250,250,251,0.82)", edge: "rgba(20,20,28,0.08)",
   // depth: every surface is lit from above. `low` is for what lies on the page, `lift` for what floats over it
-  low: "0 1px 2px rgba(38,24,94,0.07), 0 4px 12px rgba(38,24,94,0.07)",
-  lift: "0 2px 4px rgba(38,24,94,0.08), 0 14px 30px rgba(38,24,94,0.16)",
-  above: "0 -1px 2px rgba(38,24,94,0.05), 0 -10px 30px rgba(38,24,94,0.13)",
+  low: "0 1px 2px rgba(20,20,28,0.05), 0 3px 10px rgba(20,20,28,0.05)",
+  lift: "0 2px 4px rgba(20,20,28,0.06), 0 14px 30px rgba(20,20,28,0.13)",
+  above: "0 -1px 2px rgba(20,20,28,0.04), 0 -10px 30px rgba(20,20,28,0.09)",
   rim: "rgba(255,255,255,0.95)",
-  sheen: "linear-gradient(180deg, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0) 60%)",
+  sheen: "linear-gradient(180deg, rgba(255,255,255,0.35) 0%, rgba(255,255,255,0) 60%)",
 };
 const dark: typeof light = {
   dark: true,
-  bg: "#0d0a18", card: "#1a1629", raised: "#26213a", line: "#342e4d",
-  ink: "#f5f3ff", muted: "#aca7c6",
-  accent: "#ad99ff", accentInk: "#170c48", soft: "#2f2560",
-  urgent: "#ff8aab", urgentFill: "#d81e50", good: "#5fe0ac",
-  veil: "rgba(10,8,20,0.5)",
-  glass: "rgba(20,16,34,0.62)", edge: "rgba(255,255,255,0.11)",
-  low: "0 1px 2px rgba(0,0,0,0.3), 0 6px 14px rgba(0,0,0,0.24), inset 0 1px 0 rgba(255,255,255,0.07)",
-  lift: "0 2px 6px rgba(0,0,0,0.35), 0 18px 36px rgba(0,0,0,0.5)",
-  above: "0 -2px 6px rgba(0,0,0,0.25), 0 -14px 34px rgba(0,0,0,0.42)",
-  rim: "rgba(255,255,255,0.2)",
-  sheen: "linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.02) 55%, rgba(255,255,255,0) 100%)",
+  bg: "#101012", card: "#1a1a1d", raised: "#26262a", line: "#323237",
+  ink: "#f4f4f6", muted: "#a5a5ae",
+  accent: "#b9b0f0", accentInk: "#1b163d", soft: "#2b2a35",
+  urgent: "#f29aa6", urgentFill: "#c8324c", good: "#8fcfb0",
+  veil: "rgba(10,10,12,0.5)",
+  glass: "rgba(20,20,23,0.68)", edge: "rgba(255,255,255,0.09)",
+  low: "0 1px 2px rgba(0,0,0,0.25), 0 4px 12px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,255,255,0.05)",
+  lift: "0 2px 6px rgba(0,0,0,0.3), 0 18px 36px rgba(0,0,0,0.45)",
+  above: "0 -2px 6px rgba(0,0,0,0.2), 0 -14px 34px rgba(0,0,0,0.35)",
+  rim: "rgba(255,255,255,0.12)",
+  sheen: "linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0) 60%)",
 };
 
-/** The colour of a pass's day count says how soon it closes: [fill, writing]. */
-export const stub = { now: ["#d81e50", "#ffffff"], soon: ["#ffb020", "#2a1700"], later: ["#5b3df0", "#ffffff"], free: ["#21c08b", "#04241a"] } as const;
+/** Behind white initials, for people and hackathons with no picture. */
+export const TILES = ["#57536f", "#74505b", "#4a665b", "#4c617c", "#75603f", "#66546f", "#47656d", "#724f4b"];
 
 export type Colors = typeof light;
 export const useColors = (): Colors => (useColorScheme() === "dark" ? dark : light);

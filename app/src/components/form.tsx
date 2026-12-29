@@ -5,7 +5,7 @@ import { TextInput, View, type TextInputProps } from "react-native";
 import { T, Tap, Icon } from "./ui";
 import { Glide } from "@/motion";
 import { tick } from "@/touch";
-import { font, radius, space, useColors } from "@/theme";
+import { font, radius, space, useColors, TILES } from "@/theme";
 
 export function Field({ label, note, error, style, ...rest }: TextInputProps & { label: string; note?: string; error?: boolean }) {
   const c = useColors();
@@ -46,7 +46,6 @@ export function Switch({ title, note, on, onPress, box }: { title: string; note?
   );
 }
 
-const TILES = ["#4a2fd0", "#b3245a", "#0f7a58", "#1d5fbf", "#9a4a0c", "#6d2bb0", "#0c6f86", "#8f2d2d"];
 export function Avatar({ name, src, size = 48 }: { name: string; src: string | null; size?: number }) {
   const [broken, setBroken] = useState(false);
   const words = name.match(/[\p{L}\p{N}]+/gu) ?? ["?"];

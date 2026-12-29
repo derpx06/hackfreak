@@ -38,7 +38,7 @@ function Row({ icon, title, note, onPress, role = "button" }: { icon: IconName; 
   const c = useColors();
   return (
     <Tap flat role={role} label={note ? `${title}. ${note}` : title} onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 56, paddingVertical: space.sm }}>
-      <Icon name={icon} size={20} color={c.accent} />
+      <Icon name={icon} size={20} color={c.ink} />
       <View style={{ flex: 1, gap: 2 }}>
         <T v="label">{title}</T>
         {note && <T v="small" tone="muted">{note}</T>}

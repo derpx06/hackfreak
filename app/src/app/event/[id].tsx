@@ -74,7 +74,7 @@ function Fact({ icon, title, note }: { icon: keyof typeof PATHS; title: string; 
   return (
     <View style={{ flexDirection: "row", gap: space.lg, alignItems: "center" }}>
       <View style={{ width: 48, height: 48, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}>
-        <Icon name={icon} color={c.accent} />
+        <Icon name={icon} color={c.ink} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <T v="label" selectable>{title}</T>
@@ -243,7 +243,7 @@ function Event({ e, all, platforms, saved, onSave }: { e: Hackathon; all: Hackat
             {told.prizes.map((p, i) => (
               <View key={i} style={{ flexDirection: "row", gap: space.md }}>
                 <View style={{ paddingTop: 2 }}>
-                  <Icon name="trophy" size={18} color={c.accent} />
+                  <Icon name="trophy" size={18} color={c.ink} />
                 </View>
                 <T style={{ flex: 1 }}>{p}</T>
               </View>
@@ -315,7 +315,7 @@ function Event({ e, all, platforms, saved, onSave }: { e: Hackathon; all: Hackat
     </>
   );
 
-  const disc = { backgroundColor: c.dark ? "rgba(20,16,34,0.72)" : "rgba(255,255,255,0.86)", boxShadow: c.low };
+  const disc = { backgroundColor: c.dark ? "rgba(26,26,29,0.78)" : "rgba(255,255,255,0.86)", boxShadow: c.low };
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }} onLayout={(x) => setRoom(x.nativeEvent.layout.width)}>
       <Behind of="event">

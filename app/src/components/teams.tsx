@@ -113,7 +113,7 @@ export function TeamCard({ t, named, taken, reload }: { t: Card; named?: boolean
       {wide && (t.members.length > 0
         ? part("On the team", t.members.map((p) => row(p, p.id === t.owner?.id ? "Started the team" : does(p), p.id !== me?.id && (
             <>
-              <IconButton name="chat" label={`Message ${p.name}`} color={c.accent} bg={c.soft} size={44} onPress={() => router.push({ pathname: "/chat/[id]", params: { id: p.id } })} />
+              <IconButton name="chat" label={`Message ${p.name}`} color={c.ink} bg={c.soft} size={44} onPress={() => router.push({ pathname: "/chat/[id]", params: { id: p.id } })} />
               {yours && <IconButton name="close" label={`Remove ${p.name}`} color={c.muted} size={44} onPress={() => go("remove", { user: p.id })} />}
             </>
           ))))

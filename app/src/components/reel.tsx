@@ -30,10 +30,10 @@ const Card = memo(function Card({ e, width, height, front, saved, onSave }: { e:
   const c = useColors();
   return (
     <View style={{ borderRadius: ROUND, boxShadow: c.lift }}>
-      <Tap flat onPress={() => open(e.id)} role="link" label={`${e.title}. ${count(e).said}. ${whereWhen(e)}`} style={{ width, height, borderRadius: ROUND, backgroundColor: "#1d1830" }}>
+      <Tap flat onPress={() => open(e.id)} role="link" label={`${e.title}. ${count(e).said}. ${whereWhen(e)}`} style={{ width, height, borderRadius: ROUND, backgroundColor: "#1c1c1f" }}>
         {e.poster && <Image source={e.poster} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={60} transition={300} />}
         {/* dark enough for white writing over any artwork, in both themes */}
-        <View style={[StyleSheet.absoluteFill, { experimental_backgroundImage: "linear-gradient(180deg, rgba(13,10,24,0.25) 0%, rgba(13,10,24,0.72) 68%, rgba(13,10,24,0.82) 100%)" }]} />
+        <View style={[StyleSheet.absoluteFill, { experimental_backgroundImage: "linear-gradient(180deg, rgba(12,12,14,0.25) 0%, rgba(12,12,14,0.72) 68%, rgba(12,12,14,0.82) 100%)" }]} />
         <View style={{ margin: INSET, borderRadius: ROUND - INSET, boxShadow: "0 8px 20px rgba(0,0,0,0.45)" }}>
           <Poster src={e.poster} title={e.title} big style={{ height: height - FOOT - INSET, borderRadius: ROUND - INSET }} />
         </View>
@@ -43,7 +43,7 @@ const Card = memo(function Card({ e, width, height, front, saved, onSave }: { e:
             <T v="small" numberOfLines={1} style={{ color: "rgba(255,255,255,0.82)" }}>{whereWhen(e)}</T>
             <T v="small" numberOfLines={1} style={{ color: "rgba(255,255,255,0.82)" }}>{money(e)}</T>
           </View>
-          <Days e={e} size={62} />
+          <Days e={e} size={62} over />
         </View>
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: ROUND, boxShadow: "inset 0 1px 1px rgba(255,255,255,0.3), inset 0 0 0 1px rgba(255,255,255,0.09)" }]} />
       </Tap>

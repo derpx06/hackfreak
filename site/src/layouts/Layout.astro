@@ -56,8 +56,8 @@ const face = user && (user.picture ?? user.github?.avatar);
     <meta property="og:url" content={new URL(Astro.url.pathname, base).href} />
     <meta property="og:image" content={image ?? new URL("/og.png", base).href} />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#f7f7f9" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0f0f13" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f8f8f9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#101012" media="(prefers-color-scheme: dark)" />
     {(auth || import.meta.env.DEV) && <link rel="stylesheet" href={teams} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!-- the designed tile shows until a poster has really loaded; a failed one is removed -->

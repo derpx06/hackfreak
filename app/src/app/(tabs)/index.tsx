@@ -16,11 +16,11 @@ import { useData } from "@/data";
 import { useFrame } from "@/frame";
 import { EASE, Glide, Pop, Spin } from "@/motion";
 import { useNearMe } from "@/near-me";
-import { font, radius, space, stub, TABLET, useColors } from "@/theme";
+import { font, radius, space, TABLET, useColors } from "@/theme";
 
 // each one-tap filter has its own colour and sign
-const STICKERS: Record<string, { icon: "globe" | "calendar" | "ticket" | "team"; tint: readonly [string, string] }> = {
-  mode: { icon: "globe", tint: stub.later }, closes: { icon: "calendar", tint: stub.now }, fee: { icon: "ticket", tint: stub.free }, team: { icon: "team", tint: stub.soon },
+const STICKERS: Record<string, { icon: "globe" | "calendar" | "ticket" | "team" }> = {
+  mode: { icon: "globe" }, closes: { icon: "calendar" }, fee: { icon: "ticket" }, team: { icon: "team" },
 };
 
 export default function Explore() {
@@ -192,7 +192,7 @@ export default function Explore() {
           <View style={{ flexDirection: "row" }}>{search}</View>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.sm, paddingHorizontal: Math.max(PAD, (room - PAGE) / 2 + PAD) }}>
-          {quick.map((q) => <Chip key={q.label} title={q.label} on={q.on} icon={q.icon} tint={q.tint} onPress={q.press} />)}
+          {quick.map((q) => <Chip key={q.label} title={q.label} on={q.on} icon={q.icon} onPress={q.press} />)}
         </ScrollView>
       </Animated.View>
 

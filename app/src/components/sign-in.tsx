@@ -60,7 +60,7 @@ export function SignIn({ title = "Find your team", text = "Sign in to meet stude
       </View>
       {!known && !failed && <View style={{ height: 124, alignItems: "center", justifyContent: "center" }}><T tone="muted">One moment</T></View>}
       {ways.google && button("google", "Google", <Google />, "#ffffff", "#1f1f1f")}
-      {ways.github && button("github", "GitHub", <GitHub color={c.dark ? "#0d0a18" : "#ffffff"} />, c.ink, c.bg)}
+      {ways.github && button("github", "GitHub", <GitHub color={c.dark ? "#101012" : "#ffffff"} />, c.ink, c.bg)}
       {!ways.google && !ways.github &&
         (known && !failed ? (
           <T v="small" tone="muted" style={{ textAlign: "center" }}>Sign in is not open yet. You can still browse, save and get alerts.</T>

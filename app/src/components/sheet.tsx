@@ -46,7 +46,7 @@ export function Sheet({ open, onClose, onBack, label, head, children }: { open: 
   return (
     <Modal visible transparent animationType="none" onRequestClose={onBack} statusBarTranslucent navigationBarTranslucent>
       <GestureHandlerRootView style={{ flex: 1 }}>
-        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(8,6,18,0.6)" }, dim]} />
+        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(8,8,10,0.6)" }, dim]} />
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1, flexDirection: wide ? "row" : "column", justifyContent: "flex-end" }}>
           <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel={label} />
           <Animated.View accessibilityViewIsModal style={[{ backgroundColor: c.card, boxShadow: `${c.lift}, inset 0 1px 0 rgba(255,255,255,0.12)`, paddingBottom: inset.bottom + space.md, borderTopLeftRadius: ROUND }, wide ? { width: size, paddingTop: inset.top, borderBottomLeftRadius: ROUND } : { height: size, borderTopRightRadius: ROUND }, place]}>

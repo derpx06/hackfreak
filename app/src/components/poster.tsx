@@ -6,9 +6,8 @@ import { Image } from "expo-image";
 import { useState } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { T } from "./ui";
-import { useColors } from "@/theme";
+import { useColors, TILES } from "@/theme";
 
-const TILES = ["#4a2fd0", "#b3245a", "#0f7a58", "#1d5fbf", "#9a4a0c", "#6d2bb0", "#0c6f86", "#8f2d2d"];
 
 export function Poster({ src, title, style, big }: { src: string | null; title: string; style?: StyleProp<ViewStyle>; big?: boolean }) {
   const c = useColors();

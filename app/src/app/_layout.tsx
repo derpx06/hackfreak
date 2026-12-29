@@ -44,7 +44,7 @@ function Pages() {
   }, [ring, id, to, inside]);
   if (inside === null) return null;
   return (
-    <Stack screenOptions={{ headerShadowVisible: false, headerTitleStyle: { fontFamily: font.heading, fontSize: 17 }, headerTintColor: c.ink, headerBackground: () => <Aurora bar />, animation: calm ? "fade" : "ios_from_right", contentStyle: { backgroundColor: c.bg } }}>
+    <Stack screenOptions={{ headerShadowVisible: false, headerTitleStyle: { fontFamily: font.heading, fontSize: 17 }, headerTintColor: c.ink, headerBackground: () => <Aurora />, animation: calm ? "fade" : "ios_from_right", contentStyle: { backgroundColor: c.bg } }}>
       <Stack.Protected guard={inside}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: "Explore" }} />
         <Stack.Screen name="event/[id]" options={{ headerShown: false }} />

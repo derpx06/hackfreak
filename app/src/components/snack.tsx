@@ -35,11 +35,11 @@ function Toast({ word, hide }: { word: Word; hide: () => void }) {
     },
   });
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }));
-  const [fill, ink] = word.tone === "bad" ? [c.urgentFill, "#ffffff"] : ["#21c08b", "#04241a"];
+  const [fill, ink] = word.tone === "bad" ? [c.urgentFill, "#ffffff"] : ["#2f8a67", "#ffffff"];
   return (
     <GestureDetector gesture={pan}>
       <Animated.View style={[{ maxWidth: 460, minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, paddingLeft: 10, paddingRight: word.undo ? 6 : space.xl, paddingVertical: 8, borderRadius: 28, overflow: "hidden", backgroundColor: c.card, borderWidth: StyleSheet.hairlineWidth, borderColor: c.edge, boxShadow: `${c.lift}, inset 0 1px 0 ${c.rim}` }, style]}>
-        <Animated.View style={[{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: fill, boxShadow: `0 4px 10px ${fill}55, inset 0 1px 0 rgba(255,255,255,0.45)` }, !calm && { animationName: { from: { transform: [{ scale: 0.4 }] }, to: { transform: [{ scale: 1 }] } }, animationDuration: 380, animationDelay: 90, animationTimingFunction: LAND, animationFillMode: "both" }]}>
+        <Animated.View style={[{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: fill }, !calm && { animationName: { from: { transform: [{ scale: 0.4 }] }, to: { transform: [{ scale: 1 }] } }, animationDuration: 380, animationDelay: 90, animationTimingFunction: LAND, animationFillMode: "both" }]}>
           <Icon name={word.tone === "bad" ? "alert" : "check"} size={19} color={ink} />
         </Animated.View>
         <T v="label" numberOfLines={3} style={{ flexShrink: 1 }}>{word.text}</T>

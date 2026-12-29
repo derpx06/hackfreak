@@ -15,7 +15,7 @@ export function SaveButton({ on, title, onPress, bare }: { on: boolean; title: s
   const c = useColors();
   return (
     <Tap onPress={onPress} label={`${on ? "Remove" : "Save"} ${title}`} state={{ selected: on }} style={{ width: 48, height: 48, alignItems: "center", justifyContent: "center", borderRadius: radius.full }}>
-      <View style={{ width: 36, height: 36, borderRadius: radius.full, alignItems: "center", justifyContent: "center", backgroundColor: bare ? "transparent" : on ? "#5b3df0" : "rgba(12,10,22,0.62)" }}>
+      <View style={{ width: 36, height: 36, borderRadius: radius.full, alignItems: "center", justifyContent: "center", backgroundColor: bare ? "transparent" : on ? "#5746c6" : "rgba(14,14,16,0.62)" }}>
         <Pop when={on}>
           <Icon name="save" size={19} color={bare ? (on ? c.accent : c.muted) : "#ffffff"} fill={on ? (bare ? c.accent : "#ffffff") : "none"} />
         </Pop>

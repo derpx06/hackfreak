@@ -99,7 +99,7 @@ function Form({ me }: { me: Me }) {
             <T v="label" tone="accent" style={{ fontVariant: ["tabular-nums"] }}>{there} of {PROFILE_PARTS}</T>
           </View>
           <View style={{ height: 8, borderRadius: 4, overflow: "hidden", backgroundColor: c.raised }}>
-            <Glide style={{ height: 8, borderRadius: 4, backgroundColor: missing.length ? c.accent : "#21c08b", transformOrigin: "left", transform: [{ scaleX: there / PROFILE_PARTS }] }} />
+            <Glide style={{ height: 8, borderRadius: 4, backgroundColor: missing.length ? c.accent : c.good, transformOrigin: "left", transform: [{ scaleX: there / PROFILE_PARTS }] }} />
           </View>
           {missing.length > 0 && <T v="small" tone="muted">Next: {missing[0]}.</T>}
         </View>
@@ -127,12 +127,12 @@ function Form({ me }: { me: Me }) {
 
         {!full ? (
           <Tap flat onPress={() => setFull(true)} label="Add more to your profile" style={[panel, { flexDirection: "row", alignItems: "center", backgroundColor: c.soft }]}>
-            <Icon name="trophy" color={c.accent} />
+            <Icon name="trophy" color={c.ink} />
             <View style={{ flex: 1, gap: 2 }}>
               <T v="title">Make it a serious profile</T>
               <T v="small" tone="muted">Optional: experience, achievements, LinkedIn, GitHub. You can add these later too.</T>
             </View>
-            <Icon name="arrow" color={c.accent} size={18} />
+            <Icon name="arrow" color={c.ink} size={18} />
           </Tap>
         ) : (
           <>

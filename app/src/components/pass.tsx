@@ -6,18 +6,18 @@ import type { Hackathon } from "../../../src/schema.ts";
 import { Poster } from "./poster";
 import { Icon, T } from "./ui";
 import { useTally } from "@/data";
-import { radius, space, stub, useColors } from "@/theme";
+import { radius, space, useColors } from "@/theme";
 
 /** The number on the stub, the words under it, and how loud it should be. */
 export function count(e: Hackathon) {
   const left = daysLeft(lastMinute(e.registrationDeadline));
-  if (left === null) return { big: "?", small: "no date", tint: stub.later, said: "Deadline not announced" };
+  if (left === null) return { big: "?", small: "no date", urgent: false, said: "Deadline not announced" };
   if (left <= 0) {
     // on the last day the hours are what counts
     const hours = Math.ceil((Date.parse(lastMinute(e.registrationDeadline)!) - Date.now()) / 3_600_000);
-    return { big: String(Math.max(hours, 0)), small: hours <= 0 ? "closed" : hours === 1 ? "hour left" : "hours left", tint: stub.now, said: hours <= 0 ? "Closed" : "Closes today" };
+    return { big: String(Math.max(hours, 0)), small: hours <= 0 ? "closed" : hours === 1 ? "hour left" : "hours left", urgent: true, said: hours <= 0 ? "Closed" : "Closes today" };
   }
-  return { big: left > 99 ? "99+" : String(left), small: left === 1 ? "day left" : "days left", tint: left <= 3 ? stub.now : left <= 7 ? stub.soon : stub.later, said: left === 1 ? "Closes tomorrow" : `Closes in ${left} days` };
+  return { big: left > 99 ? "99+" : String(left), small: left === 1 ? "day left" : "days left", urgent: left <= 3, said: left === 1 ? "Closes tomorrow" : `Closes in ${left} days` };
 }
 
 export const whereWhen = (e: Hackathon, away?: number) =>
@@ -25,12 +25,15 @@ export const whereWhen = (e: Hackathon, away?: number) =>
 
 export const money = (e: Hackathon) => [e.prize?.replace(" in listed cash prizes", " in cash"), e.isFree === true ? "Free entry" : e.isFree === false ? "Paid entry" : null, e.audience ? `${e.audience} only` : null].filter(Boolean).join(" · ") || "Prize not announced";
 
-export function Days({ e, size = 76 }: { e: Hackathon; size?: number }) {
-  const { big, small, tint } = count(e);
+/** Coloured only when it is time to hurry. `over` is for one on a picture, which is dark in both themes. */
+export function Days({ e, size = 76, over }: { e: Hackathon; size?: number; over?: boolean }) {
+  const c = useColors();
+  const { big, small, urgent } = count(e);
+  const [fill, ink] = urgent ? [c.urgentFill, "#ffffff"] : over ? ["rgba(255,255,255,0.16)", "#ffffff"] : [c.raised, c.ink];
   return (
-    <View style={{ width: size, height: size, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: tint[0], boxShadow: "0 4px 10px rgba(0,0,0,0.22), inset 0 1px 1px rgba(255,255,255,0.4), inset 0 -2px 4px rgba(0,0,0,0.14)" }}>
-      <T v="display" maxFontSizeMultiplier={1.1} style={{ color: tint[1], fontSize: size * 0.43, lineHeight: size * 0.48 }}>{big}</T>
-      <T v="tiny" maxFontSizeMultiplier={1.1} style={{ color: tint[1], fontSize: size * 0.13 }}>{small}</T>
+    <View style={{ width: size, height: size, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: fill }}>
+      <T v="display" maxFontSizeMultiplier={1.1} style={{ color: ink, fontSize: size * 0.43, lineHeight: size * 0.48 }}>{big}</T>
+      <T v="tiny" maxFontSizeMultiplier={1.1} style={{ color: ink, fontSize: size * 0.13 }}>{small}</T>
     </View>
   );
 }

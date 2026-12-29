@@ -146,7 +146,7 @@ export function TeamUp({ id }: { id: string }) {
   const text = own ? own.building : there.length ? `${there.join(" and ")} looking` : me?.lookingFor.includes(id) ? "You are on the list" : "Meet others who want this one";
   return (
     <Tap role="link" onPress={() => router.push({ pathname: "/looking", params: { event: id, tab: own ? "teams" : "" } })} label={`${own ? "Your team" : "Find a team"}. ${text}`} style={{ minHeight: 60, flexDirection: "row", gap: space.md, alignItems: "center", paddingHorizontal: space.lg, paddingVertical: space.sm, borderRadius: radius.md, backgroundColor: c.card, boxShadow: c.low }}>
-      <Icon name="team" color={c.accent} />
+      <Icon name="team" color={c.ink} />
       <View style={{ flex: 1 }}>
         <T v="label">{own ? "Your team" : "Find a team"}</T>
         <T v="small" tone="muted" numberOfLines={1}>{text}</T>

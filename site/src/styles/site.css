@@ -1,23 +1,23 @@
 /*
- * Hackzy. Quiet paper and one violet, so that the only other colour is the events' own artwork. Every control
+ * Hackzy. Greys with no tint and one quiet violet, so that the colour on the page is the events' own artwork. Every control
  * answers when it is touched.
  */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#fafafc, #0e0e13);
-  --card: light-dark(#fff, #17171f);
-  --ink: light-dark(#14131a, #f2f1f7);
-  --muted: light-dark(#5b5a69, #a8a7ba);
-  --line: light-dark(#e7e6ee, #292934);
-  --accent: light-dark(#5436e0, #a896ff);
-  --accent-ink: light-dark(#fff, #140c3a);
-  --soft: light-dark(#efecfe, #241f42);
-  --urgent: light-dark(#bd1f55, #ff86ac);
-  --good: light-dark(#0b7145, #5ed89d);
-  --art: light-dark(#f0eff5, #1e1d27);
-  --foot: light-dark(#121118, #09090d);
-  --shadow: 0 1px 2px light-dark(rgb(24 18 60 / .05), transparent);
-  --lift: 0 2px 4px light-dark(rgb(24 18 60 / .04), transparent), 0 18px 40px -18px light-dark(rgb(24 18 60 / .3), rgb(0 0 0 / .85));
+  --bg: light-dark(#f8f8f9, #101012);
+  --card: light-dark(#fff, #1a1a1d);
+  --ink: light-dark(#17171b, #f4f4f6);
+  --muted: light-dark(#5d5d67, #a5a5ae);
+  --line: light-dark(#e4e4e8, #2e2e33);
+  --accent: light-dark(#5746c6, #b9b0f0);
+  --accent-ink: light-dark(#fff, #1b163d);
+  --soft: light-dark(#eeedf4, #2a2933);
+  --urgent: light-dark(#b3263f, #f29aa6);
+  --good: light-dark(#1c6b4c, #8fcfb0);
+  --art: light-dark(#ededf0, #232327);
+  --foot: light-dark(#131316, #0b0b0d);
+  --shadow: 0 1px 2px light-dark(rgb(20 20 28 / .05), transparent);
+  --lift: 0 2px 4px light-dark(rgb(20 20 28 / .04), transparent), 0 18px 40px -18px light-dark(rgb(20 20 28 / .3), rgb(0 0 0 / .85));
   --display: "Bricolage Grotesque Variable", system-ui, sans-serif;
   --ease: cubic-bezier(.22, 1, .36, 1);
   --spring: cubic-bezier(.34, 1.56, .64, 1);
@@ -221,7 +221,7 @@ html:not(.rows) .ticket .body { display: contents; }
 html:not(.rows) .ticket .body > * { margin-inline: 1rem; }
 html:not(.rows) .ticket .cover { order: -2; }
 html:not(.rows) .ticket .due { position: absolute; z-index: 2; top: .75rem; left: .75rem; margin: 0; padding: .25rem .6875rem; border-radius: 2rem; background: var(--card); box-shadow: 0 4px 14px -4px rgb(10 8 30 / .35); color: var(--ink); font-size: .75rem; }
-html:not(.rows) .ticket .due.urgent { background: #c92c60; color: #fff; }
+html:not(.rows) .ticket .due.urgent { background: #c8324c; color: #fff; }
 html:not(.rows) .ticket h3 { margin-top: .875rem; font-size: 1.125rem; }
 html:not(.rows) .ticket .meta { gap: .375rem 1rem; margin-block: .625rem .875rem; }
 html:not(.rows) .ticket .meta .where { flex-basis: 100%; }
@@ -287,8 +287,6 @@ html:not(.rows) .ticket [data-save][aria-pressed="true"] { background: var(--car
 .closes-at { color: var(--muted); font-size: .875rem; }
 .register { display: grid; gap: .625rem; margin-top: 1rem; }
 .register .button { min-height: 3.5rem; font-size: 1.0625rem; }
-.register .button:not(.secondary) { background: var(--accent); color: var(--accent-ink); }
-.register .button:not(.secondary):hover { background: var(--ink); color: var(--bg); box-shadow: var(--lift); }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .625rem; }
 .actions .plain { flex: 1 1 7rem; white-space: nowrap; font-size: .875rem; }
 .small { color: var(--muted); font-size: .8125rem; }
@@ -341,7 +339,7 @@ html:not(.rows) .ticket [data-save][aria-pressed="true"] { background: var(--car
 /* a pill of glass with a coloured disc: green for done, red for not */
 .toast { position: fixed; z-index: 30; bottom: 1.5rem; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: .75rem; width: max-content; max-width: calc(100vw - 2rem); padding: .5rem 1.25rem .5rem .5rem; border: 1px solid var(--line); border-radius: 2rem; background: var(--card); box-shadow: var(--lift); font-weight: 600; animation: toast .45s var(--spring); }
 @keyframes toast { from { translate: -50% 150%; scale: .9; opacity: 0; } }
-.toast::before, .disc { display: grid; flex: none; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--good) linear-gradient(rgb(255 255 255 / .25), transparent 60%); color: var(--card); animation: disc .5s .08s var(--spring) both; }
+.toast::before, .disc { display: grid; flex: none; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--good); color: var(--card); animation: disc .5s .08s var(--spring) both; }
 .toast::before { content: "\2713" / ""; font-weight: 800; }
 .toast.not::before { content: "!" / ""; }
 .toast.not::before, .not > .disc { background-color: var(--urgent); }

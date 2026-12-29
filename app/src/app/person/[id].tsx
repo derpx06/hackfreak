@@ -116,7 +116,7 @@ export default function Person() {
           {p.yours.map((t) => (
             <View key={t.team} style={panel}>
               <View style={{ flexDirection: "row", gap: space.md, alignItems: "center" }}>
-                <Icon name="team" color={c.accent} />
+                <Icon name="team" color={c.ink} />
                 <T v="label" style={{ flex: 1 }}>{t.state === "asks" ? `${first} wants to join your team for ${t.eventTitle}` : t.state === "invited" ? `Invited to your team for ${t.eventTitle}` : `Your team for ${t.eventTitle}`}</T>
               </View>
               {t.note !== "" && <T>{t.note}</T>}
@@ -152,7 +152,7 @@ export default function Person() {
             <T v="title" accessibilityRole="header">At a hackathon</T>
             {([["flag", "So far", p.hacks], ["spark", "Goes", p.goal], ["calendar", "Can give", p.time]] as const).map(([icon, name, value]) => value && (
               <View key={name} style={{ flexDirection: "row", gap: space.md, alignItems: "center" }}>
-                <Icon name={icon} size={18} color={c.accent} />
+                <Icon name={icon} size={18} color={c.ink} />
                 <T tone="muted" style={{ width: 76 }}>{name}</T>
                 <T v="label" style={{ flex: 1 }}>{value}</T>
               </View>
@@ -165,7 +165,7 @@ export default function Person() {
             <T v="title" accessibilityRole="header">Achievements</T>
             {p.achievements.map((a) => (
               <View key={a} style={{ flexDirection: "row", gap: space.md }}>
-                <View style={{ paddingTop: 2 }}><Icon name="trophy" size={18} color={c.accent} /></View>
+                <View style={{ paddingTop: 2 }}><Icon name="trophy" size={18} color={c.ink} /></View>
                 <T style={{ flex: 1 }} selectable>{a}</T>
               </View>
             ))}
@@ -178,7 +178,7 @@ export default function Person() {
             <T v="title" accessibilityRole="header">Wants a team for</T>
             {wants.map((e) => (
               <Tap key={e.id} flat role="link" onPress={() => open(e.id)} style={{ minHeight: 48, flexDirection: "row", alignItems: "center", gap: space.md }}>
-                <Icon name="ticket" size={18} color={c.accent} />
+                <Icon name="ticket" size={18} color={c.ink} />
                 <T v="label" style={{ flex: 1 }} numberOfLines={2}>{e.title}</T>
               </Tap>
             ))}

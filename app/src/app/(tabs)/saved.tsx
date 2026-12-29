@@ -30,7 +30,7 @@ export default function Saved() {
           result.total > 0 ? (
             <View style={{ gap: space.md, padding: space.lg, marginBottom: space.xs, borderRadius: radius.md, backgroundColor: c.soft }}>
               <View style={{ flexDirection: "row", gap: space.md, alignItems: "center" }}>
-                <Icon name="calendar" color={c.accent} />
+                <Icon name="calendar" color={c.ink} />
                 <T v="small" style={{ flex: 1 }}>
                   {canRemind ? "You get a reminder the day before each one closes." : "Reminders are off, so nothing will tell you before these close."}
                   {gone > 0 ? ` ${gone} more you saved ${gone === 1 ? "has" : "have"} closed.` : ""}

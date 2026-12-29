@@ -14,7 +14,7 @@ import { cleared, useData } from "@/data";
 import { Pop } from "@/motion";
 import { locate } from "@/near-me";
 import { write } from "@/store";
-import { font, radius, space, stub, useColors } from "@/theme";
+import { font, radius, space, useColors } from "@/theme";
 
 function Group({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
   return (
@@ -70,7 +70,7 @@ export default function Alerts() {
           <Group title="Where" note={r.near ? "In-person ones near you. Online ones have no place, so they are not narrowed." : undefined}>
             <Chip title="Online" icon="globe" on={r.online} onPress={() => change({ online: !r.online, ...(r.online && !r.offline && { offline: true }) })} />
             <Chip title="In person" icon="pin" on={r.offline} onPress={() => change({ offline: !r.offline, ...(r.offline && !r.online && { online: true }) })} />
-            {r.offline && <Chip title={finding ? "Finding you" : "Near me"} icon="locate" tint={stub.free} on={!!r.near} onPress={near} />}
+            {r.offline && <Chip title={finding ? "Finding you" : "Near me"} icon="locate" on={!!r.near} onPress={near} />}
           </Group>
 
           {r.offline && !!r.near && (
@@ -92,9 +92,9 @@ export default function Alerts() {
 
           <Group title="Entry and prize">
             <Chip title="Free or paid" on={!r.fee} onPress={() => change({ fee: "" })} />
-            <Chip title="Free only" icon="ticket" tint={stub.free} on={r.fee === "free"} onPress={() => change({ fee: "free" })} />
+            <Chip title="Free only" icon="ticket" on={r.fee === "free"} onPress={() => change({ fee: "free" })} />
             <Chip title="Paid only" on={r.fee === "paid"} onPress={() => change({ fee: "paid" })} />
-            <Chip title="Has a prize" icon="trophy" tint={stub.soon} on={r.prize} onPress={() => change({ prize: !r.prize })} />
+            <Chip title="Has a prize" icon="trophy" on={r.prize} onPress={() => change({ prize: !r.prize })} />
           </Group>
 
           {facets.topic.length > 0 && (
