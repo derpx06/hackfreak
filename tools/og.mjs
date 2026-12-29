@@ -12,7 +12,7 @@ body{margin:0;width:1200px;height:630px;display:grid;place-content:center;justif
 h1{margin:36px 0 0;font-size:88px;font-weight:800;line-height:1.02;letter-spacing:-3.5px}
 p{margin:28px 0 0;font-size:30px;color:#5b5a69}
 b{display:flex;align-items:center;gap:14px;font-size:38px;font-weight:800;letter-spacing:-1px}</style>
-<b><img width="56" height="56" src="data:image/svg+xml;base64,${b64("site/public/favicon.svg")}">HackTribe</b><h1>Hackathons you can<br>still register for</h1><p>India first, then everywhere.</p>`);
+<b><img width="56" height="56" src="data:image/svg+xml;base64,${b64("site/public/favicon.svg")}">HackHub</b><h1>Hackathons you can<br>still register for</h1><p>India first, then everywhere.</p>`);
 await page.evaluate(() => document.fonts.ready);
 await page.screenshot({ path: `${root}/site/public/og.png` });
 await browser.close();

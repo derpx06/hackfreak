@@ -287,7 +287,7 @@ test("keeps the header on one line on the narrowest phones", async ({ page }) =>
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/?q=orbit");
   await page.getByRole("button", { name: "Save Code Orbit Online" }).click();
-  const brand = await page.getByRole("link", { name: "HackTribe" }).boundingBox();
+  const brand = await page.getByRole("link", { name: "HackHub" }).boundingBox();
   expect(brand!.height).toBeLessThan(50);
   await expect(page.locator(".brand .name")).toBeInViewport({ ratio: 1 });
   expect((await page.locator(".brand .name").boundingBox())!.width).toBeGreaterThan(60);
@@ -389,7 +389,7 @@ test("shows what closes soon one large at a time, with the rest queued", async (
   await expect(spot).toBeVisible();
 });
 
-test("the tribe answers a poke, and the foot ends on the name", async ({ page }) => {
+test("the crew answers a poke, and the foot ends on the name", async ({ page }) => {
   await page.goto("/");
   const pal = page.locator("h1 .crew .pal0");
   await pal.click({ force: true }); // they never stop breathing, so are never "stable"

@@ -152,7 +152,7 @@ export async function finishSignIn(config: AuthConfig, code: string, verifier: s
 
   if (typeof answer.access_token !== "string") throw new Error(`GitHub gave no token: ${String(answer.error)}`);
   const get = async (path: string) => {
-    const r = await fetch(`${api}${path}`, { headers: { authorization: `Bearer ${answer.access_token}`, accept: "application/vnd.github+json", "user-agent": "HackTribe" }, signal: AbortSignal.timeout(10_000) });
+    const r = await fetch(`${api}${path}`, { headers: { authorization: `Bearer ${answer.access_token}`, accept: "application/vnd.github+json", "user-agent": "HackHub" }, signal: AbortSignal.timeout(10_000) });
     if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
     return r.json() as Promise<unknown>;
   };

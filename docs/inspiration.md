@@ -4,7 +4,7 @@ About 60 sites looked at in a browser in December 2026. We take ideas about feel
 
 ## Top 20
 
-| # | Site | What it gives HackTribe | Where |
+| # | Site | What it gives HackHub | Where |
 |---|------|-------------------------|--------|
 | 1 | [Luma](https://luma.com) | A calm event list: date, place, one tap | Layout |
 | 2 | [Partiful](https://partiful.com) | Events that feel like invitations | Layout |

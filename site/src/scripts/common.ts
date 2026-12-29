@@ -2,7 +2,7 @@
 import { countdown } from "../lib/countdown.ts";
 import { busy, done } from "./loader.ts";
 
-const KEY = "hacktribe:saved";
+const KEY = "hackhub:saved";
 
 function saved(): string[] {
   try {
@@ -115,7 +115,7 @@ addEventListener("offline", offline);
 offline();
 
 // light or dark: the system's choice until the reader makes one, and again once they agree with it
-const THEME = "hacktribe:theme";
+const THEME = "hackhub:theme";
 const night = matchMedia("(prefers-color-scheme: dark)");
 const system = () => (night.matches ? "dark" : "light");
 function dress(theme: string) {
@@ -146,7 +146,7 @@ night.addEventListener("change", () => {
   if (!chosen) dress(system());
 });
 
-// the tribe on the search box watches the pointer, and looks down when someone starts typing
+// the crew on the search box watches the pointer, and looks down when someone starts typing
 const peek = document.querySelector<SVGElement>(".crew.peek");
 if (peek && matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)").matches) {
   const gaze = (x: number, y: number) => {

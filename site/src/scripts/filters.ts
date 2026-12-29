@@ -92,7 +92,7 @@ document.addEventListener("click", (event) => {
     paintView();
   };
   try {
-    localStorage.setItem("hacktribe:view", view);
+    localStorage.setItem("hackhub:view", view);
   } catch {
     // refused: the choice lasts for this page only
   }
@@ -282,7 +282,7 @@ document.addEventListener("click", (event) => {
 });
 
 // back from an event page: put the list back as it was, unless the browser already kept the whole page
-const LIST = "hacktribe:list";
+const LIST = "hackhub:list";
 addEventListener("pagehide", () => {
   try {
     sessionStorage.setItem(LIST, JSON.stringify({ search: location.search, html: document.getElementById("results")!.innerHTML, y: scrollY }));

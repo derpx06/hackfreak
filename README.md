@@ -1,4 +1,4 @@
-# HackTribe
+# HackHub
 
 Open hackathons from 12 platforms, India first. Every register link goes to the original platform.
 
@@ -46,7 +46,7 @@ To try it all without any keys, on made-up events with a pretend sign-in: `npm r
 In [Google Cloud Console](https://console.cloud.google.com):
 
 1. Pick or create a project (top bar), then open **Google Auth Platform** (search for it).
-2. **Get started**: app name `HackTribe`, your support email, audience **External**, your contact email, accept the policy, **Create**.
+2. **Get started**: app name `HackHub`, your support email, audience **External**, your contact email, accept the policy, **Create**.
 3. **Data Access** → **Add or remove scopes**: tick `openid` and `.../auth/userinfo.profile` only, **Update**, **Save**. The site never asks for email addresses.
 4. **Audience** → **Publish app**. While it stays in "Testing", only the test users you list there can be relied on.
 5. **Clients** → **Create client** → application type **Web application**. Under **Authorised redirect URIs** add, exactly:
@@ -57,7 +57,7 @@ In [Google Cloud Console](https://console.cloud.google.com):
 ### GitHub
 
 1. On GitHub: your picture → **Settings** → **Developer settings** → **OAuth apps** → **New OAuth App**.
-2. Application name `HackTribe`, Homepage URL your site's address.
+2. Application name `HackHub`, Homepage URL your site's address.
 3. **Authorization callback URL**: `http://localhost:4321/auth/github/callback`. **Add callback URL** for the live one, `https://YOUR-DOMAIN/auth/github/callback`. Leave device flow off.
 4. **Register application**, copy the Client ID, then **Generate a new client secret** and copy it at once.
 

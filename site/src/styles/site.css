@@ -1,5 +1,5 @@
 /*
- * HackTribe. Quiet paper and one violet, so that the only other colour is the events' own artwork. Every control
+ * HackHub. Quiet paper and one violet, so that the only other colour is the events' own artwork. Every control
  * answers when it is touched.
  */
 :root {
@@ -52,7 +52,7 @@ a.skip:focus { left: 1rem; top: 1rem; z-index: 40; padding: .5rem 1rem; border-r
 .mark .b { fill: #ff5c7a; }
 .mark .c { fill: #21b98a; }
 
-/* the tribe: they breathe and blink; the rest depends on what is going on */
+/* the crew: they breathe and blink; the rest depends on what is going on */
 .crew { max-width: 100%; height: auto; }
 .crew .floor { fill: currentColor; opacity: .12; }
 .crew .pal { transform-box: fill-box; transform-origin: 50% 100%; animation: breathe 3.4s ease-in-out infinite; }

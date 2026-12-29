@@ -261,8 +261,8 @@ export function calendar(e: Hackathon, page: string, now = new Date()): string |
   if (!deadline) return null;
   const end = Date.parse(deadline);
   const lines = [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//HackTribe//Deadlines//EN", "BEGIN:VEVENT",
-    `UID:${e.id}@hacktribe`, `DTSTAMP:${stamp(now.getTime())}`, `DTSTART:${stamp(end - 3_600_000)}`, `DTEND:${stamp(end)}`,
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//HackHub//Deadlines//EN", "BEGIN:VEVENT",
+    `UID:${e.id}@hackhub`, `DTSTAMP:${stamp(now.getTime())}`, `DTSTART:${stamp(end - 3_600_000)}`, `DTEND:${stamp(end)}`,
     `SUMMARY:${escapeIcs(`Register: ${e.title}`)}`,
     `DESCRIPTION:${escapeIcs(`Registration closes ${moment(deadline)}. Check the official page: ${e.links[0]!.url}`)}`,
     `URL:${page}`,
