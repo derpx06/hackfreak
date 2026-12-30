@@ -16,6 +16,14 @@ export type { Me };
 type State = { ways: { google: boolean; github: boolean }; me: Me | null; inbox: number; answers: Answered[]; blocked: { id: string; name: string }[] };
 export type Answer = { said: string; fine: boolean; text?: string };
 
+/** The same request pressed twice goes out once: the second press gets the first one's answer. */
+const under = new Map<string, Promise<unknown>>();
+const once = <T,>(key: string, run: () => Promise<T>): Promise<T> => {
+  const now = (under.get(key) as Promise<T> | undefined) ?? run().finally(() => under.delete(key));
+  under.set(key, now);
+  return now;
+};
+
 const urlSafe = (base64: string) => base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
 function useProvided() {
@@ -97,10 +105,10 @@ function useProvided() {
         await call("DELETE", "session").catch(() => {});
         await leave();
       },
-      remove: async () => {
+      remove: () => once("remove", async () => {
         await call("DELETE", "me");
         await leave();
-      },
+      }),
       /** Returns what is wrong, or nothing once it is saved. */
       save: async (form: Record<string, unknown>): Promise<string[]> => {
         try {
@@ -112,7 +120,7 @@ function useProvided() {
         }
       },
       /** One action. Says what happened, unless it is there to see. */
-      act: async (form: Record<string, unknown>, quietly = false): Promise<Answer | null> => {
+      act: (form: Record<string, unknown>, quietly = false): Promise<Answer | null> => once(JSON.stringify(form), async () => {
         try {
           const answer = await call<Answer>("POST", "act", form);
           (answer.fine ? done : undone)();
@@ -127,7 +135,7 @@ function useProvided() {
           sorry(words(e));
           return null;
         }
-      },
+      }),
     };
   }, [state, failed, held, reload]);
 }

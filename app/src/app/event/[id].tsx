@@ -25,13 +25,16 @@ type Story = ReturnType<typeof story>;
 
 export default function EventScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { events, ready, loading, platforms, saved, toggleSaved } = useData();
+  const { events, loading, failed, refresh, platforms, saved, toggleSaved } = useData();
   const e = events.find((x) => x.id === id);
   if (!e)
     return (
       <>
         <Stack.Screen options={{ headerShown: true, title: "" }} />
-        {ready && !loading ? <Quiet mood="lost" title="This event has closed or moved" text="Registration may have ended since you saw it." action="See open hackathons" onPress={() => router.replace("/")} /> : <Quiet mood="find" title="Finding this hackathon" />}
+        {loading ? <Quiet mood="find" title="Finding this hackathon" />
+          // an old list cannot say whether it has closed or is only new
+          : failed ? <Quiet mood="offline" title="This hackathon could not be loaded" text="Check your connection." action="Try again" onPress={refresh} />
+          : <Quiet mood="lost" title="This event has closed or moved" text="Registration may have ended since you saw it." action="See open hackathons" onPress={() => router.replace("/")} />}
       </>
     );
   return <Event key={e.id} e={e} all={events} platforms={platforms} saved={saved} onSave={toggleSaved} />;

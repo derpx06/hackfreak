@@ -393,7 +393,8 @@ export async function cards(db: Db, found: Team[], viewer: User | null | undefin
   const people = new Map(list.filter((u) => !blocked.has(u._id)).map((u) => [u._id, u]));
   const live = new Set(events.filter((e) => isLive(e, now)).map((e) => e.id));
 
-  return found.map((t) => {
+  // somebody who blocked you, or whom you blocked, is not there at all
+  return found.filter((t) => !blocked.has(t.owner)).map((t) => {
     const inside = adult && t.members.includes(me);
     const show = (id: string): Person[] => {
       const u = people.get(id);

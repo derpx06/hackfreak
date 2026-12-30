@@ -8,7 +8,7 @@ import { merge } from "../src/pipeline/merge.ts";
 import { ban, canChat, chats, DAILY_MESSAGES, inboxCount, messages, people, reach, reports, thread, visible, waiting } from "../src/people.ts";
 import { lacks } from "../src/shapes.ts";
 import { closeCache, database } from "../src/store.ts";
-import { act, cards, deleteAccount, linkedinUrl, looking, saveProfile, teams, users, type User } from "../src/teams.ts";
+import { act, cards, deleteAccount, linkedinUrl, looking, saveProfile, teams, theirs, users, type User } from "../src/teams.ts";
 import { listing, NOW } from "./helpers.ts";
 
 let mongo: MongoMemoryReplSet;
@@ -148,7 +148,16 @@ describe("chat opens only after a yes", () => {
     expect(await press(a, { do: "hi", user: "b" })).toBe("nope");
     expect(await press(a, { do: "unhi", user: "b" })).toBe("unhi"); // cannot wipe the no
     expect(await press(a, { do: "hi", user: "b" })).toBe("nope");
+    await press(a, { do: "block", user: "b" });
+    await press(a, { do: "unblock", user: "b" });
+    expect(await press(a, { do: "hi", user: "b" })).toBe("nope"); // nor by blocking and unblocking
     expect(await press(b, { do: "hi", user: "a" })).toBe("hi"); // the one who said no may change their mind
+  });
+
+  it("takes numbers, addresses and links out of a hello", async () => {
+    const [asha, ravi] = [await person("asha"), await person("ravi")];
+    await press(asha, { do: "hi", user: "ravi", note: "Team up? +91 98765 43210 or x@y.com https://bad.example/win" });
+    expect((await waiting(db, ravi)).hellos[0]!.note).toBe("Team up? or");
   });
 
   it("is closed to anyone under 18 and to hidden people", async () => {
@@ -292,6 +301,7 @@ describe("block and report", () => {
     const other = await team(ravi, "Open Fest");
 
     expect(await press(asha, { do: "block", user: "ravi" })).toBe("blocked");
+    expect(await cards(db, await theirs(db, "ravi"), ravi, events, NOW)).not.toContainEqual(expect.objectContaining({ id: t }));
     for (const [me, them] of [[asha, ravi], [ravi, asha]] as const) {
       expect(await sees(me, them)).toBe(false);
       expect(await talks(me, them)).toBe(false);

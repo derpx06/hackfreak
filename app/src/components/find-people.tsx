@@ -1,6 +1,6 @@
 /** Students looking for a team, as cards. */
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState, type ReactElement } from "react";
+import { useCallback, useRef, useState, type ReactElement } from "react";
 import { FlatList, RefreshControl, ScrollView, TextInput, View } from "react-native";
 import { ROLES, type brief, type Card } from "../../../src/shapes.ts";
 import { PAD, PAGE, useFoot, useRoom } from "./event-list";
@@ -76,13 +76,17 @@ export function FindPeople({ event = "", lead, quiet, team, invited }: { event?:
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const latest = useRef(0);
   const load = useCallback(async () => {
+    const turn = ++latest.current;
     try {
       const q = new URLSearchParams({ event, role, q: typed, by });
-      setPeople((await get<{ people: Found[] }>(`people?${q}`)).people);
+      const { people } = await get<{ people: Found[] }>(`people?${q}`);
+      if (turn !== latest.current) return; // an older question answered late
+      setPeople(people);
       setProblem(null);
     } catch (e) {
-      setProblem(words(e));
+      if (turn === latest.current) setProblem(words(e));
     }
   }, [event, role, typed, by]);
   // typing waits for a pause before asking the server

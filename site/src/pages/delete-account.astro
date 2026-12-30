@@ -6,9 +6,8 @@ import { deleteAccount } from "../../../src/teams.ts";
 
 if (!authConfig()) return new Response(null, { status: 404 });
 const user = Astro.locals.user;
-if (!user) return Astro.redirect("/signin?next=/delete-account", 303);
 let unsure = false;
-if (Astro.request.method === "POST") {
+if (user && Astro.request.method === "POST") {
   if ((await Astro.request.formData()).get("sure") === "on") {
     await deleteAccount(await database(), user._id);
     Astro.cookies.delete("session", { path: "/" });
@@ -21,16 +20,25 @@ if (Astro.request.method === "POST") {
 ---
 <Layout title="Delete your account">
   <div class="page-head">
-    <h1>Delete your account</h1>
-    <p>You are signed in as {user.name}.</p>
+    <h1>Delete your Hackzy account</h1>
+    <p>{user ? `You are signed in as ${user.name}.` : "You can do it here or in the app. Nobody has to be asked."}</p>
   </div>
   {unsure && <div class="notice card" role="alert"><p>Tick the box to confirm that you want everything deleted.</p></div>}
   <section class="card panel-card danger">
-    <p>This removes your profile, GitHub details, messages, connections, blocks, comments, community posts, the teams you started and your places on others. It cannot be undone. Reports made about you are kept.</p>
+    <p>This removes your profile, GitHub details, messages, connections, blocks, comments, community posts, the teams you started and your places on others. It cannot be undone. Reports made about you, and reports you made with the messages attached to them, are kept to keep people safe.</p>
+    {user ? (
     <form class="form" method="post">
       <label class="check"><input type="checkbox" name="sure" required />Yes, delete everything</label>
       <button class="button">Delete my account</button>
     </form>
-    <p><a href="/profile">Keep my account</a></p>
+    ) : (
+    <ol>
+      <li>Sign in with the Google or GitHub account you use for Hackzy.</li>
+      <li>Tick the box to confirm, and press “Delete my account”. It happens at once.</li>
+    </ol>
+    <p><a class="button" href="/signin?next=/delete-account">Sign in to delete</a></p>
+    <p>In the app: open <b>Settings</b> and choose <b>Delete my account</b> at the bottom.</p>
+    )}
+    {user && <p><a href="/profile">Keep my account</a></p>}
   </section>
 </Layout>

@@ -57,7 +57,9 @@ const { events, status } = await readSite();
 const now = new Date();
 const wanted = (user.lookingFor ?? []).flatMap((id) => events.find((e) => e.id === id && isLive(e, now)) ?? []);
 const blockedIds = (await blocks(db).find({ by: user._id }).toArray()).map((b) => b.user);
-const blocked = blockedIds.length ? await users(db).find({ _id: { $in: blockedIds } }, { projection: { name: 1 } }).toArray() : [];
+const blocked = blockedIds.length ? await users(db).find({ _id: { $in: blockedIds } }, { projection: { name: 1, adultAt: 1 } }).toArray() : [];
+// blocked from a post by somebody without a profile, or before having one: the name was never shown, so it is not shown here
+const called = (b: { name: string; adultAt: string | null }) => (user.adultAt && b.adultAt ? b.name : "A student");
 ---
 <Layout status={status} title="Your profile">
   <div class="page-head">
@@ -167,8 +169,8 @@ const blocked = blockedIds.length ? await users(db).find({ _id: { $in: blockedId
           <input type="hidden" name="do" value="unblock" />
           <input type="hidden" name="user" value={b._id} />
           <input type="hidden" name="back" value="/profile" />
-          <p><b>{b.name}</b></p>
-          <button class="plain" aria-label={`Unblock ${b.name}`}>Unblock</button>
+          <p><b>{called(b)}</b></p>
+          <button class="plain" aria-label={`Unblock ${called(b)}`}>Unblock</button>
         </form>
       ))}
     </section>

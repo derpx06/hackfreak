@@ -128,6 +128,8 @@ it("keeps a room open after registration closes, counts who is going, and takes 
   expect([await press(asha, review(undefined, { run: 5 })), await press(asha, review("later", { run: 5 })), await press(asha, review("ended", { run: 9, food: "x" }))]).toEqual(["noevent", "tooearly", "noscore"]);
   expect([await press(asha, review("ended", { run: 5, food: 2, hack: 1 })), await press(asha, review("ended", { run: 1 })), await press(ravi, review("ended", { run: 4 }))]).toEqual(["posted", "reviewed", "posted"]);
   expect(await room(db, ravi, "ended", [])).toMatchObject({ reviews: 2, scores: { run: 4.5, food: 2 } });
+  // pressed many times at once it is still one review
+  expect((await Promise.all([1, 2, 3, 4].map(() => press(ravi, review("running", { run: 4 }))))).sort()).toEqual(["posted", "reviewed", "reviewed", "reviewed"]);
   expect((await wall(db, ravi, { event: "ended" }, NOW)).posts[1]).toMatchObject({ scores: { run: 5, food: 2 } });
   expect((await past(db, "fest (e", NOW)).map((e) => e.id)).toEqual(["ended"]);
   expect((await past(db, "fest", NOW)).map((e) => e.id)).toEqual(["running", "ended", "open-ended"]);

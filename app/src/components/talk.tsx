@@ -6,7 +6,7 @@ import { View } from "react-native";
 import type { Talk as Said } from "../../../src/shapes.ts";
 import { Crew } from "./crew";
 import { Avatar, Field } from "./form";
-import { say } from "./snack";
+import { say, sorry } from "./snack";
 import { inside, useTeams } from "./teams";
 import { Button, Icon, T, Tap } from "./ui";
 import { useAccount } from "@/account";
@@ -18,7 +18,7 @@ import { tick } from "@/touch";
 import { radius, space, useColors } from "@/theme";
 
 export function useTalk(event: string) {
-  const { me, act } = useAccount();
+  const { me, act, inside, known: read, reload } = useAccount();
   const { count } = useTally();
   const [said, setSaid] = useState<Said | null>(null);
   const [failed, setFailed] = useState(false);
@@ -29,6 +29,8 @@ export function useTalk(event: string) {
   /** True when signed in; otherwise off to the way in. */
   const known = () => {
     if (me) return true;
+    // signed in on this phone, but the account could not be read yet
+    if (inside && !read) return sorry("No connection. Try again in a moment."), reload(), false;
     say("Sign in first. It takes two taps.");
     router.push("/signin");
     return false;

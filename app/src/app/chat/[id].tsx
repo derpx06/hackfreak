@@ -63,7 +63,7 @@ export default function Chat() {
     setSending({ id: "sending", text: said, at: new Date().toISOString(), mine: true });
     const a = await act({ do: "send", user: id, text: said }, true);
     // nothing typed is ever lost: a message that did not go comes back into the box
-    if (!a?.fine) setText((now) => now || said);
+    if (!a?.fine) setText((now) => (now ? `${said}\n${now}` : said));
     else await load();
     setSending(null);
   };

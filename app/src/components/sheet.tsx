@@ -5,6 +5,7 @@ import { GestureDetector, GestureHandlerRootView, usePanGesture } from "react-na
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
+import { Snack } from "./snack";
 import { useFrame } from "@/frame";
 import { EASE, SPRING, useStill } from "@/motion";
 import { space, useColors } from "@/theme";
@@ -60,6 +61,7 @@ export function Sheet({ open, onClose, onBack, label, head, tall, children }: { 
             {children}
           </Animated.View>
         </KeyboardAvoidingView>
+        <Snack over />
       </GestureHandlerRootView>
     </Modal>
   );

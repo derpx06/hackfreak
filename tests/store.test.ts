@@ -67,6 +67,9 @@ describe("store", () => {
     await store.save({ events: events.slice(0, 1), raw: {}, status: nextDay, uncertain: [] });
     const client = new MongoClient(process.env.MONGODB_URI!);
     const rows = await client.db().collection("history").find().toArray();
+    // one that is taken out because somebody asked leaves the days kept too
+    await store.save({ events: events.slice(0, 1), raw: {}, status: nextDay, uncertain: [], hidden: [events[1]!] });
+    expect(await client.db().collection("history").countDocuments({ id: events[1]!.id })).toBe(0);
     await client.close();
     const days = [...new Set(rows.map((r) => r.day))].sort();
     expect(days).toHaveLength(2);

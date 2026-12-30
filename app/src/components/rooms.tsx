@@ -1,6 +1,6 @@
 /** Hackathon rooms: what each kind of post is for, the cards that lead to a room, and the top of one. */
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { SCORES, stage, type HackBrief, type RoomCard, type RoomInfo, type Scores, type Topic } from "../../../src/shapes.ts";
 import { open } from "./event-card";
@@ -114,6 +114,7 @@ export function RoomHead({ room }: { room: RoomInfo }) {
   const { events } = useData();
   const { act } = useAccount();
   const [go, setGo] = useState({ you: room.you, n: room.going });
+  useEffect(() => setGo({ you: room.you, n: room.going }), [room.you, room.going]);
   const e = room.event;
   const at = stage(e);
   const listed = events.find((x) => x.id === e.id);

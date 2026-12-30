@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Linking, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { Crew } from "./crew";
+import { Quiet } from "./quiet";
 import { Button, T, Tap } from "./ui";
 import { useAccount } from "@/account";
 import { SITE } from "@/api";
@@ -37,7 +38,7 @@ export const Small = () => (
 export function SignIn({ title = "Find your team", text = "Sign in to meet students looking for a hackathon team, chat with them, vote and comment." }: { title?: string; text?: string }) {
   const c = useColors();
   const seen = useIsFocused();
-  const { ways, known, failed, reload, signIn } = useAccount();
+  const { ways, known, inside, failed, reload, signIn } = useAccount();
   const [busy, setBusy] = useState(false);
   const go = async (way: "google" | "github") => {
     if (busy) return;
@@ -51,6 +52,8 @@ export function SignIn({ title = "Find your team", text = "Sign in to meet stude
       <T v="label" style={{ color: ink, fontSize: 15 }}>Continue with {name}</T>
     </Tap>
   );
+  // already signed in on this phone: only the connection is missing
+  if (inside && !known && failed) return <Quiet mood="offline" title="Your account could not be loaded" text="Check your connection. You are still signed in." action="Try again" onPress={reload} />;
   return (
     <View style={{ width: "100%", maxWidth: 420, alignSelf: "center", padding: space.xl, gap: space.lg }}>
       <View style={{ alignItems: "center", gap: space.md }}>

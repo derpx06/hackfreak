@@ -2,7 +2,7 @@
 import { forgetPosts } from "./community.ts";
 import { randomUUID } from "node:crypto";
 import type { Db } from "mongodb";
-import { isLive } from "./pipeline/normalise.ts";
+import { clean, isLive } from "./pipeline/normalise.ts";
 import type { Hackathon } from "./schema.ts";
 import { km, lacks } from "./shapes.ts";
 import { blockedWith, blocks, DAILY_LIMIT, MAX_WAITING, room, spend, teams, users, type Said, type Team, type User } from "./teams.ts";
@@ -198,7 +198,8 @@ export async function people(db: Db, me: User, events: Hackathon[], filter: Filt
 /** Blocking ends everything between two people: the hello, open requests and invites, and a shared team of your own. */
 export async function block(db: Db, me: User, id: string, now: Date) {
   await blocks(db).updateOne({ _id: `${me._id}>${id}` }, { $setOnInsert: { by: me._id, user: id, at: now.toISOString() } }, { upsert: true });
-  await links(db).deleteOne({ _id: pair(me._id, id) });
+  // a hello of yours they turned down stays turned down: blocking and unblocking must not open the door again
+  await links(db).deleteOne({ _id: pair(me._id, id), $nor: [{ status: "declined", from: me._id }] });
   await messages(db).updateMany({ chat: pair(me._id, id), read: false }, { $set: { read: true } });
   for (const [owner, them] of [[me._id, id], [id, me._id]] as const)
     await teams(db).updateMany({ owner }, { $pull: { requests: { user: them }, invites: { user: them } } });
@@ -276,7 +277,8 @@ export async function reach(db: Db, me: User, form: Record<string, unknown>, eve
 
   if (what !== "hi" && what !== "invite") return "gone";
   if (!(await visible(db, me, id, events, now)) || id === me._id) return "gone";
-  const note = field("note").replace(/\s+/g, " ").trim().slice(0, 300);
+  // it reaches them before they said yes, so it carries no numbers, addresses or links
+  const note = clean(field("note").slice(0, 1000), 300) ?? "";
 
   if (what === "invite") {
     const team = await teams(db).findOne({ _id: field("team"), owner: me._id });

@@ -1,4 +1,6 @@
 /** Sending without leaving the page, and new messages arriving. Without scripts the form simply posts. */
+import { toast } from "./common.ts";
+
 const scroller = document.querySelector<HTMLElement>("[data-scroller]")!;
 const list = document.querySelector<HTMLElement>("[data-thread]")!;
 const form = document.querySelector<HTMLFormElement>("[data-composer]")!;
@@ -54,6 +56,7 @@ form.addEventListener("submit", async (event) => {
   const sent = box.value;
   try {
     const response = await fetch(form.action, { method: "POST", body: new URLSearchParams(new FormData(form) as unknown as Record<string, string>) });
+    if (response.status >= 500) throw new Error("not sent");
     const url = new URL(response.url);
     if (!response.ok || url.searchParams.has("said") || url.pathname !== location.pathname) return location.assign(response.url);
     box.value = "";
@@ -62,6 +65,7 @@ form.addEventListener("submit", async (event) => {
     toEnd();
   } catch {
     box.value = sent; // still there to try again
+    toast("Not sent. Try again in a moment.", true);
   } finally {
     button.disabled = false;
     box.focus();

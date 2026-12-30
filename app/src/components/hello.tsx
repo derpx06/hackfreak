@@ -41,9 +41,8 @@ function Note({ them, about, onClose, sent }: { them: Them; about?: string | und
     const a = await act({ do: "hi", user: them.id, note });
     setBusy(false);
     // what was typed stays when it could not be sent
-    if (!a) return;
-    onClose();
-    await sent();
+    if (a?.fine) onClose();
+    if (a) await sent();
   };
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: space.xl, paddingBottom: space.lg, gap: space.lg }}>

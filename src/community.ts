@@ -1,5 +1,5 @@
 /** The community around hackathons: posts, replies, likes, best answers, and a room for each hackathon. What anyone writes is cleaned, limited, and can be reported and blocked like a comment. */
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { Db } from "mongodb";
 import { block } from "./people.ts";
 import { clean } from "./pipeline/normalise.ts";
@@ -126,7 +126,14 @@ export async function share(db: Db, me: User, form: Record<string, unknown>, eve
     if (await posts(db).findOne({ user: me._id, topic: "Review", event: event.id, to: null })) return "reviewed";
   }
   if (!(await spend(db, me._id, now, "said", DAILY_COMMENTS))) return "limit";
-  await posts(db).insertOne({ _id: randomUUID(), to: to?._id ?? null, user: me._id, topic: to?.topic ?? topic, text, event: event?.id ?? null, eventTitle: event?.title ?? null, tech, link, best: null, scores, at: now.toISOString(), likes: [], flags: [] });
+  // one review each: the same id twice is refused by the database, however fast it is pressed
+  const _id = scores ? createHash("sha256").update(`review|${event!.id}|${me._id}`).digest("hex").slice(0, 36) : randomUUID();
+  try {
+    await posts(db).insertOne({ _id, to: to?._id ?? null, user: me._id, topic: to?.topic ?? topic, text, event: event?.id ?? null, eventTitle: event?.title ?? null, tech, link, best: null, scores, at: now.toISOString(), likes: [], flags: [] });
+  } catch (e) {
+    if (scores && (e as { code?: number }).code === 11000) return "reviewed";
+    throw e;
+  }
   return to ? "replied" : "posted";
 }
 

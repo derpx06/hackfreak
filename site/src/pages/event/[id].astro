@@ -62,6 +62,8 @@ const stats: [string, string][] = e
     ]
   : [];
 const more = e ? alike(e, open, 4) : null;
+// when one of its platforms last answered properly, not when the list was last put together
+const checked = e?.links.map((l) => status?.sources[l.source]?.lastOk ?? "").sort().at(-1) || e?.lastSeenAt || "";
 ---
 <Layout status={status} title={e?.title ?? "Event closed"} description={e ? `${e.description} ${closes(deadline)}.` : undefined} image={e?.poster}>
   <a class="back" href="/">All hackathons</a>
@@ -96,7 +98,7 @@ const more = e ? alike(e, open, 4) : null;
             {e.mode && <li>{MODE_NAMES[e.mode]}</li>}
             {themes.slice(0, 4).map((t) => <li>{t}</li>)}
           </ul>
-          <p class="small">Last checked {moment(e.lastSeenAt)}. First spotted {day(e.firstSeenAt)}.</p>
+          <p class="small">Last checked {moment(checked)}. First spotted {day(e.firstSeenAt)}.</p>
         </div>
       </div>
 

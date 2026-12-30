@@ -54,7 +54,7 @@ export default function Looking() {
             {ways}
             <Segments at={tab} onPick={(key) => router.setParams({ tab: key })} of={[["", "People"], ["teams", open ? `Teams (${open})` : "Teams"]]} />
           </View>
-          {tab === "teams" ? <TeamList event={event} /> : <FindPeople event={event} {...(lead && { lead })} quiet {...(mine && { team: mine, invited: load })} />}
+          {tab === "teams" ? <TeamList event={event} changed={load} /> : <FindPeople event={event} {...(lead && { lead })} quiet {...(mine && { team: mine, invited: load })} />}
         </>
       )}
     </View>

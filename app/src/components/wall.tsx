@@ -40,10 +40,18 @@ export function Wall({ event = "", top = 0 }: { event?: string; top?: number }) 
   const latest = useRef(0);
   const ask = `community?topic=${encodeURIComponent(topic)}&by=${by}&event=${encodeURIComponent(event)}`;
   const signed = !!me;
-  const load = useCallback(async () => {
+  const had = useRef(0);
+  had.current = wall?.posts.length ?? 0;
+  /** Coming back reads as many as were there, so the place in the list is kept. */
+  const load = useCallback(async (keep = true) => {
     const turn = ++latest.current;
     try {
       const next = await get<Page>(ask);
+      for (let more = 0; keep && more < 9 && next.next && next.posts.length < had.current && turn === latest.current; more++) {
+        const page = await get<Page>(`${ask}&before=${encodeURIComponent(next.next)}`);
+        next.posts.push(...page.posts.filter((p) => !next.posts.some((q) => q.id === p.id)));
+        next.next = page.next;
+      }
       if (turn !== latest.current) return; // an older question answered late
       setWall(next);
       setHead(next);
@@ -98,7 +106,7 @@ export function Wall({ event = "", top = 0 }: { event?: string; top?: number }) 
             keyExtractor={(p) => p.id}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ width: "100%", maxWidth: COLUMN + PAD * 2, alignSelf: "center", paddingTop: top + space.lg, paddingHorizontal: PAD, paddingBottom: foot, gap: space.md }}
-            refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => (setPulling(true), load().finally(() => setPulling(false)))} colors={[c.accent]} progressBackgroundColor={c.card} progressViewOffset={top} />}
+            refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => (setPulling(true), load(false).finally(() => setPulling(false)))} colors={[c.accent]} progressBackgroundColor={c.card} progressViewOffset={top} />}
             onEndReached={older}
             onEndReachedThreshold={0.6}
             ListHeaderComponent={
@@ -152,12 +160,12 @@ export function Wall({ event = "", top = 0 }: { event?: string; top?: number }) 
               </View>
             }
             ListEmptyComponent={
-              problem ? <Quiet mood="offline" title="The community could not be loaded" text={problem} action="Try again" onPress={load} />
+              problem ? <Quiet mood="offline" title="The community could not be loaded" text={problem} action="Try again" onPress={() => load()} />
               : !wall ? <Quiet mood="run" title="Getting the posts" />
               : <Quiet mood="chat" title={topic ? "Nothing here yet" : event ? "Start the talk" : "Be the first to post"} text={topic ? "Nobody has posted this yet." : event ? "Tap a ready question above. Everyone who opens this hackathon sees it." : "Ask anything about hackathons. Someone here has been to one."} action={topic ? "Show everything" : "Write a post"} onPress={topic ? () => pick(() => setTopic("")) : write} />
             }
             ListFooterComponent={wall?.next ? <Button quiet title={adding ? "Loading" : "Show older posts"} onPress={older} /> : <View />}
-            renderItem={({ item }) => <PostCard post={item} changed={load} room={event} />}
+            renderItem={({ item }) => <PostCard post={item} changed={() => load()} room={event} />}
           />
           <Sheet open={sheet} onClose={() => setSheet(false)} onBack={() => setSheet(false)} label="Close" tall={680} head={<T v="headline" accessibilityRole="header" style={{ padding: space.xl, paddingBottom: space.md }}>What do you want to see?</T>}>
             <ScrollView contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.md }}>

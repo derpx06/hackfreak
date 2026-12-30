@@ -55,21 +55,27 @@ function Toast({ word, hide }: { word: Word; hide: () => void }) {
   );
 }
 
-export function Snack() {
+/** `over`: inside a sheet, which covers the page's own. It shows only what went wrong; good news waits for the page. */
+export function Snack({ over }: { over?: boolean }) {
   const inset = useSafeAreaInsets();
   const [word, setWord] = useState<Word | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const hide = () => (clearTimeout(timer.current), setWord(null));
 
   useEffect(() => {
+    const under = show;
     show = (next) => {
+      if (over && next.tone !== "bad") return under(next);
       clearTimeout(timer.current);
       setWord(next);
       AccessibilityInfo.announceForAccessibility(next.text);
       timer.current = setTimeout(() => setWord(null), STAYS);
     };
-    return () => clearTimeout(timer.current);
-  }, []);
+    return () => {
+      show = under;
+      clearTimeout(timer.current);
+    };
+  }, [over]);
 
   if (!word) return null;
   return (

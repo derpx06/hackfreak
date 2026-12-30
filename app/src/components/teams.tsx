@@ -1,7 +1,8 @@
 /** Teams: who is on one, who wants to be, and every button on it. The rules are the server's. */
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { RefreshControl, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, RefreshControl, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Card, Person } from "../../../src/shapes.ts";
 import { open } from "./event-card";
 import { PAD, PAGE, useFoot, useRoom } from "./event-list";
@@ -177,7 +178,8 @@ export function TeamCard({ t, named, taken, reload }: { t: Card; named?: boolean
 }
 
 /** A page of teams: yours first, then those that look for people. */
-export function TeamList({ event = "", top = 0, foot: gap }: { event?: string; top?: number; foot?: number }) {
+export function TeamList({ event = "", top = 0, foot: gap, changed }: { event?: string; top?: number; foot?: number; changed?: () => Promise<unknown> }) {
+  const inset = useSafeAreaInsets();
   const c = useColors();
   const foot = useFoot();
   const { inner, onLayout } = useRoom();
@@ -193,11 +195,13 @@ export function TeamList({ event = "", top = 0, foot: gap }: { event?: string; t
     <View style={{ gap: space.md }}>
       <T v="label" tone="muted" accessibilityRole="header">{title}</T>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md, alignItems: "flex-start" }}>
-        {teams.map((t, i) => <Enter key={t.id} order={Math.min(i, 6)} style={{ width: (inner - space.md * (columns - 1)) / columns }}><TeamCard t={t} named={!event} taken={on.has(t.event)} reload={load} /></Enter>)}
+        {teams.map((t, i) => <Enter key={t.id} order={Math.min(i, 6)} style={{ width: (inner - space.md * (columns - 1)) / columns }}><TeamCard t={t} named={!event} taken={on.has(t.event)} reload={() => Promise.all([load(), changed?.()])} /></Enter>)}
       </View>
     </View>
   );
   return (
+    // a hackathon's own page has a bar above it, which this cannot measure
+    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={event ? inset.top + 56 : 0} style={{ flex: 1 }}>
     <ScrollView
       onLayout={onLayout}
       keyboardShouldPersistTaps="handled"
@@ -217,5 +221,6 @@ export function TeamList({ event = "", top = 0, foot: gap }: { event?: string; t
         </>
       )}
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

@@ -30,7 +30,7 @@ export function paintSaved() {
   for (const count of document.querySelectorAll("[data-saved-count]")) count.textContent = list.length ? String(list.length) : "";
 }
 
-function toast(text: string, bad = false) {
+export function toast(text: string, bad = false) {
   const el = document.querySelector<HTMLElement>(".toast");
   if (!el) return;
   el.textContent = text;

@@ -18,7 +18,7 @@ export const GET: APIRoute = async ({ locals }) => {
   const ids = (await blocks(db).find({ by: user._id }).toArray()).map((b) => b.user);
   const blocked = ids.length ? await users(db).find({ _id: { $in: ids } }, { projection: { name: 1, adultAt: 1 } }).toArray() : [];
   const [inbox, answered] = await Promise.all([inboxCount(db, user), answers(db, user)]);
-  return own({ ways, me: mine(user), inbox, answers: answered, blocked: blocked.map((u) => ({ id: u._id, name: u.adultAt ? u.name : "A student" })) });
+  return own({ ways, me: mine(user), inbox, answers: answered, blocked: blocked.map((u) => ({ id: u._id, name: user.adultAt && u.adultAt ? u.name : "A student" })) });
 };
 
 export const PUT: APIRoute = async ({ request, locals }) => {

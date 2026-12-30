@@ -57,9 +57,9 @@ export function Button({ title, icon, onPress, quiet, danger, small, label, styl
   const c = useColors();
   const ink = danger ? "#ffffff" : quiet ? c.ink : c.bg;
   return (
-    <Tap onPress={onPress} label={label} style={[{ minHeight: small ? 44 : 52, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: small ? 16 : 22, borderRadius: radius.full, backgroundColor: danger ? c.urgentFill : quiet ? c.raised : c.ink }, style]}>
+    <Tap onPress={onPress} label={label} style={[{ minHeight: small ? 44 : 52, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: small ? 16 : 22, paddingVertical: 6, borderRadius: radius.full, backgroundColor: danger ? c.urgentFill : quiet ? c.raised : c.ink }, style]}>
       {icon && <Icon name={icon} color={ink} size={18} />}
-      <T v="label" style={{ color: ink, textAlign: "center", flexShrink: 1 }} numberOfLines={1}>{title}</T>
+      <T v="label" style={{ color: ink, textAlign: "center", flexShrink: 1 }} numberOfLines={2}>{title}</T>
     </Tap>
   );
 }
