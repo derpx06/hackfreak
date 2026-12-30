@@ -14,6 +14,7 @@
     "check:links": "node --env-file-if-exists=.env src/check-links.ts",
     "reports": "node --env-file-if-exists=.env src/reports.ts",
     "build": "astro build --root site",
+    "backup": "node --env-file=.env -e \"process.exitCode=require('child_process').spawnSync('sh',['tools/backup.sh',...process.argv.slice(1)],{stdio:'inherit'}).status\" --",
     "build:vercel": "node tools/vercel.mjs",
     "dev": "astro dev --root site",
     "start": "node --env-file-if-exists=.env site/dist/server/entry.mjs",
