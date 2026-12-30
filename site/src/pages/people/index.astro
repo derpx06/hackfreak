@@ -96,7 +96,7 @@ const choices = events.filter((e) => picked.has(e.id) && live.has(e.id)).sort((a
         <div class="quiet">
           <Crew state="lost" size={190} />
           <h2>{filtered ? "Nobody matches" : "Nobody is looking yet"}</h2>
-          <p>{filtered ? filter.by === "near" && !user.at ? "Add your city to your profile first, so there is something to measure from." : "Try fewer filters." : "Be the first: switch yourself on and share the page with your class."}</p>
+          <p>{filtered ? filter.by === "near" && !user.at ? "Add your city to your profile first, so there is something to measure from." : filter.by === "gaps" && !user.roles?.length ? "Say what you do on your profile first, so there is something to fill." : "Try fewer filters." : "Be the first: switch yourself on and share the page with your class."}</p>
           <a class="button" href={filtered ? "/people" : "/profile#looking"}>{filtered ? "See everyone" : "Show me to others"}</a>
         </div>
       )}

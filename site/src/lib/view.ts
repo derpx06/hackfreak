@@ -165,6 +165,8 @@ export function view(all: Hackathon[], query: Query, now = new Date(), config: S
     source: facet("source", (e) => e.links.map((l) => l.source), (v) => platformName(v, config), query.source),
   };
 
+  // nothing here, but the same question asked of the whole world may have answers
+  const abroad: number = found.length || query.world || query.saved || from ? 0 : view(all, { ...query, world: true }, now, config).total;
   const pages = Math.max(1, Math.ceil(found.length / perPage));
   const page = Math.min(query.page, pages);
   return {
@@ -178,6 +180,7 @@ export function view(all: Hackathon[], query: Query, now = new Date(), config: S
     place: matched,
     unplaced: from ? open.filter((e) => e.mode !== "online" && e.lat === null).length : 0,
     savedOpen: query.saved ? scope.length : 0,
+    abroad,
     open,
     // what the pictures at the top are drawn from: everything the current India or Worldwide choice shows
     scope: query.world ? open : open.filter(nearIndia),
@@ -294,6 +297,14 @@ export function applied(query: Query, config: SourceConfig): Applied[] {
   for (const v of query.topic) add("topic", "topic", topicName(v), v);
   for (const v of query.source) add("source", "source", platformName(v, config), v);
   return list;
+}
+
+/** What else to look at beside one event: the same city first, then the same mode. Named after the city only if all are there. */
+export function alike(e: Hackathon, open: Hackathon[], most: number): { title: string; events: Hackathon[] } {
+  const near = open.filter((x) => x.id !== e.id && x.city && x.city === e.city);
+  const rest = open.filter((x) => x.id !== e.id && x.mode === e.mode && (x.country === e.country || x.mode === "online") && x.city !== e.city);
+  const events = [...near, ...rest].slice(0, most);
+  return { title: near.length && near.length >= events.length ? `Also in ${e.city}` : "More to hack on", events };
 }
 
 /** "Closing soon": what closes first and has a picture, one per organiser, wide artwork first. */

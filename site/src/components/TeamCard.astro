@@ -42,7 +42,12 @@ const reachable = t.you === "owner" || t.you === "member" || t.you === "invited"
       {t.members.map((m) => (
         <li>
           <Person p={m} open slim />
-          {t.you === "owner" && m.id !== user?._id && <Act to="remove" team={t.id} back={back} user={m.id} label="Remove" about={m.name} secondary />}
+          {t.you === "owner" && m.id !== user?._id && (
+            <details>
+              <summary aria-label={`Remove ${m.name}`}>Remove</summary>
+              <Act to="remove" team={t.id} back={back} user={m.id} label="Yes, remove" about={m.name} secondary />
+            </details>
+          )}
         </li>
       ))}
     </ul>
@@ -86,7 +91,7 @@ const reachable = t.you === "owner" || t.you === "member" || t.you === "invited"
     <details>
       <summary>Manage team</summary>
       <div class="row">
-      {t.open ? <Act to="close" team={t.id} back={back} label="Stop taking requests" secondary /> : <Act to="open" team={t.id} back={back} label="Take requests again" secondary />}
+      {t.live && (t.open ? <Act to="close" team={t.id} back={back} label="Stop taking requests" secondary /> : <Act to="open" team={t.id} back={back} label="Take requests again" secondary />)}
       <details>
         <summary>Delete team</summary>
         <Act to="delete" team={t.id} back={back} label="Yes, delete it" secondary />

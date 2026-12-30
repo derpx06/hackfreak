@@ -42,6 +42,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
   // a signed-in page is that person's alone: no shared cache may keep it
   if (context.locals.user) response.headers.set("cache-control", "private, no-cache");
+  if (process.env.SITE_URL?.startsWith("https:")) response.headers.set("strict-transport-security", "max-age=31536000");
   response.headers.set("x-content-type-options", "nosniff");
   response.headers.set("permissions-policy", "geolocation=(self), camera=(), microphone=()");
   response.headers.set("referrer-policy", "strict-origin-when-cross-origin");

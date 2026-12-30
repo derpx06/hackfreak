@@ -89,7 +89,8 @@ export function checkIdToken(token: unknown, clientId: string, now = new Date())
       picture: z.string().optional(),
     })
     .parse(payload);
-  return { sub: claims.sub, name: clean(claims.name, 80) ?? "Student", picture: picture(claims.picture) };
+  // others see an account's id, and Google's own number opens that person's Google Maps reviews: only its hash is ever kept
+  return { sub: sha256(`google ${claims.sub}`), name: clean(claims.name, 80) ?? "Student", picture: picture(claims.picture) };
 }
 
 const Repo = z.object({

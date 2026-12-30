@@ -69,6 +69,7 @@ export default function Explore() {
   const nearMe = async () => {
     if (!(await near.find())) setSheet("distance");
   };
+  const mine = result.located && query.near.includes(",");
   // a one-tap filter goes on, or comes off if it is on already
   const quick = QUICK.map(([key, value, label]) => {
     const on = key === "mode" ? query.mode.includes(value) : key === "fee" ? query.fee === value : String(query[key as "closes" | "team"]) === value;
@@ -81,7 +82,7 @@ export default function Explore() {
       <Icon name="search" size={18} color={typing ? c.accent : c.muted} />
       <TextInput value={query.q} onChangeText={(q) => change({ q: q.slice(0, 100) })} placeholder={room < 350 ? "Search" : "Search hackathons"} placeholderTextColor={c.muted} accessibilityLabel="Search by name, city or organiser" returnKeyType="search" onFocus={() => { setTyping(true); }} onBlur={() => { setTyping(false); }} style={{ flex: 1, minWidth: 0, height: 52, padding: 0, color: c.ink, fontFamily: font.body, fontSize: 16 }} />
       {query.q !== "" && <IconButton name="close" label="Clear the search" color={c.muted} size={40} onPress={() => change({ q: "" })} />}
-      <Tap onPress={nearMe} label="Near me" state={{ busy: near.finding, selected: result.located }} style={{ height: 44, minWidth: 44, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", paddingHorizontal: wide ? 14 : 0, borderRadius: radius.full, backgroundColor: result.located ? c.accent : "transparent" }}>
+      <Tap onPress={() => (mine ? near.measureFrom("") : nearMe())} label="Near me" state={{ busy: near.finding, selected: result.located }} style={{ height: 44, minWidth: 44, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", paddingHorizontal: wide ? 14 : 0, borderRadius: radius.full, backgroundColor: result.located ? c.accent : "transparent" }}>
         <Spin on={near.finding}>
           <Icon name="locate" color={result.located ? c.accentInk : c.accent} />
         </Spin>
@@ -133,7 +134,7 @@ export default function Explore() {
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
         <View style={{ flex: 1 }} accessibilityLiveRegion="polite">
           <T v="headline" accessibilityRole="header">{result.total} {result.total === 1 ? "hackathon" : "hackathons"}</T>
-          <T v="small" tone="muted">{result.located ? `Within ${query.within} km of you` : query.world ? "Open worldwide" : "Open in India or online"}</T>
+          <T v="small" tone="muted">{result.located ? `Within ${query.within} km of ${mine ? "you" : result.place ?? query.near}` : query.world ? "Open worldwide" : "Open in India or online"}</T>
         </View>
         <View style={{ flexDirection: "row", padding: 4, borderRadius: radius.full, backgroundColor: c.raised }}>
           <Glide style={{ position: "absolute", top: 4, left: 4, width: 44, height: 40, borderRadius: radius.full, backgroundColor: c.card, boxShadow: c.low, transform: [{ translateX: rows ? 44 : 0 }] }} />
@@ -160,11 +161,14 @@ export default function Explore() {
           <EventList
             top={top}
             under={hero}
+            turn={JSON.stringify(query)}
             events={result.events}
             distance={result.located ? result.distance : undefined}
             header={header}
             onScroll={onScroll}
-            empty={<Quiet mood="lost" title="Nothing matches" text="Try another word, or take a filter off." action="Clear all filters" onPress={clear} />}
+            empty={result.abroad > 0
+              ? <Quiet mood="find" title="Nothing in India or online" text={`Elsewhere in the world, ${result.abroad} ${result.abroad === 1 ? "fits" : "fit"}.`} action={`See ${result.abroad} worldwide`} onPress={() => change({ world: true })} />
+              : <Quiet mood="lost" title="Nothing matches" text={result.located ? "Try a wider distance, or look at online ones." : "Try another word, or take a filter off."} action="Clear all filters" onPress={clear} />}
           />
           </Animated.View>
         )}

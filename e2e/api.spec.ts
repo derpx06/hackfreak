@@ -49,6 +49,7 @@ async function phone(browser: Browser, who: string) {
   const { token } = await answer.json();
   const headers = { authorization: `Bearer ${token}` };
   return {
+    headers,
     get: async (path: string) => (await context.request.get(`/api/v1/${path}`, { headers })).json(),
     put: async (path: string, data: unknown) => context.request.put(`/api/v1/${path}`, { headers, data }),
     act: async (data: unknown) => (await context.request.post("/api/v1/act", { headers, data })).json(),
@@ -144,5 +145,53 @@ test("lets somebody without a profile ask the community, and pick the best answe
   for (const path of ["community", "community/past?q=hack", `community/${post.id}`]) expect((await request.get(`/api/v1/${path}`)).status()).toBe(401);
   await asha.end("me");
   expect((await ravi.get(`community/${post.id}`)).error).toBeTruthy();
+  await ravi.end("me");
+});
+
+test("strange and hostile requests get an answer, change nothing and break nothing", async ({ browser, request }) => {
+  const run = `${test.info().project.name}-${Math.random().toString(36).slice(2, 8)}`;
+  const [asha, ravi] = [await phone(browser, `odd-a-${run}`), await phone(browser, `odd-r-${run}`)];
+  // a profile filled to the brim in Hindi still fits
+  const full = (n: number, lines = 1) => Array(lines).fill("क".repeat(n)).join("\n");
+  const long = { college: full(80), about: full(300), headline: full(100), course: full(80), achievements: full(160, 10), projects: full(160, 6), experience: full(160, 5), certificates: full(160, 6), open: "on", adult: "on" };
+  for (const p of [asha, ravi]) expect((await p.put("me", long)).status()).toBe(200);
+  const r = (await ravi.get("me")).me.id;
+  // nobody can work out a Google account from what the site shows
+  expect(r).not.toContain("odd-r");
+
+  const odd: unknown[] = [null, true, -1, 1e21, "", " ", "\u0000", "💥".repeat(300), "../../etc/passwd", "<script>alert(1)</script>", "$where", { $ne: null }, { $gt: "" }, [], [["x"]], "__proto__", "constructor"];
+  const doing = ["", "__proto__", "constructor", "create", "request", "cancel", "leave", "accept", "decline", "remove", "close", "open", "delete", "uninvite", "join", "refuse", "look", "unlook", "unblock", "block", "report", "send", "unhi", "yes", "no", "hi", "invite", "vote", "comment", "uncomment", "flag", "going", "post", "reply", "like", "best", "unpost", "flagpost", "blockauthor"];
+  const token = { authorization: asha.headers.authorization, "content-type": "application/json" };
+  const worked: string[] = [];
+  for (const act of doing)
+    await Promise.all(odd.map(async (v) => {
+      const answer = await request.post("/api/v1/act", { headers: token, data: { do: act, id: v, event: v, team: v, user: v, text: v, note: v, scores: v, tech: v, link: v, building: v, wanted: v, spots: v, reason: v, v, topic: v } });
+      expect(answer.status(), `${act} ${JSON.stringify(v)}`).toBe(200);
+      const { said } = await answer.json();
+      if (["accepted", "joined", "connected", "sent", "blocked", "reported", "deleted", "removed", "created", "voted"].includes(said)) worked.push(`${act}: ${said}`);
+    }));
+  expect(worked).toEqual([]);
+
+  for (const path of ["people", "teams", "community", "community/past", "talk", "inbox", "me", "events"])
+    for (const q of ["?event=%00&topic=%24ne&before=zzz&by=top&q=(((&place=%5B&skill=*&role=x", `?event=${"x".repeat(5000)}&q=${"(".repeat(3000)}`, "?event[$ne]=1&q[$gt]=&before[$gt]="])
+      expect((await request.get(`/api/v1/${path}${q}`, { headers: token })).status(), path + q.slice(0, 40)).toBeLessThan(500);
+  for (const path of ["people", "chat", "talk", "community", "events"])
+    for (const id of ["%00", "%E0%A4%A", "..%2f..%2f.env", "%24ne", "x".repeat(4000), "__proto__"])
+      expect((await request.get(`/api/v1/${path}/${id}`, { headers: token })).status(), `${path}/${id.slice(0, 20)}`).toBeLessThan(500);
+  for (const path of ["/event/%00", "/event/%E0%A4%A", "/event/x.ics", "/people/%24ne", "/messages/%00", "/auth/callback", "/auth/callback?code=x&state=y", "/auth/github/callback?error=access_denied", "/auth/login?next=//evil.example", "/?page=-1&q=%00", "/?page=999999", "/?near=x,y&city[]=1", "/.env", "/..%2f.env", "/api/v1/nothing"])
+    expect((await request.get(path, { maxRedirects: 0 })).status(), path).toBeLessThan(500);
+
+  // without a session, with a made-up one, too big, or not JSON
+  expect((await request.post("/api/v1/act", { data: { do: "vote" } })).status()).toBe(401);
+  expect((await request.get("/api/v1/inbox", { headers: { authorization: `Bearer ${"a".repeat(43)}` } })).status()).toBe(401);
+  expect((await request.post("/api/v1/act", { headers: token, data: { do: "post", text: "x".repeat(30_000) } })).status()).toBe(400);
+  expect((await request.post("/api/v1/act", { headers: token, data: "{" })).status()).toBe(400);
+  expect((await request.post("/teams/act", { headers: { origin: "https://evil.example" }, form: { do: "delete" } })).status()).toBe(403);
+  expect((await request.get("/health")).status()).toBe(200);
+
+  // a message between two others is nobody else's, and a session ends when it is ended
+  expect((await request.get(`/api/v1/chat/${r}`, { headers: token })).status()).toBe(404);
+  await asha.end("session");
+  expect((await request.get("/api/v1/inbox", { headers: token })).status()).toBe(401);
   await ravi.end("me");
 });

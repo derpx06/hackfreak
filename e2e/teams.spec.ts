@@ -61,6 +61,11 @@ test("two students find each other: create, ask, accept, then contacts show", as
   await expect(card).toContainText("You have asked to join.");
   expect(await member.content()).not.toContain(`github.com/${asha}`);
 
+  // someone who only wants to join still counts as mail
+  await owner.goto("/messages");
+  await expect(owner.getByText("wants to join your team for")).toBeVisible();
+  await expect(owner.getByRole("heading", { name: "No messages yet" })).toHaveCount(0);
+
   // asked is not yet yes: neither side sees the other's link
   await owner.goto("/my-teams");
   await expect(owner.getByText("I draw maps")).toBeVisible();

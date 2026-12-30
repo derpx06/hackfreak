@@ -54,6 +54,7 @@ export function TeamCard({ t, named, taken, reload }: { t: Card; named?: boolean
   // one line until it is touched, or somebody is waiting for an answer
   const [wide, setWide] = useState(t.requests.length > 0 || t.you === "invited");
   const [writing, setWriting] = useState(false);
+  const [out, setOut] = useState(""); // the member about to be removed
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const go = async (what: string, more: Record<string, unknown> = {}) => {
@@ -111,12 +112,17 @@ export function TeamCard({ t, named, taken, reload }: { t: Card; named?: boolean
 
       {wide && named && t.live && <Button quiet small icon="ticket" title="Open the hackathon" onPress={() => open(t.event)} />}
       {wide && (t.members.length > 0
-        ? part("On the team", t.members.map((p) => row(p, p.id === t.owner?.id ? "Started the team" : does(p), p.id !== me?.id && (
+        ? part("On the team", t.members.map((p) => row(p, p.id === t.owner?.id ? "Started the team" : does(p), p.id !== me?.id && (out === p.id ? (
+            <>
+              <Button quiet small title="Keep" onPress={() => setOut("")} />
+              <Button danger small title="Remove" label={`Yes, remove ${p.name}`} onPress={() => (setOut(""), go("remove", { user: p.id }))} />
+            </>
+          ) : (
             <>
               <IconButton name="chat" label={`Message ${p.name}`} color={c.ink} bg={c.soft} size={44} onPress={() => router.push({ pathname: "/chat/[id]", params: { id: p.id } })} />
-              {yours && <IconButton name="close" label={`Remove ${p.name}`} color={c.muted} size={44} onPress={() => go("remove", { user: p.id })} />}
+              {yours && <IconButton name="close" label={`Remove ${p.name}`} color={c.muted} size={44} onPress={() => setOut(p.id)} />}
             </>
-          ))))
+          )))))
         : t.owner && part("Started by", row(t.owner, does(t.owner))))}
 
       {t.requests.length > 0 && part("Want to join", t.requests.map((p) => (
@@ -178,7 +184,9 @@ export function TeamList({ event = "", top = 0, foot: gap }: { event?: string; t
   const { found, problem, load } = useTeams(event);
   const [busy, setBusy] = useState(false);
   const mine = found?.teams.filter((t) => t.you && t.you !== "declined") ?? [];
-  const others = found?.teams.filter((t) => !t.you || t.you === "declined") ?? [];
+  const others = found?.teams.filter((t) => !t.you) ?? [];
+  // they cannot be asked again, so they do not stand among those that can
+  const no = found?.teams.filter((t) => t.you === "declined" && t.live) ?? [];
   const on = new Set(mine.filter(inside).map((t) => t.event));
   const columns = inner >= 760 ? 2 : 1; // one line each, so there is room for many
   const group = (title: string, teams: Card[]) => teams.length > 0 && (
@@ -197,7 +205,7 @@ export function TeamList({ event = "", top = 0, foot: gap }: { event?: string; t
       contentContainerStyle={{ width: "100%", maxWidth: PAGE, alignSelf: "center", paddingTop: top, paddingHorizontal: PAD, paddingBottom: gap ?? foot, gap: space.lg }}
     >
       {!found ? (problem ? <Quiet mood="offline" title="Teams could not be loaded" text={problem} action="Try again" onPress={load} /> : <Quiet mood="find" title="Looking for teams" />)
-      : !found.teams.length ? (
+      : !mine.length && !others.length && !no.length ? (
         event ? <Quiet mood="cheer" title="Be the first team here" text="Say what you want to build. People who want this hackathon can then ask to join." action="Start a team" onPress={() => startTeam(event)} />
         : <Quiet mood="sleep" title="No teams yet" text="Open a hackathon and tap Find a team to start one." action="See hackathons" onPress={() => router.push("/")} />
       ) : (
@@ -205,6 +213,7 @@ export function TeamList({ event = "", top = 0, foot: gap }: { event?: string; t
           {group(mine.length === 1 ? "Your team" : "Your teams", mine)}
           {event !== "" && !on.size && <Button small icon="team" title="Start your own team" quiet={others.length > 0} onPress={() => startTeam(event)} />}
           {group("Looking for people", others)}
+          {group("Did not take you on", no)}
         </>
       )}
     </ScrollView>

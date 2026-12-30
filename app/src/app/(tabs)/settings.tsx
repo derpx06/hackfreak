@@ -33,11 +33,11 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 }
 const Line = () => <View style={{ height: 1, backgroundColor: useColors().line, opacity: 0.6 }} />;
 
-/** A row that leads somewhere. */
 /** These makers stop an app that is closed from waking up, so its alerts wait until it is opened, unless the owner allows it. */
 const maker = String((Platform.constants as { Manufacturer?: string } | undefined)?.Manufacturer ?? "");
 const blocks = /^(xiaomi|redmi|poco|oppo|realme|oneplus|vivo|iqoo|huawei|honor|infinix|tecno|itel)$/i.test(maker);
 
+/** A row that leads somewhere. */
 function Row({ icon, title, note, onPress, role = "button" }: { icon: IconName; title: string; note?: string; onPress: () => void; role?: "button" | "link" }) {
   const c = useColors();
   return (
@@ -60,7 +60,7 @@ export default function Settings() {
   const foot = useFoot();
   const seen = useIsFocused();
   const { events, platforms, reminding, remind } = useData();
-  const { me, known, inside, reload, signOut, remove } = useAccount();
+  const { me, known, inside, blocked, act, reload, signOut, remove } = useAccount();
   const [sure, setSure] = useState(false);
   const [r, setR] = useState<Rules>(rules);
   const [people, setPeople] = useState(() => read("ring-people", true));
@@ -181,6 +181,17 @@ export default function Settings() {
               ))}
             </View>
           </Group>
+
+          {blocked.length > 0 && (
+            <Group title="Blocked people">
+              {blocked.map((b) => (
+                <View key={b.id} style={{ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 56 }}>
+                  <T v="label" numberOfLines={1} style={{ flex: 1 }}>{b.name}</T>
+                  <Button quiet small title="Unblock" label={`Unblock ${b.name}`} onPress={() => act({ do: "unblock", user: b.id }).then(reload)} />
+                </View>
+              ))}
+            </Group>
+          )}
 
           <Group title="About">
             <Row icon="shield" role="link" title="Privacy" onPress={() => page("privacy")} />

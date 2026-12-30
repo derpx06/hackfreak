@@ -60,7 +60,7 @@ export type GitHub = {
 };
 
 export type User = {
-  _id: string; // Google's id for the account, or "gh-..." for one that started on GitHub
+  _id: string; // a hash of Google's id for the account, or "gh-..." for one that started on GitHub
   name: string;
   picture: string | null;
   college: string | null;
@@ -69,7 +69,7 @@ export type User = {
   skills: string[];
   contact: string | null;
   adultAt: string | null; // when they confirmed being 18 or older
-  google?: string; // Google's id, once linked or signed in with
+  google?: string; // that hash, once linked or signed in with
   github?: GitHub;
   roles?: string[];
   about?: string | null;

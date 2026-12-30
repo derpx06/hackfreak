@@ -8,6 +8,5 @@ export const GET: APIRoute = async () => {
   const { events, status } = await readSite();
   const age = status ? Date.now() - Date.parse(status.updatedAt) : Infinity;
   const ok = age < STALE && events.length > 0;
-  const failing = Object.entries(status?.sources ?? {}).filter(([, s]) => s.status === "failed" || s.status === "held").map(([name]) => name);
-  return Response.json({ ok, updatedAt: status?.updatedAt ?? null, events: events.length, failing }, { status: ok ? 200 : 503, headers: { "cache-control": "no-store" } });
+  return Response.json({ ok, updatedAt: status?.updatedAt ?? null, events: events.length }, { status: ok ? 200 : 503, headers: { "cache-control": "no-store" } });
 };

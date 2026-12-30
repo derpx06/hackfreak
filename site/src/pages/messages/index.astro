@@ -14,7 +14,7 @@ if (!user.adultAt) return Astro.redirect("/profile?next=/messages");
 const { status } = await readSite();
 const db = await database();
 const [asked, open] = await Promise.all([waiting(db, user), chats(db, user)]);
-const empty = !asked.hellos.length && !asked.invites.length && !open.length;
+const empty = !asked.hellos.length && !asked.invites.length && !asked.requests.length && !open.length;
 ---
 <Layout status={status} title="Messages">
   <div class="page-head">

@@ -10,7 +10,7 @@ import { isLive } from "../../../../src/pipeline/normalise.ts";
 import { authConfig } from "../../../../src/auth.ts";
 import { readConfig, readDetails, readSite } from "../../../../src/store.ts";
 import { room } from "../../../../src/teams.ts";
-import { closes, countdown, day, daysLeft, lastMinute, moment, MODE_NAMES, NONE, place, platformName, runs, story, teamSize } from "../../lib/view.ts";
+import { alike, closes, countdown, day, daysLeft, lastMinute, moment, MODE_NAMES, NONE, place, platformName, runs, story, teamSize } from "../../lib/view.ts";
 
 const { events, status } = await readSite();
 const config = readConfig();
@@ -61,10 +61,7 @@ const stats: [string, string][] = e
       ...(e.audience ? [["Limited to", e.audience] as [string, string]] : []),
     ]
   : [];
-// same city first, then the same mode; the list is already in deadline order
-const similar = e
-  ? [...open.filter((x) => x.id !== e.id && x.city && x.city === e.city), ...open.filter((x) => x.id !== e.id && x.mode === e.mode && (x.country === e.country || x.mode === "online") && x.city !== e.city)].slice(0, 4)
-  : [];
+const more = e ? alike(e, open, 4) : null;
 ---
 <Layout status={status} title={e?.title ?? "Event closed"} description={e ? `${e.description} ${closes(deadline)}.` : undefined} image={e?.poster}>
   <a class="back" href="/">All hackathons</a>
@@ -144,24 +141,6 @@ const similar = e
           ))}
         </dl>
 
-        {steps.length > 0 && (
-          <section>
-            <h2>The run sheet</h2>
-            <ol class="timeline">
-              {steps.map((s) => (
-                <li class:list={[Date.parse(s.at) < now.getTime() && "past", s.key && "key"]}><b>{s.name}</b><span>{s.when}</span></li>
-              ))}
-            </ol>
-          </section>
-        )}
-
-        {prizes.length > 0 && (
-          <section>
-            <h2>What you can win</h2>
-            <ul class="prizes">{prizes.map((p) => <li>{p}</li>)}</ul>
-          </section>
-        )}
-
         <section>
           <h2>About</h2>
           {about ? (
@@ -180,6 +159,24 @@ const similar = e
           )}
         </section>
 
+        {steps.length > 0 && (
+          <section>
+            <h2>The run sheet</h2>
+            <ol class="timeline">
+              {steps.map((s) => (
+                <li class:list={[Date.parse(s.at) < now.getTime() && "past", s.key && "key"]}><b>{s.name}</b><span>{s.when}</span></li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        {prizes.length > 0 && (
+          <section>
+            <h2>What you can win</h2>
+            <ul class="prizes">{prizes.map((p) => <li>{p}</li>)}</ul>
+          </section>
+        )}
+
         {eligibility.length > 0 && (
           <section>
             <h2>Who can join</h2>
@@ -192,11 +189,11 @@ const similar = e
       </div>
     </article>
   )}
-  {similar.length > 0 && (
+  {more && more.events.length > 0 && (
     <section class="more">
-      <h2>{similar[0]!.city === e!.city && e!.city ? `Also in ${e!.city}` : "More to hack on"}</h2>
+      <h2>{more.title}</h2>
       <ul class="tickets">
-        {similar.map((x) => <Ticket e={x} config={config} />)}
+        {more.events.map((x) => <Ticket e={x} config={config} />)}
       </ul>
     </section>
   )}

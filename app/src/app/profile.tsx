@@ -6,12 +6,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAccount, type Me } from "@/account";
 import { Aurora } from "@/components/aurora";
 import { Avatar, Field, Lines, Switch } from "@/components/form";
-import { SignIn, Small } from "@/components/sign-in";
+import { SignIn } from "@/components/sign-in";
 import { say, sorry } from "@/components/snack";
 import { cityHere } from "@/near-me";
 import { Button, Chip, T } from "@/components/ui";
 import { useData } from "@/data";
 import { GOALS, HACKS, INTERESTS, lacks, LINES, PAGES, PROFILE_PARTS, ROLES, TIMES, YEARS, type LineKey, type PageKey, type Pages } from "../../../src/shapes.ts";
+import { useLeave } from "@/leave";
 import { Glide } from "@/motion";
 import { done } from "@/touch";
 import { radius, space, useColors } from "@/theme";
@@ -33,8 +34,9 @@ const list = (typed: string, by: string) => typed.split(by).filter((s) => s.trim
 function Form({ me }: { me: Me }) {
   const c = useColors();
   const inset = useSafeAreaInsets();
-  const { save, act, reload, blocked } = useAccount();
+  const { save, act, reload } = useAccount();
   const { events } = useData();
+  const wanted = me.lookingFor.flatMap((id) => events.find((e) => e.id === id) ?? []);
   const [f, setF] = useState({ college: me.college ?? "", city: me.city ?? "", about: me.about ?? "", skills: me.skills.join(", "), linkedin: bare(me.linkedin ?? "").replace("www.", ""), contact: me.contact ?? "", site: me.site ?? "", headline: me.headline ?? "", course: me.course ?? "", languages: me.languages.join(", "), year: me.year ?? "", hacks: me.hacks ?? "", goal: me.goal ?? "", time: me.time ?? "" });
   const [rows, setRows] = useState(() => Object.fromEntries(LINES.map((l) => [l.key, me[l.key].join("\n")])) as Record<LineKey, string>);
   const [pages, setPages] = useState<Pages>(() => Object.fromEntries(Object.entries(me.pages).map(([k, url]) => [k, bare(url)])));
@@ -51,6 +53,9 @@ function Form({ me }: { me: Me }) {
   const wrong = (word: string) => errors.some((e) => e.startsWith(word));
   const known = new Set(f.skills.toLowerCase().split(",").map((s) => s.trim()));
   const offer = [...new Set([...(me.github?.languages ?? []), ...roles.flatMap((r) => OFTEN[r] ?? [])])].filter((l) => !known.has(l.toLowerCase())).slice(0, 10);
+  const now = JSON.stringify([f, rows, pages, interests, roles, open, adult]);
+  const [before] = useState(now);
+  const leave = useLeave(now !== before, "Leave your profile?");
   const missing = lacks({ ...me, ...f, languages: [], roles, skills: list(f.skills, ","), achievements: list(rows.achievements, "\n"), projects: list(rows.projects, "\n"), pages });
   const there = PROFILE_PARTS - missing.length;
   const one = (label: string, key: "year" | "hacks" | "goal" | "time", from: readonly string[]) => (
@@ -78,8 +83,7 @@ function Form({ me }: { me: Me }) {
     if (found.length) return page.current?.scrollTo({ y: 0, animated: true });
     done();
     say(open && !me.open ? "Your profile is published." : "Profile saved.");
-    if (router.canGoBack()) router.back();
-    else router.dismissTo("/people");
+    leave(() => (router.canGoBack() ? router.back() : router.dismissTo("/people")));
   };
   const panel = { padding: space.lg, gap: space.lg, borderRadius: radius.lg, backgroundColor: c.card, boxShadow: c.low };
 
@@ -94,6 +98,8 @@ function Form({ me }: { me: Me }) {
             <T v="small" tone="muted">Name and picture come from {me.google ? "Google" : "GitHub"}.</T>
           </View>
         </View>
+
+        {me.ready && <Button quiet icon="person" title="See your profile as others do" onPress={() => router.push({ pathname: "/person/[id]", params: { id: me.id } })} />}
 
         {errors.length > 0 && <View accessibilityRole="alert" style={{ padding: space.lg, gap: space.xs, borderRadius: radius.md, borderWidth: 1.5, borderColor: c.urgent }}>{errors.map((e) => <T key={e} v="small" tone="urgent">{e}</T>)}</View>}
 
@@ -133,6 +139,14 @@ function Form({ me }: { me: Me }) {
         <View style={[panel, { gap: space.sm }]}>
           <Switch title="Publish my profile" note="Signed-in students can find you, say hi and invite you. Switch it off at any time." on={open} onPress={() => setOpen(!open)} />
           {!me.ready && <Switch box title="I am 18 or older" note="Meeting strangers for a team is only for adults. Everything else in the app works without it." on={adult} onPress={() => setAdult(!adult)} />}
+          {wanted.length > 0 && (
+            <View style={{ gap: space.md }}>
+              <T v="label">You want a team for</T>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+                {wanted.map((e) => <Chip key={e.id} title={e.title} remove onPress={() => act({ do: "unlook", event: e.id }).then(reload)} />)}
+              </View>
+            </View>
+          )}
         </View>
 
         <View style={{ gap: 2, paddingTop: space.sm }}>
@@ -179,23 +193,6 @@ function Form({ me }: { me: Me }) {
           <Field label="Contact link" {...box("contact")} maxLength={200} placeholder="https://" note="WhatsApp, Telegram or Discord. Only people on the same team as you see this." error={wrong("Contact")} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
         </View>
 
-        {me.ready && <Button quiet icon="person" title="See your profile as others do" onPress={() => router.push({ pathname: "/person/[id]", params: { id: me.id } })} />}
-        {me.lookingFor.length > 0 && (
-          <View style={{ gap: space.md }}>
-            <T v="label">You want a team for</T>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-              {me.lookingFor.flatMap((id) => events.find((e) => e.id === id) ?? []).map((e) => <Chip key={e.id} title={e.title} remove onPress={() => act({ do: "unlook", event: e.id }).then(reload)} />)}
-            </View>
-          </View>
-        )}
-        {blocked.length > 0 && (
-          <View style={{ gap: space.md }}>
-            <T v="label">Blocked. Tap to unblock</T>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>{blocked.map((b) => <Chip key={b.id} title={b.name} remove onPress={() => act({ do: "unblock", user: b.id }).then(reload)} />)}</View>
-          </View>
-        )}
-
-        <Small />
       </ScrollView>
       <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: inset.bottom + space.md, borderTopWidth: 1, borderColor: c.edge, alignItems: "center" }}>
         <View style={{ width: "100%", maxWidth: 608, flexDirection: "row", gap: space.sm }}>

@@ -1,7 +1,13 @@
 # `docker compose up -d` starts the databases for development.
 # `docker compose --profile app up -d --build` runs everything: website and daily sync included.
 # `docker compose --profile app --profile live up -d --build` is for a server with a domain: adds HTTPS and backups.
+# without a limit the logs fill the disk in the end
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: "3" }
+
 x-app: &app
+  logging: *logging
   build: .
   image: hackfreak
   restart: unless-stopped
@@ -24,6 +30,7 @@ x-app: &app
 
 services:
   mongo:
+    logging: *logging
     image: mongo:8
     command: ["--replSet", "rs0", "--bind_ip_all"]
     restart: unless-stopped
@@ -34,6 +41,7 @@ services:
       interval: 5s
       retries: 20
   redis:
+    logging: *logging
     image: redis:8-alpine
     restart: unless-stopped
     ports: ["127.0.0.1:${REDIS_PORT:-6380}:6379"]
@@ -50,6 +58,7 @@ services:
     command: ["node", "src/schedule.ts"]
   # HTTPS for the address in SITE_URL, with certificates it gets and renews by itself; needs ports 80 and 443
   https:
+    logging: *logging
     image: caddy:2-alpine
     restart: unless-stopped
     profiles: [live]
@@ -58,6 +67,7 @@ services:
     volumes: ["certificates:/data"]
   # one copy of the database a day in ./backups, kept for two weeks
   backup:
+    logging: *logging
     image: mongo:8
     restart: unless-stopped
     profiles: [live]

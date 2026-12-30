@@ -17,7 +17,7 @@ import { useData } from "@/data";
 import { Enter } from "@/motion";
 import { radius, space, useColors } from "@/theme";
 
-type Profile = ReturnType<typeof brief> & More & { about: string | null; time: string | null; site: string | null; open: boolean; lacks?: string[]; linkedin: string | null; github: GitHub | null; contact: string | null; self: boolean; lookingFor: string[]; chat: boolean; hello: "asked" | "asks" | null; note: string; yours: { team: string; event: string; eventTitle: string; state: "open" | "invited" | "asks"; note: string }[]; invites: { team: string; eventTitle: string; note: string }[] };
+type Profile = ReturnType<typeof brief> & More & { about: string | null; time: string | null; site: string | null; open: boolean; lacks?: string[]; linkedin: string | null; github: GitHub | null; contact: string | null; self: boolean; lookingFor: string[]; chat: boolean; hello: "asked" | "asks" | "declined" | null; note: string; yours: { team: string; event: string; eventTitle: string; state: "open" | "invited" | "asks"; note: string }[]; invites: { team: string; eventTitle: string; note: string }[] };
 
 /** "a, b and c". Android's engine has no Intl.ListFormat, and a missing one closes the app. */
 const and = (words: string[]) => [words.slice(0, -1).join(", "), ...words.slice(-1)].filter(Boolean).join(" and ");
@@ -101,7 +101,8 @@ export default function Person() {
                 <Button title="Accept" style={{ flex: 1 }} onPress={() => reach({ do: "yes" }).then((a) => a?.fine && chat())} />
               </View>
             </View>
-          ) : writing ? (
+          ) : p.hello === "declined" ? <T tone="muted" style={{ textAlign: "center" }}>{first} declined your hello, so you cannot ask again.</T>
+          : writing ? (
             <View style={panel}>
               <Field label={`A line for ${first} (optional)`} value={note} onChangeText={setNote} maxLength={300} multiline autoFocus placeholder="What you are building, or what you want to build together" note="Links, emails and phone numbers are best kept for the chat." />
               <View style={{ flexDirection: "row", gap: space.sm }}>
@@ -179,7 +180,7 @@ export default function Person() {
                 <T style={{ flex: 1 }} selectable>{a}</T>
               </View>
             ))}
-            {!i && <T v="small" tone="muted">In their own words. Ask about it when you chat.</T>}
+            {!i && !p.self && <T v="small" tone="muted">In their own words. Ask about it when you chat.</T>}
           </View>
         ))}
 

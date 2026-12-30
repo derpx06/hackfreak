@@ -172,7 +172,7 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
   </script>
 
   <p id="announce" class="skip" role="status"></p>
-  <div id="results">
+  <div id="results" data-closed={query.saved && result.open.length ? query.saved.filter((id) => !result.open.some((e) => e.id === id)).join(",") : undefined}>
     <p class="count">
       <span><b>{result.total}</b> {query.saved ? (result.total === 1 ? "saved hackathon" : "saved hackathons") : `${heading}${scope}`}{sortLabel}</span>
       {narrowed || query.world ? <a href="/">{query.saved ? "See all hackathons" : "Clear all filters"}</a> : null}
@@ -204,8 +204,9 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
         ) : (
           <>
             <h2>Nothing matches</h2>
-            <p>{result.located ? "Try a wider distance, or look at online events." : "Try removing a filter, or turn on Worldwide."}</p>
+            <p>{result.located ? "Try a wider distance, or look at online events." : result.abroad ? "Nothing in India or online fits, but there is something elsewhere." : "Try another word, or take a filter off."}</p>
             {result.located && query.within < 500 && <a class="button" href={link((p) => p.set("within", "500"))}>Look within 500 km</a>}
+            {result.abroad > 0 && <a class="button" href={link((p) => p.set("world", "1"))}>See {result.abroad} worldwide</a>}
             <a class="button" href="/">Clear all filters</a>
           </>
         )}

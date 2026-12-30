@@ -1,6 +1,6 @@
 /** One community post, what was said under it, and a box to answer. */
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
 import { KeyboardAvoidingView, RefreshControl, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Post } from "../../../../src/shapes.ts";
@@ -25,6 +25,8 @@ export default function PostPage() {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [pulling, setPulling] = useState(false);
+  const page = useRef<ComponentRef<typeof ScrollView>>(null);
+  const said = useRef(false); // a reply of yours has just gone up: it is the last one, so show the end
   const load = useCallback(async () => {
     try {
       setFound(await get<Thread>(`community/${encodeURIComponent(id)}`));
@@ -46,6 +48,7 @@ export default function PostPage() {
     setBusy(true);
     if ((await act({ do: "reply", id, text }, true))?.fine) {
       setText("");
+      said.current = true;
       await load();
     }
     setBusy(false);
@@ -56,7 +59,7 @@ export default function PostPage() {
   return (
     <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={inset.top + 56} style={{ flex: 1, backgroundColor: c.bg }}>
       <Aurora />
-      <ScrollView keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => (setPulling(true), load().finally(() => setPulling(false)))} colors={[c.accent]} progressBackgroundColor={c.card} />} contentContainerStyle={{ width: "100%", maxWidth: 712, alignSelf: "center", padding: space.lg, gap: space.md }}>
+      <ScrollView ref={page} onContentSizeChange={() => said.current && ((said.current = false), page.current?.scrollToEnd())} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => (setPulling(true), load().finally(() => setPulling(false)))} colors={[c.accent]} progressBackgroundColor={c.card} />} contentContainerStyle={{ width: "100%", maxWidth: 712, alignSelf: "center", padding: space.lg, gap: space.md }}>
         <PostCard post={found.post} kind="page" changed={back} />
         <T v="label" tone="muted" accessibilityRole="header" style={{ paddingTop: space.sm, paddingHorizontal: space.xs }}>{found.replies.length ? `${found.replies.length} ${found.replies.length === 1 ? "reply" : "replies"}` : "No replies yet. Say something useful."}</T>
         {found.replies.map((r) => <Enter key={r.id} from={6}><PostCard post={r} kind="reply" asked={found.post.mine && found.post.topic === "Question"} best={r.id === found.post.best} changed={load} /></Enter>)}

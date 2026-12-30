@@ -121,6 +121,11 @@ test("saves an event in this browser and adds it to a calendar", async ({ page, 
   await page.getByRole("button", { name: "Save", exact: true }).click(); // press again to remove
   await page.getByRole("link", { name: /^Saved/ }).click();
   await expect(page.getByRole("heading", { name: "Nothing saved yet" })).toBeVisible();
+  // one that has closed leaves the number too, so the menu never promises more than the page shows
+  await page.evaluate(() => localStorage.setItem("hackzy:saved", '["closed-long-ago"]'));
+  await page.goto("/?saved=closed-long-ago");
+  await expect(page.locator("[data-saved-count]").first()).toHaveText("");
+  expect(await page.evaluate(() => localStorage.getItem("hackzy:saved"))).toBe("[]");
 });
 
 test("shows India and online by default, everything with Worldwide", async ({ page }) => {
@@ -233,7 +238,7 @@ test("handles unknown addresses and serves health, sitemap and safety headers", 
   expect(await (await request.get("/sitemap.xml")).text()).toContain("/event/code-orbit-online-");
   const health = await request.get("/health");
   expect(health.status()).toBe(200);
-  expect(await health.json()).toMatchObject({ ok: true, events: 41, failing: ["hackerearth"] });
+  expect(await health.json()).toEqual({ ok: true, updatedAt: expect.any(String), events: 41 });
   const headers = (await request.get("/")).headers();
   expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
   expect(headers["permissions-policy"]).toContain("geolocation=(self)");

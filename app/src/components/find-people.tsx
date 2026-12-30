@@ -9,6 +9,7 @@ import { Quiet } from "./quiet";
 import { Button, Chip, Icon, IconButton, T, Tap } from "./ui";
 import { useAccount } from "@/account";
 import { get, words } from "@/api";
+import { useData } from "@/data";
 import { Enter } from "@/motion";
 import { font, radius, space, useColors } from "@/theme";
 
@@ -46,6 +47,7 @@ export function FindPeople({ event = "", lead, team, invited }: { event?: string
   const foot = useFoot();
   const { inner, room, onLayout } = useRoom();
   const { me, act } = useAccount();
+  const { events } = useData();
   const invite = async (user: string) => {
     await act({ do: "invite", team: team!.id, user });
     await invited?.();
@@ -91,7 +93,7 @@ export function FindPeople({ event = "", lead, team, invited }: { event?: string
         ListHeaderComponent={
           <View style={{ gap: space.md, paddingBottom: space.xs }}>
             {lead}
-            {!lead && me && !me.open && !me.lookingFor.length && (
+            {!lead && me && !me.open && !me.lookingFor.some((id) => events.some((e) => e.id === id)) && (
               <Tap flat onPress={() => router.push("/profile")} style={{ flexDirection: "row", gap: space.md, alignItems: "center", padding: space.md, borderRadius: radius.md, backgroundColor: c.soft }}>
                 <Icon name="person" color={c.ink} />
                 <T v="small" style={{ flex: 1 }}>Your profile is not published, so nobody can find you yet. <T v="small" tone="accent">Publish it</T></T>
@@ -116,7 +118,7 @@ export function FindPeople({ event = "", lead, team, invited }: { event?: string
           : by === "near" ? <Quiet mood="lost" title="Nobody near you yet" text="No one here has added a city we can measure from." action="See everyone" onPress={() => (setBy(""), setRole(""), setSkill(""))} />
           : by === "gaps" ? <Quiet mood="lost" title="Nobody fills your gaps yet" text="Everyone here does what you already do." action="See everyone" onPress={() => (setBy(""), setRole(""), setSkill(""))} />
           : role || skill ? <Quiet mood="lost" title="Nobody fits that yet" text="Try another skill or role." action="Clear" onPress={() => (setRole(""), setSkill(""))} />
-          : <Quiet mood="sleep" title={event ? "Nobody is on this list yet" : "Nobody is looking yet"} text={event ? "Publish your profile here, so the next person finds you." : "Publish your profile and be the first one people find."} {...(!event && { action: "Open my profile", onPress: () => router.push("/profile") })} />
+          : <Quiet mood="sleep" title={event ? "Nobody is on this list yet" : "Nobody is looking yet"} text={event ? team ? "Come back later, or look for a skill you need." : "Switch on “List me here”, so the next person finds you." : "Publish your profile and be the first one people find."} {...(!event && { action: "Open my profile", onPress: () => router.push("/profile") })} />
         }
         renderItem={({ item, index }) => <Enter order={Math.min(index, 6)} style={{ flex: 1, maxWidth: columns > 1 ? (inner - space.md * (columns - 1)) / columns : undefined }}><PersonCard p={item} far={by === "near"} {...(team && { invite: { state: team.invited.some((x) => x.id === item.id) ? "invited" : team.requests.some((x) => x.id === item.id) ? "asked" : "", send: () => invite(item.id) } })} /></Enter>}
       />

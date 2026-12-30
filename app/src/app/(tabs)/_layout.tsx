@@ -1,6 +1,6 @@
 /** A glass bar along the bottom of a phone, a rail down the side of a tablet. */
 import { Tabs } from "expo-router";
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RAIL } from "@/components/event-list";
@@ -8,10 +8,11 @@ import { Glass } from "@/components/glass";
 import { Guard } from "@/components/guard";
 import { Icon } from "@/components/ui";
 import { useAccount } from "@/account";
-import { useData } from "@/data";
+import { cleared, useData } from "@/data";
 import { useFrame } from "@/frame";
 import { Glide, Pop } from "@/motion";
 import { BAR, font, radius, useColors } from "@/theme";
+import { view } from "@web/view.ts";
 
 /** The pill that opens behind the tab being looked at. */
 function Pill({ on, children }: { on: boolean; children: ReactNode }) {
@@ -27,7 +28,9 @@ function Pill({ on, children }: { on: boolean; children: ReactNode }) {
 export default function TabLayout() {
   const c = useColors();
   const { wide: rail, short, width } = useFrame();
-  const { saved } = useData();
+  const { events, saved } = useData();
+  // the number on the tab is what the page shows: closed ones do not count
+  const kept = useMemo(() => (saved.length ? view(events, { ...cleared(), saved }).savedOpen : 0), [events, saved]);
   const { inbox, answers } = useAccount();
   const inset = useSafeAreaInsets();
   // on a phone the bar stands on the bottom edge, and the list runs on behind its glass
@@ -65,7 +68,7 @@ export default function TabLayout() {
             <Icon name="save" color={String(color)} size={21} />
           </Pop>
         </Pill>
-      ), ...(saved.length > 0 && { tabBarBadge: saved.length, tabBarBadgeStyle: { backgroundColor: c.accent, color: c.accentInk } }) }} />
+      ), ...(kept > 0 && { tabBarBadge: kept, tabBarBadgeStyle: { backgroundColor: c.accent, color: c.accentInk } }) }} />
       <Tabs.Screen name="community" options={{ title: "Community", ...(!rail && { tabBarBackground: () => <Glass key="community" of="community" /> }), tabBarIcon: ({ color, focused }) => (
         <Pill on={focused}>
           <Pop when={answers.length}>

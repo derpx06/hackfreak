@@ -156,7 +156,7 @@ const CreateForm = z.object({
 
 export const SAID = {
   created: "Your team is up.",
-  asked: "Request sent. You will see the answer under My teams.",
+  asked: "Request sent. The answer shows up with your teams.",
   cancelled: "Request withdrawn.",
   accepted: "They are on your team. You can now see each other's contact links.",
   declined: "Request declined.",
@@ -179,7 +179,7 @@ export const SAID = {
   saved: "Profile saved.",
   bye: "Your account and everything in it is deleted.",
   linked: "Connected.",
-  unlinked: "GitHub removed. Nothing from it is kept.",
+  unlinked: "GitHub removed from your profile.",
   taken_account: "That account already has its own Hackzy profile. Sign in with it, or delete that profile first.",
   otheraccount: "A different account is already connected.",
   onlyway: "GitHub is your only way to sign in, so it stays. Connect Google first.",
@@ -187,7 +187,7 @@ export const SAID = {
   uninvited: "Invite withdrawn.",
   joined: "You are on the team. Say hello to them under Messages.",
   refused: "Invite declined.",
-  alreadyasked: "They have already asked to join: accept them under My teams.",
+  alreadyasked: "They have already asked to join: you will find it with your teams.",
   noroom: "Start a team with an open spot first, on a hackathon's page.",
   hi: "Sent. You can chat once they accept.",
   waiting: "You have already sent one. Wait for their answer.",

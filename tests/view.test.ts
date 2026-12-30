@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { calendar, closes, daysLeft, isNew, km, place, lastMinute, moment, view, readQuery, dateHeading, runs } from "../site/src/lib/view.ts";
+import { alike, calendar, closes, daysLeft, isNew, km, place, lastMinute, moment, view, readQuery, dateHeading, runs } from "../site/src/lib/view.ts";
 import { merge } from "../src/pipeline/merge.ts";
 import { listing, NOW } from "./helpers.ts";
 
@@ -25,6 +25,9 @@ it("shows India and online by default and hides what has closed since the update
   expect(titles("")).toEqual(["Pune Sprint"]);
   expect(titles("world=1").sort()).toEqual(["Pune Sprint", "Toronto Sprint"]);
   expect(titles("q=punee")).toEqual(["Pune Sprint"]); // a typo still finds it
+  // an empty answer knows whether the rest of the world has one
+  const abroad = (q: string) => view(events, readQuery(new URLSearchParams(q)), NOW).abroad;
+  expect([abroad("q=toronto"), abroad("q=nowhereatall"), abroad(""), abroad("q=toronto&world=1")]).toEqual([1, 0, 0, 0]);
 });
 
 it("does not say a city twice when the state has the same name", () => {
@@ -111,4 +114,13 @@ it("says when an event runs", () => {
   expect(runs({ startsAt: "2027-01-05T03:00:00.000Z", endsAt: "2027-01-06T12:00:00.000Z" })).toBe("5 to 6 Jan");
   expect(runs({ startsAt: "2026-12-30T03:00:00.000Z", endsAt: "2027-01-02T12:00:00.000Z" })).toBe("30 Dec to 2 Jan");
   expect(runs({ startsAt: null, endsAt: null })).toBeNull();
+});
+
+it("names a city over other events only when all of them are there", () => {
+  const at = (n: number, city: string) => listing({ url: `https://a.org/${n}`, title: `${city} Sprint ${n}`, country: "India", mode: "in-person", city });
+  const open = merge([at(1, "Pune"), at(2, "Pune"), at(3, "Pune"), at(4, "Delhi")], [], NOW).events;
+  const one = open.find((e) => e.title.endsWith("1"))!;
+  expect(alike(one, open, 2)).toMatchObject({ title: "Also in Pune", events: [{ city: "Pune" }, { city: "Pune" }] });
+  expect(alike(one, open, 3)).toMatchObject({ title: "More to hack on", events: [{ city: "Pune" }, { city: "Pune" }, { city: "Delhi" }] });
+  expect(alike(open.find((e) => e.city === "Delhi")!, open, 3).title).toBe("More to hack on");
 });

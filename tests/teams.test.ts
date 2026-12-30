@@ -52,8 +52,12 @@ describe("Google sign-in", () => {
   const token = (over: object) => `h.${Buffer.from(JSON.stringify({ ...claims, ...over })).toString("base64url")}.s`;
 
   it("accepts a token meant for us and refuses any other", () => {
-    expect(checkIdToken(token({}), "me", NOW)).toEqual({ sub: "1", name: "Asha", picture: "https://x.example/a.png" });
-    expect(checkIdToken(token({ iss: "accounts.google.com", name: "a@b.com", picture: "javascript:alert(1)" }), "me", NOW)).toEqual({ sub: "1", name: "Student", picture: null });
+    // Google's own number for a person never gets further than this
+    const { sub } = checkIdToken(token({}), "me", NOW);
+    expect(sub).toMatch(/^[\w-]{43}$/);
+    expect(checkIdToken(token({ sub: "2" }), "me", NOW).sub).not.toBe(sub);
+    expect(checkIdToken(token({}), "me", NOW)).toEqual({ sub, name: "Asha", picture: "https://x.example/a.png" });
+    expect(checkIdToken(token({ iss: "accounts.google.com", name: "a@b.com", picture: "javascript:alert(1)" }), "me", NOW)).toEqual({ sub, name: "Student", picture: null });
     for (const bad of [{ aud: "someone-else" }, { iss: "https://evil.example" }, { exp: NOW.getTime() / 1000 - 1 }, { sub: "" }])
       expect(() => checkIdToken(token(bad), "me", NOW)).toThrow();
     expect(() => checkIdToken(undefined, "me", NOW)).toThrow();

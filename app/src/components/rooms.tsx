@@ -131,7 +131,7 @@ export function RoomHead({ room }: { room: RoomInfo }) {
       <View style={{ flex: 1, gap: 2 }}>
         <T v="label" numberOfLines={2}>{e.title}</T>
         <T v="small" tone={at === "on" ? "good" : "muted"} numberOfLines={2}>{place}</T>
-        <T v="small" tone={go.n ? "accent" : "muted"} accessibilityLiveRegion="polite">{at === "over" ? `${go.n} went` : go.n ? people(go.n) : "Nobody has said they are going yet"}</T>
+        {(at !== "over" || go.n > 0) && <T v="small" tone={go.n ? "accent" : "muted"} accessibilityLiveRegion="polite">{at === "over" ? `${go.n} went` : go.n ? people(go.n) : "Nobody has said they are going yet"}</T>}
       </View>
     </>
   );

@@ -17,12 +17,13 @@ export default function Looking() {
   const c = useColors();
   const { event = "", tab = "" } = useLocalSearchParams<{ event?: string; tab?: string }>();
   const { me, act, reload } = useAccount();
-  const title = useData().events.find((e) => e.id === event)?.title;
+  const { events, ready } = useData();
+  const title = events.find((e) => e.id === event)?.title;
   const { found, load } = useTeams(event);
   const listed = !!me?.lookingFor.includes(event);
   const own = found?.teams.find(inside);
   const mine = own?.you === "owner" && own.spots > 0 ? own : undefined;
-  const open = found?.teams.filter((t) => t.live && t.open && t.spots > 0).length ?? 0;
+  const open = found?.teams.filter((t) => t.live && t.open && t.spots > 0 && !inside(t)).length ?? 0;
 
   const publish = async () => {
     await act({ do: listed ? "unlook" : "look", event });
@@ -44,6 +45,7 @@ export default function Looking() {
       <Aurora />
       {!me ? <ScrollView><SignIn /></ScrollView>
       : !me.ready ? <Quiet mood="wave" title="First, tell people who you are" text="What you do, and what you are good at. It takes a minute, and it is how teams choose." action="Make my profile" onPress={() => router.push("/profile")} />
+      : ready && !title && !own ? <Quiet mood="lost" title="This hackathon has closed" text="Its registration has ended. Teams you are on are under People." action="See your teams" onPress={() => router.dismissTo({ pathname: "/people", params: { tab: "teams" } })} />
       : (
         <>
           <View style={{ paddingHorizontal: PAD, paddingTop: space.sm, paddingBottom: space.md, width: "100%", maxWidth: PAGE, alignSelf: "center" }}>

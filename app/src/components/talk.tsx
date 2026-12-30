@@ -50,8 +50,10 @@ export function useTalk(event: string) {
 }
 type Hook = ReturnType<typeof useTalk>;
 
-export function Votes({ talk: { said, vote } }: { talk: Hook }) {
+/** Up, down, and the way to the comments at the end of the page. */
+export function Votes({ talk: { said, vote }, onComments }: { talk: Hook; onComments: () => void }) {
   const c = useColors();
+  const n = said?.comments.length ?? 0;
   const side = (v: 1 | -1, n: number, label: string) => {
     const on = said?.mine === v;
     const ink = on ? (v === 1 ? c.good : c.urgent) : c.ink;
@@ -69,6 +71,11 @@ export function Votes({ talk: { said, vote } }: { talk: Hook }) {
       {side(1, said?.up ?? 0, "Worth it")}
       <View style={{ width: 1, marginVertical: 12, backgroundColor: c.line }} />
       {side(-1, said?.down ?? 0, "Skip it")}
+      <View style={{ width: 1, marginVertical: 12, backgroundColor: c.line }} />
+      <Tap onPress={onComments} label={n ? `Go to comments, ${n}` : "Go to comments"} style={{ flex: 1, minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, borderRadius: radius.full }}>
+        <Icon name="chat" />
+        <T v="label" numberOfLines={1} style={{ fontVariant: ["tabular-nums"] }}>{n || "Comment"}</T>
+      </Tap>
     </View>
   );
 }

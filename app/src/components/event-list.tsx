@@ -1,5 +1,5 @@
 /** Cards in as many columns as the space allows: one on a phone, two or three on a tablet. */
-import { useRef, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { RefreshControl, View, type FlatList, type ScrollViewProps } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -25,7 +25,7 @@ export function useRoom() {
   return { room, inner: Math.min(room, PAGE) - PAD * 2, onLayout: (e: { nativeEvent: { layout: { width: number } } }) => setMeasured(e.nativeEvent.layout.width) };
 }
 
-type Props = { events: Hackathon[]; distance?: Map<string, number>; header?: ReactElement; empty: ReactElement; onScroll?: ScrollViewProps["onScroll"]; top?: number; under?: number };
+type Props = { events: Hackathon[]; distance?: Map<string, number>; header?: ReactElement; empty: ReactElement; onScroll?: ScrollViewProps["onScroll"]; top?: number; under?: number; turn?: string };
 
 /** How much a list must leave free at its foot for the tab bar. A tablet has a rail instead. */
 export function useFoot() {
@@ -34,11 +34,13 @@ export function useFoot() {
   return wide ? space.xl : inset.bottom + BAR + space.lg;
 }
 
-export function EventList({ events, distance, header, empty, onScroll, top = 0, under = 0 }: Props) {
+export function EventList({ events, distance, header, empty, onScroll, top = 0, under = 0, turn = "" }: Props) {
   // `under`: how far the list reaches below the screen
   const foot = useFoot() + under;
   const list = useRef<FlatList<Hackathon>>(null);
   useScrollToTop(list);
+  // another question is another list: it is read from the top (`turn` names the question)
+  useEffect(() => list.current?.scrollToOffset({ offset: 0, animated: false }), [turn]);
   const c = useColors();
   const { room, inner, onLayout } = useRoom();
   const { events: all, platforms, saved, toggleSaved, rows, loading, refresh } = useData();

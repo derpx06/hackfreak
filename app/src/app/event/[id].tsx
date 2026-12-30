@@ -1,10 +1,10 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
-import { Linking, ScrollView, Share, StyleSheet, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { KeyboardAvoidingView, Linking, ScrollView, Share, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
-import { closes, countdown, day, daysLeft, lastMinute, moment, MODE_NAMES, NONE, platformName, runs, teamSize, type story } from "@web/view.ts";
+import { alike, closes, countdown, day, daysLeft, lastMinute, moment, MODE_NAMES, NONE, platformName, runs, teamSize, type story } from "@web/view.ts";
 import type { Hackathon } from "../../../../src/schema.ts";
 import { get, PUBLIC_SITE } from "@/api";
 import { EventCard, SaveButton } from "@/components/event-card";
@@ -103,6 +103,8 @@ function Event({ e, all, platforms, saved, onSave }: { e: Hackathon; all: Hackat
   const [told, setTold] = useState<Story | null>(() => read<Story | null>(`story:${e.id}`, null));
   const [more, setMore] = useState(false);
   const talk = useTalk(e.id);
+  const page = useRef<Animated.ScrollView>(null);
+  const talkAt = useRef(0);
   useEffect(() => {
     get<Story>(`events/${encodeURIComponent(e.id)}`).then(
       (next) => {
@@ -146,8 +148,7 @@ function Event({ e, all, platforms, saved, onSave }: { e: Hackathon; all: Hackat
     ...(told?.joined ? [["Signed up", told.joined.toLocaleString("en-IN")] as [string, string]] : []),
     ...(e.audience ? [["Limited to", e.audience] as [string, string]] : []),
   ];
-  // same city first, then the same mode; the list is already in deadline order
-  const similar = [...all.filter((x) => x.id !== e.id && x.city && x.city === e.city), ...all.filter((x) => x.id !== e.id && x.mode === e.mode && (x.country === e.country || x.mode === "online") && x.city !== e.city)].slice(0, 3);
+  const next = alike(e, all, 3);
 
   const paragraphs = told?.about?.text.split(/\n{2,}/).filter(Boolean) ?? [e.description];
   // the first screenful stays open; the rest waits behind "Read more"
@@ -160,6 +161,7 @@ function Event({ e, all, platforms, saved, onSave }: { e: Hackathon; all: Hackat
   const two = room >= (short ? 640 : 860);
   const head = inset.top + 56;
   const has = saved.includes(e.id);
+  const votes = <Votes talk={talk} onComments={() => page.current?.scrollTo({ y: talkAt.current - head - space.lg })} />;
 
   const poster = (
     <Animated.View style={[{ borderRadius: radius.lg, boxShadow: c.lift }, artStyle]}>
@@ -215,6 +217,20 @@ function Event({ e, all, platforms, saved, onSave }: { e: Hackathon; all: Hackat
   const team = <View style={{ gap: space.sm }}>{e.teamMax !== 1 && <TeamUp id={e.id} />}<RoomLink id={e.id} /></View>;
   const reading = (
     <>
+      <Section title="About">
+        {paragraphs.slice(0, more ? paragraphs.length : cut).map((p, i) => <T key={i} selectable>{p}</T>)}
+        {paragraphs.length > cut && (
+          <Button quiet title={more ? "Read less" : "Read more"} style={{ alignSelf: "flex-start", minHeight: 44 }} onPress={() => {
+            setMore(!more);
+          }} />
+        )}
+        {told?.about && (
+          <Tap flat onPress={() => Linking.openURL(told.about!.url)} role="link" style={{ minHeight: 48, justifyContent: "center" }}>
+            <T v="small" tone="muted">As written on {platformName(told.about.source, platforms)}. Contact details are left out. <T v="small" tone="accent">Read it there</T></T>
+          </Tap>
+        )}
+      </Section>
+
       {steps.length > 0 && (
         <Section title="The run sheet">
           <View style={[panel, { gap: 0 }]}>
@@ -252,29 +268,11 @@ function Event({ e, all, platforms, saved, onSave }: { e: Hackathon; all: Hackat
         </Section>
       )}
 
-      <Section title="About">
-        {paragraphs.slice(0, more ? paragraphs.length : cut).map((p, i) => <T key={i} selectable>{p}</T>)}
-        {paragraphs.length > cut && (
-          <Button quiet title={more ? "Read less" : "Read more"} style={{ alignSelf: "flex-start", minHeight: 44 }} onPress={() => {
-            setMore(!more);
-          }} />
-        )}
-        {told?.about && (
-          <Tap flat onPress={() => Linking.openURL(told.about!.url)} role="link" style={{ minHeight: 48, justifyContent: "center" }}>
-            <T v="small" tone="muted">As written on {platformName(told.about.source, platforms)}. Contact details are left out. <T v="small" tone="accent">Read it there</T></T>
-          </Tap>
-        )}
-      </Section>
-
       {!!told?.eligibility.length && (
         <Section title="Who can join">
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>{told.eligibility.map((x) => <Tag key={x} title={x} />)}</View>
         </Section>
       )}
-
-      <Section title={talk.said?.comments.length ? `Comments (${talk.said.comments.length})` : "Comments"}>
-        <Comments talk={talk} />
-      </Section>
 
       {/* a small preview, low on the page: useful, but never in the way of registering */}
       {spot && (
@@ -305,24 +303,31 @@ function Event({ e, all, platforms, saved, onSave }: { e: Hackathon; all: Hackat
         <T v="small" tone="muted">Listed on {listedOn}. Last checked {moment(e.lastSeenAt)}.</T>
       </View>
 
-      {similar.length > 0 && (
-        <Section title={similar[0]!.city === e.city && e.city ? `Also in ${e.city}` : "More to hack on"}>
+      {next.events.length > 0 && (
+        <Section title={next.title}>
           <View style={{ gap: space.sm }}>
-            {similar.map((x) => <EventCard key={x.id} e={x} platforms={platforms} row saved={saved.includes(x.id)} onSave={onSave} />)}
+            {next.events.map((x) => <EventCard key={x.id} e={x} platforms={platforms} row saved={saved.includes(x.id)} onSave={onSave} />)}
           </View>
         </Section>
       )}
+
+      {/* last, so a long talk never pushes the facts away; the button beside the votes jumps here */}
+      <View onLayout={(x) => { talkAt.current = x.nativeEvent.layout.y; }}>
+        <Section title={talk.said?.comments.length ? `Comments (${talk.said.comments.length})` : "Comments"}>
+          <Comments talk={talk} />
+        </Section>
+      </View>
     </>
   );
 
   const disc = { backgroundColor: c.dark ? "rgba(26,26,29,0.78)" : "rgba(255,255,255,0.86)", boxShadow: c.low };
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }} onLayout={(x) => setRoom(x.nativeEvent.layout.width)}>
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: c.bg }} onLayout={(x) => setRoom(x.nativeEvent.layout.width)}>
       <Behind of="event">
       <Aurora art={e.poster} />
       {two ? (
         <View style={{ flex: 1, flexDirection: "row", justifyContent: "center", gap: space.xl, paddingHorizontal: space.xl }}>
-          <Animated.ScrollView style={{ flex: 1, maxWidth: 720 }} contentContainerStyle={{ gap: space.xl, paddingTop: head + space.sm, paddingBottom: inset.bottom + space.xxl }} onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false}>
+          <Animated.ScrollView ref={page} keyboardShouldPersistTaps="handled" style={{ flex: 1, maxWidth: 720 }} contentContainerStyle={{ gap: space.xl, paddingTop: head + space.sm, paddingBottom: inset.bottom + space.xxl }} onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false}>
             {poster}
             {intro}
             {reading}
@@ -334,19 +339,19 @@ function Event({ e, all, platforms, saved, onSave }: { e: Hackathon; all: Hackat
               {registerButtons}
               {calendarButton}
             </View>
-            <Votes talk={talk} />
+            {votes}
             {team}
             {facts}
             {sharing}
           </ScrollView>
         </View>
       ) : (
-          <Animated.ScrollView contentContainerStyle={{ alignItems: "center", paddingBottom: inset.bottom + 108 }} onScroll={onScroll} scrollEventThrottle={16}>
+          <Animated.ScrollView ref={page} keyboardShouldPersistTaps="handled" contentContainerStyle={{ alignItems: "center", paddingBottom: inset.bottom + 108 }} onScroll={onScroll} scrollEventThrottle={16}>
             <View style={{ width: "100%", maxWidth: 720, paddingHorizontal: space.lg, paddingTop: head + space.xs, gap: space.xl }}>
               {poster}
               {intro}
               {deadline && <Countdown deadline={deadline} urgent={left !== null && left <= 3} />}
-              <Votes talk={talk} />
+              {votes}
               {team}
               {facts}
               <View style={{ gap: space.sm }}>
@@ -380,6 +385,6 @@ function Event({ e, all, platforms, saved, onSave }: { e: Hackathon; all: Hackat
           </View>
         </View>
       )}
-    </View>
+    </KeyboardAvoidingView>
   );
 }

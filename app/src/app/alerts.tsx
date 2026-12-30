@@ -1,15 +1,15 @@
 /** Opened from Settings: which new hackathons ring this phone. The picks stay on it. */
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type ComponentRef } from "react";
 import { ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { RADII, view } from "@web/view.ts";
+import { RADII, topicName, view } from "@web/view.ts";
 import { matching, type Rules } from "@/alert-rules";
 import { rules } from "@/alerts";
 import { Aurora } from "@/components/aurora";
 import { EventCard } from "@/components/event-card";
 import { PAD } from "@/components/event-list";
 import { sorry } from "@/components/snack";
-import { Chip, Icon, T } from "@/components/ui";
+import { Chip, Icon, T, Tap } from "@/components/ui";
 import { cleared, useData } from "@/data";
 import { Pop } from "@/motion";
 import { locate } from "@/near-me";
@@ -35,6 +35,8 @@ export default function Alerts() {
   const [r, setR] = useState<Rules>(rules);
   const [finding, setFinding] = useState(false);
   const [find, setFind] = useState("");
+  const page = useRef<ComponentRef<typeof ScrollView>>(null);
+  const listAt = useRef(0);
 
   const change = (patch: Partial<Rules>) => {
     const next = { ...r, ...patch };
@@ -54,18 +56,22 @@ export default function Alerts() {
   const facets = useMemo(() => view(events, cleared(), new Date(), platforms).facets, [events, platforms]);
   const found = useMemo(() => matching(events, r, platforms), [events, r, platforms]);
   const wanted = find.trim().toLowerCase();
-  const cities = facets.city.filter((o) => r.city.includes(o.value) || (wanted ? o.label.toLowerCase().includes(wanted) : true)).sort((a, b) => Number(r.city.includes(b.value)) - Number(r.city.includes(a.value))).slice(0, Math.max(8, r.city.length));
+  // what was picked stays in sight, also on a day when nothing open is there: else it could not be taken off
+  const all = (of: typeof facets.city, picks: string[], name = (v: string) => v) => [...picks.filter((v) => !of.some((o) => o.value === v)).map((v) => ({ value: v, label: name(v) })), ...of];
+  const topics = all(facets.topic, r.topic, topicName);
+  const cities = all(facets.city, r.city).filter((o) => r.city.includes(o.value) || (wanted ? o.label.toLowerCase().includes(wanted) : true)).sort((a, b) => Number(r.city.includes(b.value)) - Number(r.city.includes(a.value))).slice(0, Math.max(8, r.city.length));
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
     <Aurora />
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: "100%", maxWidth: 720, alignSelf: "center", paddingTop: space.md, paddingHorizontal: PAD, paddingBottom: inset.bottom + space.xxl, gap: space.xl }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: space.lg, padding: space.lg, borderRadius: radius.lg, backgroundColor: c.card, boxShadow: c.low }}>
+    <ScrollView ref={page} keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: "100%", maxWidth: 720, alignSelf: "center", paddingTop: space.md, paddingHorizontal: PAD, paddingBottom: inset.bottom + space.xxl, gap: space.xl }}>
+            <Tap flat onPress={() => found.length && page.current?.scrollTo({ y: listAt.current - space.lg })} label={`${found.length} ${found.length === 1 ? "hackathon" : "hackathons"} open today ${found.length === 1 ? "fits" : "fit"}. See them`} style={{ flexDirection: "row", alignItems: "center", gap: space.lg, padding: space.lg, borderRadius: radius.lg, backgroundColor: c.card, boxShadow: c.low }}>
               <Pop when={found.length}>
                 <T v="display" tone="accent" style={{ minWidth: 44, textAlign: "center", fontVariant: ["tabular-nums"] }}>{found.length}</T>
               </Pop>
               <T v="small" style={{ flex: 1 }}>{found.length === 1 ? "hackathon open today fits" : "hackathons open today fit"} what you picked below.</T>
-            </View>
+              {found.length > 0 && <T v="label" tone="accent">See them</T>}
+            </Tap>
 
           <Group title="Where" note={r.near ? "In-person ones near you. Online ones have no place, so they are not narrowed." : undefined}>
             <Chip title="Online" icon="globe" on={r.online} onPress={() => change({ online: !r.online, ...(r.online && !r.offline && { offline: true }) })} />
@@ -79,7 +85,7 @@ export default function Alerts() {
             </Group>
           )}
 
-          {r.offline && !r.near && facets.city.length > 0 && (
+          {r.offline && !r.near && (facets.city.length > 0 || r.city.length > 0) && (
             <Group title="Cities" note={r.city.length ? "Only in-person ones in these cities." : "Any city. Pick some to narrow it."}>
               <View style={{ width: "100%", flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, borderRadius: radius.full, backgroundColor: c.card }}>
                 <Icon name="search" size={16} color={c.muted} />
@@ -97,14 +103,14 @@ export default function Alerts() {
             <Chip title="Has a prize" icon="trophy" on={r.prize} onPress={() => change({ prize: !r.prize })} />
           </Group>
 
-          {facets.topic.length > 0 && (
+          {topics.length > 0 && (
             <Group title="Themes" note={r.topic.length ? "Only names that mention one of these." : "Any theme."}>
-              {facets.topic.map((o) => <Chip key={o.value} title={o.label} on={r.topic.includes(o.value)} onPress={() => toggle("topic", o.value)} />)}
+              {topics.map((o) => <Chip key={o.value} title={o.label} on={r.topic.includes(o.value)} onPress={() => toggle("topic", o.value)} />)}
             </Group>
           )}
 
           {found.length > 0 && (
-            <View style={{ gap: space.md }}>
+            <View onLayout={(x) => { listAt.current = x.nativeEvent.layout.y; }} style={{ gap: space.md }}>
               <T v="title" accessibilityRole="header">Open now</T>
               <View style={{ gap: space.sm }}>
                 {found.slice(0, 5).map((e) => <EventCard key={e.id} e={e} row saved={saved.includes(e.id)} onSave={toggleSaved} />)}

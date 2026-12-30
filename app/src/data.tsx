@@ -106,6 +106,11 @@ function useProvided() {
       },
       saved,
       toggleSaved,
+      forget: (ids: string[]) => {
+        const next = saved.filter((id) => !ids.includes(id));
+        write("saved", next);
+        setSaved(next);
+      },
       rows,
       showRows: (value: boolean) => {
         setRows(value);

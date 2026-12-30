@@ -13,6 +13,7 @@ import { KINDS, Stars } from "@/components/rooms";
 import { SignIn } from "@/components/sign-in";
 import { Button, Chip, T } from "@/components/ui";
 import { useData } from "@/data";
+import { useLeave } from "@/leave";
 import { space, useColors } from "@/theme";
 
 const MAX = 1000;
@@ -46,16 +47,29 @@ export default function Write() {
   const [chosen, setChosen] = useState<{ id: string; title: string } | null>(from ? { id: from, title: start.title || events.find((e) => e.id === from)?.title || "This hackathon" } : null);
   const event = chosen?.id ?? "";
   const offer: { id: string; title: string }[] = (review ? ended : typed ? search(events, find) : saved.flatMap((id) => events.find((e) => e.id === id) ?? [])).filter((e) => e.id !== event).slice(0, 6);
-  const ready = !!text.trim() && (!review || (!!event && Object.values(scores).some(Boolean)));
+  const about = events.find((e) => e.id === event);
+  const early = review && !!about && !(about.startsAt && Date.parse(about.startsAt) <= Date.now());
+  // what still stands between this and posting it, on the button itself
+  const missing = review && !event ? "Pick the hackathon first" : early ? "Pick one that has started" : review && !Object.values(scores).some(Boolean) ? "Give at least one score" : !text.trim() ? (review ? "Say how it was" : "Write something first") : "";
+  const leave = useLeave(!!text.trim() && text !== start.text, "Leave this post?");
   const send = async () => {
-    if (busy || !ready) return;
+    if (busy || missing) return;
     setBusy(true);
     const a = await act({ do: "post", topic, text, ...(event && { event }), ...((shows || topic === "Idea") && { tech }), ...(shows && { link }), ...(review && { scores }) });
     setBusy(false);
     // what was typed stays until it is really up
-    if (a?.fine) (router.canGoBack() ? router.back() : router.replace("/community"));
+    if (a?.fine) leave(() => (router.canGoBack() ? router.back() : router.replace("/community")));
   };
   if (!me) return <ScrollView style={{ backgroundColor: c.bg }}><SignIn /></ScrollView>;
+  const which = (
+    <View style={{ gap: space.md }}>
+      <Field label={review ? "Which hackathon were you at?" : "Which hackathon? (optional)"} value={find} onChangeText={setFind} maxLength={80} placeholder={review ? "Search ones that have started" : "Search by name or city"} autoCorrect={false} />
+      {chosen || offer.length > 0 ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>{[...(chosen ? [chosen] : []), ...offer].map((e) => <Chip key={e.id} title={e.title} on={event === e.id} onPress={() => (setChosen(event === e.id ? null : { id: e.id, title: e.title }), setFind(""))} />)}</View>
+      ) : typed.length > 1 && <T v="small" tone="muted">{review ? "None by that name has started since we began keeping track." : "No open hackathon by that name."}</T>}
+      {early && <T v="small" tone="urgent">It has not started yet, so there is nothing to review.</T>}
+    </View>
+  );
   return (
     <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={inset.top + 56} style={{ flex: 1, backgroundColor: c.bg }}>
       <Aurora />
@@ -71,13 +85,14 @@ export default function Write() {
           <T v="label">What is it?</T>
           <View accessibilityRole="radiogroup" style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>{TOPICS.map((t) => <Chip key={t} title={t} icon={KINDS[t].icon} on={topic === t} onPress={() => setTopic(t)} />)}</View>
         </View>
-        <Field label="Your post" value={text} onChangeText={setText} multiline autoFocus maxLength={MAX} placeholder={KINDS[topic].hint} style={{ minHeight: 170 }} note={`${text.length > MAX - 200 ? `${MAX - text.length} characters left. ` : ""}Be kind. Phone numbers, emails and links are taken out.`} />
+        {review && which}
         {review && (
           <View style={{ gap: space.xs }}>
             <T v="label">Score what you saw. Skip the rest.</T>
             {(Object.keys(SCORES) as (keyof Scores)[]).map((k) => <Stars key={k} label={SCORES[k]} at={scores[k] ?? 0} onPick={(n) => setScores((s) => ({ ...s, [k]: n }))} />)}
           </View>
         )}
+        <Field label={review ? "How was it?" : "Your post"} value={text} onChangeText={setText} multiline autoFocus={start.topic !== "Review"} maxLength={MAX} placeholder={KINDS[topic].hint} style={{ minHeight: 170 }} note={`${text.length > MAX - 200 ? `${MAX - text.length} characters left. ` : ""}Be kind. Phone numbers, emails and links are taken out.`} />
         {topic === "Idea" && <Field label="Skills you are looking for (optional)" value={tech} onChangeText={setTech} maxLength={200} placeholder="Backend, Figma, someone who can pitch" autoCapitalize="none" />}
         {shows && (
           <>
@@ -85,15 +100,10 @@ export default function Write() {
             <Field label="Link to it (optional)" value={link} onChangeText={setLink} maxLength={200} placeholder="github.com/your-name/project" note="GitHub, Devfolio, Devpost, YouTube, Figma, or a demo on Vercel, Netlify or GitHub Pages." autoCapitalize="none" autoCorrect={false} keyboardType="url" />
           </>
         )}
-        <View style={{ gap: space.md }}>
-          <Field label={review ? "Which hackathon were you at?" : "Which hackathon? (optional)"} value={find} onChangeText={setFind} maxLength={80} placeholder={review ? "Search ones that have started" : "Search by name or city"} autoCorrect={false} />
-          {chosen || offer.length > 0 ? (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>{[...(chosen ? [chosen] : []), ...offer].map((e) => <Chip key={e.id} title={e.title} on={event === e.id} onPress={() => (setChosen(event === e.id ? null : { id: e.id, title: e.title }), setFind(""))} />)}</View>
-          ) : typed.length > 1 && <T v="small" tone="muted">{review ? "None by that name has started since we began keeping track." : "No open hackathon by that name."}</T>}
-        </View>
+        {!review && which}
       </ScrollView>
       <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: inset.bottom + space.md, borderTopWidth: 1, borderColor: c.edge, alignItems: "center" }}>
-        <View style={{ width: "100%", maxWidth: 648, opacity: ready ? 1 : 0.45 }}><Button title={busy ? "Posting" : "Post"} onPress={send} /></View>
+        <Button quiet={!!missing} title={busy ? "Posting" : missing || "Post"} onPress={send} style={{ width: "100%", maxWidth: 648 }} />
       </View>
     </KeyboardAvoidingView>
   );

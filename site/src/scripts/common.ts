@@ -14,7 +14,17 @@ function saved(): string[] {
 }
 
 export function paintSaved() {
-  const list = saved();
+  let list = saved();
+  // the Saved page knows which of them have closed: those drop off, so that the number is what the page shows
+  const closed = document.querySelector<HTMLElement>("[data-closed]")?.dataset.closed?.split(",") ?? [];
+  if (list.some((id) => closed.includes(id))) {
+    list = list.filter((id) => !closed.includes(id));
+    try {
+      localStorage.setItem(KEY, JSON.stringify(list));
+    } catch {
+      // they are left out here all the same
+    }
+  }
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-save]")) button.setAttribute("aria-pressed", String(list.includes(button.dataset.save!)));
   for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-saved-link]")) link.href = `/?saved=${list.map(encodeURIComponent).join(",")}`;
   for (const count of document.querySelectorAll("[data-saved-count]")) count.textContent = list.length ? String(list.length) : "";

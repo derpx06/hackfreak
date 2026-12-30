@@ -27,6 +27,8 @@ export function Wall({ event = "", top = 0 }: { event?: string; top?: number }) 
   const [topic, setTopic] = useState("");
   const [by, setBy] = useState("");
   const [wall, setWall] = useState<Page | null>(null);
+  // the rooms stay where they are while another kind of post is fetched, so nothing jumps under the thumb
+  const [head, setHead] = useState<Pick<Page, "rooms" | "room">>({ rooms: [], room: null });
   const [problem, setProblem] = useState<string | null>(null);
   const [pulling, setPulling] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -41,6 +43,7 @@ export function Wall({ event = "", top = 0 }: { event?: string; top?: number }) 
       const next = await get<Page>(ask);
       if (turn !== latest.current) return; // an older question answered late
       setWall(next);
+      setHead(next);
       setProblem(null);
     } catch (e) {
       if (turn === latest.current) setProblem(words(e));
@@ -58,7 +61,7 @@ export function Wall({ event = "", top = 0 }: { event?: string; top?: number }) 
     if (signed) reload();
   }, [signed, reload]));
   const pick = (what: () => void) => (setWall(null), setProblem(null), what());
-  const write = () => router.push({ pathname: "/write", params: { event, title: wall?.room?.event.title ?? "" } });
+  const write = () => router.push({ pathname: "/write", params: { event, title: head.room?.event.title ?? "" } });
   const older = async () => {
     if (adding || !wall?.next) return;
     const turn = latest.current;
@@ -91,9 +94,9 @@ export function Wall({ event = "", top = 0 }: { event?: string; top?: number }) 
                     <T tone="muted">Every hackathon has a room. Meet who is going, ask, plan, and tell how it was.</T>
                   </View>
                 )}
-                {wall?.room && <RoomHead key={wall.room.event.id} room={wall.room} />}
+                {head.room && <RoomHead key={head.room.event.id} room={head.room} />}
                 <Tap role="link" label="Write a post" onPress={write} style={{ minHeight: 60, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.md, borderRadius: radius.lg, backgroundColor: c.card, boxShadow: c.low }}>
-                  <Avatar name={me.name} src={me.picture} size={38} />
+                  <Avatar name={me.ready ? me.name : "A student"} src={me.ready ? me.picture : null} size={38} />
                   <T tone="muted" style={{ flex: 1 }} numberOfLines={1}>{event ? "Ask or tell this room something" : "Ask, share an idea, review one"}</T>
                   <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: c.ink }}><Icon name="plus" size={18} color={c.bg} /></View>
                 </Tap>
@@ -107,7 +110,7 @@ export function Wall({ event = "", top = 0 }: { event?: string; top?: number }) 
                     <Icon name="arrow" size={16} color={c.muted} />
                   </Tap>
                 ))}
-                {!event && wall && !topic && <Rooms of={wall.rooms} />}
+                {!event && (wall || head.rooms.length > 0) && <Rooms of={head.rooms} />}
                 {!event && <T v="title" accessibilityRole="header" style={{ marginTop: space.xs }}>From all rooms</T>}
                 {!event && <Segments at={by} onPick={(key) => key !== by && pick(() => setBy(key))} of={[["", "New"], ["top", "Best this month"]]} />}
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -PAD }} contentContainerStyle={{ gap: space.sm, paddingHorizontal: PAD, paddingVertical: space.xs }}>

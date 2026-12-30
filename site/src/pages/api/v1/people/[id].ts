@@ -27,8 +27,8 @@ export const GET: APIRoute = async ({ params, locals }) => {
     ...(self && { lacks: lacks(them) }),
     lookingFor: (them.lookingFor ?? []).filter((id) => events.some((e) => e.id === id && isLive(e, now))),
     chat: !self && !!(await canChat(db, me, them._id)),
-    // "asked": your hello waits for them; "asks": theirs waits for you
-    hello: link?.status === "pending" ? (link.from === me._id ? "asked" : "asks") : null, note: link?.status === "pending" && link.to === me._id ? link.note : "",
+    // "asked": your hello waits for them; "asks": theirs waits for you; "declined": they said no to yours
+    hello: link?.status === "pending" ? (link.from === me._id ? "asked" : "asks") : link?.status === "declined" && link.from === me._id ? "declined" : null, note: link?.status === "pending" && link.to === me._id ? link.note : "",
     yours: yours.filter((t) => open.has(t.event)).flatMap((t) => {
       const state = t.invites?.some((i) => i.user === them._id) ? ("invited" as const) : t.requests.some((r) => r.user === them._id) ? ("asks" as const) : t.spots > 0 ? ("open" as const) : null;
       return state ? [{ team: t._id, event: t.event, eventTitle: t.eventTitle, state, note: t.requests.find((r) => r.user === them._id)?.note ?? "" }] : [];
