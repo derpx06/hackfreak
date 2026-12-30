@@ -61,14 +61,7 @@ A release build talks to `https://hackzy.in` instead; `EXPO_PUBLIC_SITE_URL` ove
 
 ### For Google Play
 
-Raise `versionCode` in `app/app.json` for every upload. Make a signing key once (`keytool -genkeypair -v -keystore hackzy.jks -alias hackzy -keyalg RSA -keysize 2048 -validity 10000`), keep it and its password outside the repo with a backup, then:
-
-```sh
-cd app && npx expo prebuild -p android && cd android
-JAVA_HOME=/usr/lib/jvm/java-17-openjdk ./gradlew app:bundleRelease \
-  -Pandroid.injected.signing.store.file=/path/to/hackzy.jks -Pandroid.injected.signing.store.password=... \
-  -Pandroid.injected.signing.key.alias=hackzy -Pandroid.injected.signing.key.password=...
-```
+Raise `versionCode` in `app/app.json` for every upload, then `sh app/release.sh`. It writes `app/android/app/build/outputs/bundle/release/app-release.aab`, signed with the key in `~/hackzy-keys`: `hackzy.jks` (alias `hackzy`) and `password.txt`. Keep a copy of that folder somewhere safe, never in the repo. To make a new one: `keytool -genkeypair -keystore hackzy.jks -alias hackzy -keyalg RSA -keysize 2048 -validity 10000`.
 
 Play asks for a privacy policy and an address where an account can be deleted: `https://hackzy.in/privacy` and `https://hackzy.in/delete-account`. Set `SUPPORT_EMAIL` on the server to show a contact address on those pages; without it they point to the GitHub issues.
 
