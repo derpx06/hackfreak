@@ -172,47 +172,52 @@ html:not(.js) .track { display: none; }
 .joined.js .filterbar:not(.open)::before { top: -4.5rem; border-color: var(--edge); background: var(--pane); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); }
 #results { scroll-margin-top: 9rem; }
 
-/* ---- the foot: what to do next, the ways in, the sources, and then the name ---- */
-.foot { position: relative; overflow: hidden; margin-top: 5rem; border-top: 1px solid var(--edge); background: var(--glass); color: var(--muted); font-size: .875rem; }
-.foot h2 { color: var(--ink); font-size: .9375rem; }
-.foot .wrap a:not(.button, .quiet-button) { color: var(--ink); text-decoration: none; background: linear-gradient(currentColor 0 0) left 100% / 0 1px no-repeat; transition: background-size .28s var(--ease), color .18s; }
-.foot .wrap a:not(.button, .quiet-button):hover { color: var(--accent); background-size: 100% 1px; }
-.foot-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.25rem; padding-block: 3.5rem 2.5rem; border-bottom: 1px solid var(--edge); }
-.foot-line { color: var(--ink); font: 800 clamp(2rem, 4.4vw, 3.25rem)/1.05 var(--display); letter-spacing: -.045em; }
+/* ---- the foot: a dark panel in both themes, lit from below, that ends on the name ---- */
+.foot { position: relative; overflow: hidden; color-scheme: dark; margin-top: 5rem; border-top: 1px solid rgb(255 255 255 / .1); border-radius: 2rem 2rem 0 0; background:
+  radial-gradient(45% 24rem at 12% 100%, rgb(112 84 232 / .5), transparent),
+  radial-gradient(45% 22rem at 52% 104%, rgb(66 120 236 / .42), transparent),
+  radial-gradient(45% 24rem at 92% 100%, rgb(214 92 158 / .4), transparent), var(--foot); color: var(--muted); font-size: .9375rem; }
+.foot h2 { color: var(--muted); font: 500 .875rem var(--body, inherit); letter-spacing: 0; }
+.foot .wrap a:not(.button, .quiet-button) { color: var(--ink); text-decoration: none; background: linear-gradient(currentColor 0 0) left 100% / 0 1px no-repeat; transition: background-size .28s var(--ease); }
+.foot .wrap a:not(.button, .quiet-button):hover { background-size: 100% 1px; }
+.foot-top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.5rem; padding-block: 3rem 2.25rem; }
+.foot-line { color: var(--ink); font: 800 clamp(2.25rem, 5vw, 3.75rem)/1 var(--display); letter-spacing: -.045em; }
 .foot-go { display: flex; flex-wrap: wrap; gap: .625rem; }
-.foot .button { background: var(--ink); color: var(--bg); }
+.foot .button { background: var(--ink); color: var(--foot); }
+.foot .quiet-button { background: rgb(255 255 255 / .08); }
 .quiet-button { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1.25rem; border: 1px solid var(--edge); border-radius: 2rem; background: var(--card); color: var(--ink); font-weight: 600; text-decoration: none; }
 .quiet-button:hover { border-color: var(--accent); }
-.foot-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.25rem 1.25rem; padding-block: 2.5rem; }
-.foot-say { grid-column: 1 / -1; }
-.foot-say p { max-width: 34ch; }
-.foot-say .fresh { display: flex; align-items: center; gap: .5rem; margin-top: .75rem; color: var(--ink); }
-.fresh i { width: .5rem; height: .5rem; border-radius: 50%; background: var(--good); }
-.foot-cols ul { display: grid; gap: .125rem; margin: .625rem 0 0; padding: 0; list-style: none; }
+.foot-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 1.25rem; padding-block: 2rem; border-block: 1px solid rgb(255 255 255 / .12); }
+.foot-cols ul { display: grid; margin: .5rem 0 0; padding: 0; list-style: none; }
 .foot-cols li a { display: inline-block; padding-block: .3125rem; }
+.from { grid-column: 1 / -1; }
+.from p { max-width: 58ch; margin-top: .75rem; line-height: 1.6; text-wrap: pretty; }
+.from h2 + p { color: var(--ink); }
+.fresh { display: flex; align-items: center; gap: .5rem; }
+.fresh i { width: .5rem; height: .5rem; border-radius: 50%; background: var(--good); }
+@media (max-width: 30rem) { .foot-go { width: 100%; } .foot-go a { flex: 1 0 auto; justify-content: center; padding-inline: .875rem; } }
+.foot-end { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; padding-block: 1.25rem; font-size: .8125rem; }
+.foot-end ul { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: 0; padding: 0; list-style: none; }
+.foot-end li a { display: inline-block; padding-block: .25rem; }
+.foot-end p { padding-block: .25rem; }
 @media (min-width: 56rem) {
-  .foot-cols { grid-template-columns: 1.6fr 1fr 1.2fr 1fr; }
-  .foot-say { grid-column: auto; }
+  .foot-cols { grid-template-columns: 2fr 1fr 1fr; }
+  .from { grid-area: 1 / 1; padding-right: 3rem; }
+  .foot-cols ul { grid-template-rows: repeat(3, auto); grid-auto-flow: column; gap: 0 1.5rem; justify-content: start; }
 }
-.from { padding-block: 1.5rem; border-top: 1px solid var(--edge); }
-.from ul { display: flex; flex-wrap: wrap; gap: .375rem; margin: .75rem 0 0; padding: 0; list-style: none; }
-.from li { padding: .25rem .75rem; border: 1px solid var(--edge); border-radius: 2rem; background: var(--card); color: var(--ink); font-size: .8125rem; }
-.credit { padding-bottom: 1rem; font-size: .8125rem; }
 /* the name runs the full width and ends the page */
-.word { position: relative; padding: 4.5rem .75rem 0; }
-.word { container-type: inline-size; }
+.word { container-type: inline-size; position: relative; padding: clamp(2.5rem, 6vw, 4.5rem) .75rem 0; }
 /* 186 is fitted to the letters of "Hackzy": a new name needs checking here */
-/* a letter jumps into colour under the pointer and fades back slowly, leaving a trail */
 .word p { display: flex; justify-content: space-between; font: 800 calc(186cqi / var(--n))/.76 var(--display); letter-spacing: -.02em; padding-bottom: .17em; user-select: none; }
-/* the name runs through the page's own light, violet to blue to rose */
-.word i { --hue: light-dark(#6a5ae0, #a89bf5); font-style: normal; color: color-mix(in srgb, var(--hue) 30%, transparent); transition: color 1.1s, translate .5s cubic-bezier(.3, 1.8, .5, 1), rotate .5s cubic-bezier(.3, 1.8, .5, 1); }
-.word i:nth-child(2) { --hue: light-dark(#5f70e8, #9aa6f7); }
-.word i:nth-child(3) { --hue: light-dark(#5488ee, #8db4f8); }
-.word i:nth-child(4) { --hue: light-dark(#7a78e6, #a6a8f5); }
-.word i:nth-child(5) { --hue: light-dark(#a06fd8, #c3a0ee); }
-.word i:nth-child(6) { --hue: light-dark(#c46fc0, #dd9fdb); }
-.word i:has(+ i:hover), .word i:hover + i { color: color-mix(in srgb, var(--hue) 55%, transparent); translate: 0 -.04em; transition-duration: .12s, .3s, .3s; }
-.word i:hover { color: var(--hue); translate: 0 -.09em; rotate: -5deg; transition-duration: .08s, .3s, .3s; }
+/* the name runs through the page's own light, violet to blue to rose; a letter under the pointer turns white and hops */
+.word i { --hue: #9a8bf5; font-style: normal; color: var(--hue); transition: color 1.1s, translate .5s cubic-bezier(.3, 1.8, .5, 1), rotate .5s cubic-bezier(.3, 1.8, .5, 1); }
+.word i:nth-child(2) { --hue: #8a9bf8; }
+.word i:nth-child(3) { --hue: #7fb0fa; }
+.word i:nth-child(4) { --hue: #9da2f7; }
+.word i:nth-child(5) { --hue: #c199f0; }
+.word i:nth-child(6) { --hue: #e596cb; }
+.word i:has(+ i:hover), .word i:hover + i { color: color-mix(in srgb, var(--hue) 60%, #fff); translate: 0 -.03em; transition-duration: .12s, .3s, .3s; }
+.word i:hover { color: #fff; translate: 0 -.07em; rotate: -4deg; transition-duration: .08s, .3s, .3s; }
 .word .crew { --w: clamp(6rem, 13cqi, 11rem); position: absolute; top: 0; left: clamp(0px, var(--at, 53%) - var(--w) / 2, 100% - var(--w)); width: var(--w); color: var(--ink); transition: left .55s var(--ease); }
 .word .crew.run .pal:not(.poke) { animation-duration: .4s; }
 @media (prefers-reduced-motion: reduce) { .word i { translate: none !important; rotate: none !important; } .word .crew { transition: none; } }
@@ -352,7 +357,7 @@ html:not(.js) .share-main, html:not(.js) .to-copy { display: none; }
 /* fingers need room */
 .brand { min-width: 2.75rem; }
 .foot-cols li a { padding-block: .4375rem; }
-@media (pointer: coarse) { .foot-cols li a { padding-block: .6875rem; } .foot-cols ul { gap: 0; } }
+@media (pointer: coarse) { :is(.foot-cols, .foot-end) li a { padding-block: .6875rem; } }
 
 /* ---- phones and tablets ---- */
 @media (max-width: 55.99rem) {

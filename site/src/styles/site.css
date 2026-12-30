@@ -25,6 +25,8 @@
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 @view-transition { navigation: auto; }
+.glide { view-transition-name: none; }
+.glide::view-transition { pointer-events: none; }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent; interpolate-size: allow-keywords; }

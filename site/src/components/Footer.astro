@@ -1,5 +1,5 @@
 ---
-/** The foot: the ways in, the three of them sitting on the name, and where the listings come from. */
+/** The foot: one dark panel that closes the page, with the ways in, the sources, and the three of them on the name. */
 import Crew from "./Crew.astro";
 import Icon from "./Icon.astro";
 import { moment } from "../lib/view.ts";
@@ -19,46 +19,42 @@ const { name, status, platforms, repo, teams = false } = Astro.props;
     </div>
 
     <div class="foot-cols">
-      <div class="foot-say">
-        <p>Open hackathons for students, gathered into one list. Always confirm dates on the official page.</p>
-        {status && <p class="fresh"><i aria-hidden="true"></i>Updated {moment(status.updatedAt)}</p>}
-      </div>
       <nav aria-labelledby="f-browse">
-        <h2 id="f-browse">Browse</h2>
+        <h2 id="f-browse">Hackathons</h2>
         <ul>
-          <li><a href="/?mode=online">Online hackathons</a></li>
-          <li><a href="/?mode=in-person">In-person hackathons</a></li>
+          <li><a href="/?mode=online">Online</a></li>
+          <li><a href="/?mode=in-person">In person</a></li>
           <li><a href="/?closes=7">Closing in a week</a></li>
-          <li><a href="/?fee=free">Free hackathons</a></li>
-          <li><a href="/?team=1">Solo hackathons</a></li>
+          <li><a href="/?fee=free">Free to enter</a></li>
+          <li><a href="/?team=1">Open to solo</a></li>
+          <li><a href="/?saved=" data-saved-link>Your saved list</a></li>
         </ul>
       </nav>
       <nav aria-labelledby="f-cities">
-        <h2 id="f-cities">Cities</h2>
+        <h2 id="f-cities">By city</h2>
         <ul>
-          {["Bengaluru", "Delhi", "Mumbai", "Pune", "Hyderabad", "Chennai"].map((city) => <li><a href={`/?city=${city}`}>Hackathons in {city}</a></li>)}
+          {["Bengaluru", "Delhi", "Mumbai", "Pune", "Hyderabad", "Chennai"].map((city) => <li><a href={`/?city=${city}`}>{city}</a></li>)}
         </ul>
       </nav>
-      <nav aria-labelledby="f-site">
-        <h2 id="f-site">This site</h2>
-        <ul>
-          <li><a href="/?saved=" data-saved-link>Your saved list</a></li>
-          {repo && <li><a href={`${repo}/issues/new?template=report.yml`} rel="noopener noreferrer" target="_blank">Report a wrong or unwanted listing</a></li>}
-          {repo && <li><a href={repo} rel="noopener noreferrer" target="_blank">Source code</a></li>}
-          <li><a href="/privacy">Privacy</a></li>
-          <li><a href="/terms">Terms</a></li>
-          <li><a href="#main">Back to the top</a></li>
-        </ul>
-      </nav>
+      {platforms.length > 0 && (
+        <div class="from">
+          <h2>Gathered from {platforms.length} platforms</h2>
+          <p>{new Intl.ListFormat("en-GB").format(platforms)}.</p>
+          <p>Always confirm dates on the official page.</p>
+          {status && <p class="fresh"><i aria-hidden="true"></i>Updated {moment(status.updatedAt)}</p>}
+        </div>
+      )}
     </div>
 
-    {platforms.length > 0 && (
-      <div class="from">
-        <h2>Listings gathered from</h2>
-        <ul>{platforms.map((p) => <li>{p}</li>)}</ul>
-      </div>
-    )}
-    <p class="credit">Includes data from <a href="https://hackathons.hackclub.com" rel="noopener noreferrer" target="_blank">Hack Club Hackathons</a>. City locations from <a href="https://www.geonames.org" rel="noopener noreferrer" target="_blank">GeoNames</a> (CC BY 4.0).</p>
+    <div class="foot-end">
+      <ul>
+        <li><a href="/privacy">Privacy</a></li>
+        <li><a href="/terms">Terms</a></li>
+        {repo && <li><a href={`${repo}/issues/new?template=report.yml`} rel="noopener noreferrer" target="_blank">Report a listing</a></li>}
+        {repo && <li><a href={repo} rel="noopener noreferrer" target="_blank">Source code</a></li>}
+      </ul>
+      <p>Includes data from <a href="https://hackathons.hackclub.com" rel="noopener noreferrer" target="_blank">Hack Club Hackathons</a>. City locations from <a href="https://www.geonames.org" rel="noopener noreferrer" target="_blank">GeoNames</a> (CC BY 4.0).</p>
+    </div>
   </div>
 
   {/* the name is the very last thing on the page, with the three of them sitting on it */}

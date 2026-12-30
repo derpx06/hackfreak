@@ -158,3 +158,8 @@ it("can place every Indian city the site knows by name", () => {
   const unplaced = [...new Set(Object.values<string>(cities))].filter((c) => c !== "New York" && !locate(c, "India", cities));
   expect(unplaced).toEqual([]);
 });
+
+it("reads encoded characters in a title, and an encoded address is still removed", () => {
+  expect(clean("SotonHack &#39;27 &amp; friends")).toBe("SotonHack '27 & friends");
+  expect(clean("Hack Night someone&#64;example.org")).toBe("Hack Night");
+});

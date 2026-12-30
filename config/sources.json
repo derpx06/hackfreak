@@ -16,5 +16,8 @@
   "knowafest": { "enabled": true, "name": "KnowAFest" },
   "techgig": { "enabled": true, "name": "TechGig" },
   "devspot": { "enabled": true, "name": "DevSpot" },
-  "hackindia": { "enabled": true, "name": "HackIndia" }
+  "hackindia": { "enabled": true, "name": "HackIndia" },
+  "hackuk": { "enabled": true, "name": "Hackathons UK" },
+  "hackerrank": { "enabled": true, "name": "HackerRank" },
+  "angelhack": { "enabled": true, "name": "AngelHack" }
 }

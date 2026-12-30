@@ -15,6 +15,7 @@ const prizeLines = (prizes: any) =>
   });
 
 // Unstop files robo races, pitch contests and lab tests under "hackathons". A real one says so somewhere.
+const NAMED_ONE = /hack-?a?-?thon|\bhack\b|(?:build|idea|make|code|design)-?a?-?thon\b/i; // for lists that hold everything
 const BUILD_EVENT = /hack|athon\b|-thon\b|ideathon|game[- ]?jam|build[- ]?(sprint|off|challenge)/i;
 
 function prize(prizes: any): string | null {
@@ -25,21 +26,26 @@ function prize(prizes: any): string | null {
 
 export default {
   async list({ http }) {
-    const all = async (path: string) => {
+    const all = async (path: string, kind: string) => {
       const out: any[] = [];
       for (let page = 1, last = 1; page <= last && page <= 20; page++) {
-        const data = (await http.json(`${API}/opportunity/${path}?opportunity=hackathons&oppstatus=open&per_page=100&page=${page}`))?.data;
+        const data = (await http.json(`${API}/opportunity/${path}?opportunity=${kind}&oppstatus=open&per_page=100&page=${page}`))?.data;
         out.push(...rows(data?.data, "unstop data.data"));
         last = data.last_page ?? 1;
       }
       return out;
     };
-    try {
-      return await all("search-new");
-    } catch (e) {
-      if (e instanceof Blocked) throw e;
-      return all("search-result");
-    }
+    const both = async (kind: string) => {
+      try {
+        return await all("search-new", kind);
+      } catch (e) {
+        if (e instanceof Blocked) throw e;
+        return all("search-result", kind);
+      }
+    };
+    // some organisers file their hackathon under competitions
+    const elsewhere = (await both("competitions")).filter((r) => NAMED_ONE.test(String(r.title)));
+    return [...(await both("hackathons")), ...elsewhere];
   },
 
   async parse(row, { http, previous }) {

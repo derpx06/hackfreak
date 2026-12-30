@@ -174,6 +174,7 @@ async function apply(url: string, push = true, delay = 150) {
     const intro = document.querySelector(".intro")!;
     const nextIntro = next.querySelector(".intro")!.className;
     const swap = () => {
+      if (turn !== latest) return; // the glide starts a moment later, and a newer list may be up by then
       intro.className = nextIntro;
       for (const id of ["results", "chips", "spotlight", "sheet-picked"]) document.getElementById(id)!.replaceWith(next.getElementById(id)!);
       paintView();
@@ -183,9 +184,12 @@ async function apply(url: string, push = true, delay = 150) {
     };
     // when the hero folds away or comes back, the search box glides there
     if (intro.className !== nextIntro && document.startViewTransition) {
+      root.classList.add("glide"); // only the box moves: a page held still for the animation would lose taps
       const glide = document.startViewTransition(swap);
       glide.ready.catch(() => {}); // a skipped animation is not a failure: the new list is what matters
+      glide.finished.finally(() => turn === latest && root.classList.remove("glide"));
       await glide.updateCallbackDone;
+      if (turn !== latest) return;
     } else swap();
     // the controls follow the address: a chip or "Clear all" changes it without touching them
     const theirs = next.querySelector("#filters")!;

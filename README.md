@@ -1,6 +1,6 @@
 # Hackzy
 
-Open hackathons from 18 platforms, India first. Every register link goes to the original platform.
+Open hackathons from 21 platforms, India first. Every register link goes to the original platform.
 
 ## Run everything with one command
 
@@ -228,6 +228,9 @@ The rule used: a source is on if its robots.txt allows the page read. **Some ter
 | TechGig | Terms page not found | |
 | DevSpot | Not read | |
 | HackIndia | Not read | |
+| Hackathons UK | Not read | |
+| HackerRank | Only `/contests`, the page its robots.txt opens. Terms not read | |
+| AngelHack | Not read | |
 
 Left out on purpose:
 

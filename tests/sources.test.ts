@@ -23,6 +23,9 @@ const routes: Record<string, [string, string][]> = {
   techgig: [["techgig.com/hackathons/", "techgig-event.html"], ["techgig.com/hackathons", "techgig.html"]],
   devspot: [["devspot", "devspot.html"]],
   hackindia: [["hackindia", "hackindia.html"]],
+  hackuk: [["hackuk", "hackuk.html"]],
+  hackerrank: [["hackerrank", "hackerrank.html"]],
+  angelhack: [["angelhack", "angelhack.html"]],
 };
 const mlhPage = () => {
   const events = fakeHttp([["", "mlh.json"]]);
@@ -128,4 +131,38 @@ it("leaves out a HackIndia event whose registration has closed", async () => {
   const { listings, fetched } = await run("hackindia");
   expect(fetched).toBe(2);
   expect(listings.map((l) => l.url)).toEqual(["https://hackindia.xyz/2027/hackindia-originals-finnext-2027"]);
+});
+
+it("takes the upcoming Hackathons UK events, with the organiser's own address", async () => {
+  const { listings } = await run("hackuk");
+  expect(listings.map((l) => l.title).sort()).toEqual(["AstonHack 12", "BloomHack"]);
+  expect(listings.find((l) => l.title === "BloomHack")).toMatchObject({ url: "https://bloomhack.wecs.uk/", venue: "University of Southampton", country: "United Kingdom", mode: "in-person" });
+});
+
+it("takes HackerRank's hackathon and not its puzzles or what has ended", async () => {
+  const { listings, fetched } = await run("hackerrank");
+  expect(fetched).toBe(3);
+  expect(listings.map((l) => [l.title, l.startsAt])).toEqual([["HackerRank Orchestrate February 2027", "2027-02-06T12:30:00.000Z"]]);
+});
+
+it("reads an AngelHack hackathon, and leaves out its courses and what is over", async () => {
+  const { listings, fetched } = await run("angelhack"); // the sample's first card has its dates moved on
+  expect(fetched).toBe(3);
+  expect(listings.map((l) => l.title)).toEqual(["Building with IBM Bob Hackathon"]);
+  expect(listings[0]).toMatchObject({ url: "https://angelhack.com/event/building-with-ibm-bob/", mode: "online", startsAt: "2026-12-27T18:30:00.000Z", endsAt: "2027-01-18T18:29:00.000Z" });
+});
+
+it("finds hackathons that Unstop files under competitions, and nothing else from there", async () => {
+  const row = (id: number, title: string) => ({ id, title });
+  const lists: Record<string, object[]> = { hackathons: [row(1, "Innerve")], competitions: [row(2, "Hack Pulse: Hackathon"), row(3, "Ideathon 2027"), row(4, "Case Study Contest")] };
+  const http = { text: async () => "", json: async (url: string) => ({ data: { data: lists[new URL(url).searchParams.get("opportunity")!], last_page: 1 } }) };
+  const found = await (await loadSource("unstop")).list({ http, now: NOW, previous: new Map() });
+  expect(found.map((r) => r.id)).toEqual([1, 2, 3]);
+});
+
+it("takes Devfolio hackathons that are announced but not open, and says when they open", async () => {
+  const row = { name: "Hack-n-Win", slug: "hack-n-win", private: false, hackathon_setting: { reg_starts_at: "2027-01-28T18:30:00.000Z" } };
+  const http = { text: async () => "", json: async (url: string) => ({ result: url.includes("upcoming") ? [row] : [], pages: 1 }) };
+  const { listings } = await collect("devfolio", await loadSource("devfolio"), http, NOW, cities, []);
+  expect(listings[0]).toMatchObject({ title: "Hack-n-Win", details: { schedule: [{ name: "Applications open", start: "2027-01-28T18:30:00.000Z", end: null }] } });
 });

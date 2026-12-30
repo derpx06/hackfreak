@@ -11,11 +11,14 @@ const EMAIL = /[\w.+-]+\s?(?:@|\[at\])\s?[\w-]+(?:\.[\w-]+)+/gi;
 const PHONE = /(?<![\w₹$€£]|\d[,.])[+(]{0,2}\d[\d ().\/-]{7,}\d(?!\w|,\d)/g;
 const unphone = (run: string) => (run.replace(/\D/g, "").length >= 10 && !/(19|20)\d\d\D.*(19|20)\d\d/.test(run) ? "" : run);
 
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", ndash: "–", mdash: "—", hellip: "…", bull: "•" };
+const decode = (text: string) =>
+  text.replace(/&(?:#(\d{1,6})|#x([0-9a-f]{1,5})|([a-z]{2,6}));/gi, (all, dec, hex, name) => (name ? (ENTITIES[name.toLowerCase()] ?? all) : String.fromCodePoint(Math.min(Number.parseInt(dec ?? hex, dec ? 10 : 16), 0x10ffff))));
+
 /** Free text from a platform: one line, no personal contact details, no links. */
 export function clean(value: unknown, max = 300): string | null {
   if (typeof value !== "string") return null;
-  const out = value
-    .replace(/<[^>]*>/g, " ")
+  const out = decode(value.replace(/<[^>]*>/g, " "))
     .replace(/https?:\/\/\S+/g, "")
     .replace(/\s+/g, " ") // first, so that two spaces or a line break cannot hide a number
     .replace(EMAIL, "")
@@ -30,17 +33,15 @@ export function clean(value: unknown, max = 300): string | null {
 // a heading that opens a list of people to get in touch with
 const CONTACTS = /^[^\p{L}\p{N}]*(?:(?:for|in case of) (?:any |more |further )?(?:queries|query|details|information|info|doubts|assistance)|contacts?(?: us| details?| info(?:rmation)?| persons?)?|queries|(?:student |faculty |event )?co-?ordinators?(?: details)?|organi[sz](?:ing|ers?)(?: team| committee| details)?|reach (?:out|us)|get in touch|point of contact|help ?line)(?![\p{L}])[^.]{0,50}$/iu;
 const PERSONAL = /whats ?app|telegram|wa\.me|t\.me\/|co-?ordinator|\bcontact|\bph(?:one)?\s*(?:no|number)?\s*[.:-]|\bcall (?:us|me|on|at)\b/i;
-const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", ndash: "–", mdash: "—", hellip: "…", bull: "•" };
 
 /** A platform's long description as plain paragraphs, with nobody's contact details in it. */
 export function aboutText(value: unknown, max = 5000): string | null {
   if (typeof value !== "string") return null;
-  const text = value
+  const text = decode(value
     .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ")
     .replace(/<li\b[^>]*>/gi, "\n• ")
     .replace(/<\/(p|div|h\d|li|ul|ol|tr|table|blockquote)>|<br\s*\/?>|<h\d\b[^>]*>/gi, "\n")
-    .replace(/<[^>]*>/g, "")
-    .replace(/&(?:#(\d{1,6})|#x([0-9a-f]{1,5})|([a-z]{2,6}));/gi, (all, dec, hex, name) => (name ? (ENTITIES[name.toLowerCase()] ?? all) : String.fromCodePoint(Math.min(Number.parseInt(dec ?? hex, dec ? 10 : 16), 0x10ffff))));
+    .replace(/<[^>]*>/g, ""));
   const out: string[] = [];
   let length = 0;
   for (const raw of text.split("\n")) {
