@@ -52,7 +52,7 @@ export function PostCard({ post: p, kind = "list", room = "", asked, best, chang
   return (
     <View style={{ gap: space.sm, padding: space.lg, paddingBottom: space.sm, borderRadius: radius.lg, backgroundColor: c.card, boxShadow: c.low }}>
       {p.event && p.event.id !== room && (
-        <Tap flat role="link" label={`Room of ${p.event.title}`} onPress={() => toRoom(p.event!.id)} style={{ minHeight: 44, marginTop: -space.sm, flexDirection: "row", alignItems: "center", gap: space.sm, borderBottomWidth: 1, borderColor: c.line }}>
+        <Tap flat role="link" label={`Talk about ${p.event.title}`} onPress={() => toRoom(p.event!.id)} style={{ minHeight: 44, marginTop: -space.sm, flexDirection: "row", alignItems: "center", gap: space.sm, borderBottomWidth: 1, borderColor: c.line }}>
           <Icon name="ticket" size={16} color={c.accent} />
           <T v="small" tone="accent" style={{ flex: 1 }} numberOfLines={1}>{p.event.title}</T>
           <Icon name="arrow" size={14} color={c.accent} />

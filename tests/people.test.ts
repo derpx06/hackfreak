@@ -217,6 +217,22 @@ describe("a profile to judge a teammate by", () => {
     expect(await by("gaps")).toEqual(["far", "nowhere"]);
     expect((await people(db, asha, events, { by: "near" }, NOW))[0]!.km).toBeGreaterThan(80);
   });
+  it("finds people by anything typed, and says where the two of you stand", async () => {
+    const asha = await person("asha");
+    const ravi = await person("ravi", { college: "COEP", city: "Pune", roles: ["Backend"], skills: "Go, SQL" });
+    const meera = await person("meera", { college: "VJTI", city: "Mumbai", roles: ["Design"], skills: "Figma" });
+    const by = async (q: string) => (await people(db, asha, events, { q }, NOW)).map((p) => p.user._id).sort();
+    expect([await by("coep"), await by("figma mumbai"), await by("Backend, go"), await by("figma pune"), await by("  ")]).toEqual([["ravi"], ["meera"], ["ravi"], [], ["meera", "ravi"]]);
+    const stand = async (me: typeof asha, id: string) => (await people(db, me, events, {}, NOW)).find((p) => p.user._id === id)!.hello;
+    expect(await stand(asha, "ravi")).toBeNull();
+    await reach(db, asha, { do: "hi", user: "ravi" }, events, NOW);
+    expect([await stand(asha, "ravi"), await stand(ravi, "asha")]).toEqual(["asked", "asks"]);
+    await reach(db, ravi, { do: "yes", user: "asha" }, events, NOW);
+    expect([await stand(asha, "ravi"), await stand(ravi, "asha")]).toEqual(["chat", "chat"]);
+    await reach(db, asha, { do: "hi", user: "meera" }, events, NOW);
+    await reach(db, meera, { do: "no", user: "asha" }, events, NOW);
+    expect([await stand(asha, "meera"), await stand(meera, "asha")]).toEqual(["declined", null]);
+  });
   it("tells an owner who is waiting to join", async () => {
     const [asha, ravi] = [await person("asha"), await person("ravi")];
     const t = await team(asha);

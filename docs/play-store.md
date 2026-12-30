@@ -23,11 +23,11 @@ They show posters that belong to the organisers and pretend people. Swap a poste
 > • Alerts for new ones that match what you pick
 >
 > FIND A TEAM, IF YOU WANT ONE
-> • Meet students who are going to the same hackathon
+> • Say what you do in under a minute, and see your best matches first
 > • See who has the skills your team is missing
 > • Start a team, invite people and chat
 >
-> A ROOM FOR EVERY HACKATHON
+> A DISCUSSION FOR EVERY HACKATHON
 > • Say you are going, and see how many others are
 > • Ask about the rules, share a cab, test an idea before you build it
 > • Show what you built, and mark the answer that helped

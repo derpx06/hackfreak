@@ -128,9 +128,11 @@ export async function thread(db: Db, me: User, id: string) {
   return { them, messages: found };
 }
 
-/** `by`: "near" puts the closest city first, "gaps" those who do what you do not. */
-export type Filter = { event?: string; role?: string; skill?: string; place?: string; by?: string };
-export type Found = { user: User; reasons: string[]; events: string[]; km: number | null };
+/** `q` is one box for everything: a name, a skill, a role, a college or a city. `by`: "near" puts the closest city first, "gaps" those who do what you do not. */
+export type Filter = { event?: string; role?: string; skill?: string; place?: string; q?: string; by?: string };
+/** Where the two of you stand. "asked": your hello waits for them; "asks": theirs waits for you; "declined": they said no to yours. */
+export type Hello = "chat" | "asked" | "asks" | "declined" | null;
+export type Found = { user: User; reasons: string[]; events: string[]; km: number | null; hello: Hello };
 
 const same = (a: string | null | undefined, b: string | null | undefined) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
 const listing = (names: string[]) => new Intl.ListFormat("en-GB").format(names);
@@ -147,6 +149,14 @@ export async function people(db: Db, me: User, events: Hackathon[], filter: Filt
     .toArray();
   const skill = filter.skill?.trim().toLowerCase();
   const place = filter.place?.trim().toLowerCase();
+  const typed = filter.q?.trim().toLowerCase().split(/[\s,]+/).filter(Boolean) ?? [];
+  const [said, both] = await Promise.all([links(db).find({ users: me._id }).toArray(), teams(db).find({ members: me._id }, { projection: { members: 1 } }).toArray()]);
+  const mates = new Set(both.flatMap((t) => t.members));
+  const hellos = new Map(said.map((l) => [l.users.find((u) => u !== me._id)!, l]));
+  const hello = (id: string): Hello => {
+    const l = hellos.get(id);
+    return mates.has(id) || l?.status === "accepted" ? "chat" : l?.status === "pending" ? (l.from === me._id ? "asked" : "asks") : l?.status === "declined" && l.from === me._id ? "declined" : null;
+  };
   // skills your own teams still ask for
   const asked = [...new Set((await teams(db).find({ owner: me._id, spots: { $gt: 0 }, ...(filter.event ? { event: filter.event } : { event: { $in: [...live] } }) }).toArray()).flatMap((t) => t.wanted))];
   const mine = new Set((me.lookingFor ?? []).filter((id) => live.has(id)));
@@ -155,6 +165,10 @@ export async function people(db: Db, me: User, events: Hackathon[], filter: Filt
     .filter((u) => !filter.role || u.roles?.includes(filter.role))
     .filter((u) => !skill || [...u.skills, ...(u.github?.languages ?? [])].some((s) => s.toLowerCase().includes(skill)))
     .filter((u) => !place || [u.college, u.city].some((v) => v?.toLowerCase().includes(place)))
+    .filter((u) => {
+      const all = typed.length ? [u.name, u.college, u.city, ...u.skills, ...(u.roles ?? []), ...(u.github?.languages ?? [])].join(" ").toLowerCase() : "";
+      return typed.every((w) => all.includes(w));
+    })
     .map((user) => {
       const far = me.at && user.at ? Math.round(km(me.at, user.at)) : null;
       const have = new Set(me.skills.map((s) => s.toLowerCase()));
@@ -174,7 +188,7 @@ export async function people(db: Db, me: User, events: Hackathon[], filter: Filt
       if (same(me.college, user.college)) reasons.push([2, "Same college"]);
       if (same(me.city, user.city)) reasons.push([1, "Same city"]);
       else if (far !== null && far <= 100) reasons.push([0.5, `About ${Math.max(1, far)} km away`]);
-      return { user, reasons: reasons.map((r) => r[1]), events: chosen.map((id) => title.get(id)!), km: far, gap: brings.length * 3 + Math.min(fresh.length, 5) / 2, score: reasons.reduce((n, r) => n + r[0], 0) - lacks(user).length / 20 };
+      return { user, hello: hello(user._id), reasons: reasons.map((r) => r[1]), events: chosen.map((id) => title.get(id)!), km: far, gap: brings.length * 3 + Math.min(fresh.length, 5) / 2, score: reasons.reduce((n, r) => n + r[0], 0) - lacks(user).length / 20 };
     })
     .filter((p) => (filter.by === "near" ? p.km !== null : filter.by === "gaps" ? p.gap >= 1 : true))
     .sort((a, b) => (filter.by === "near" ? a.km! - b.km! : filter.by === "gaps" ? b.gap - a.gap : 0) || b.score - a.score)

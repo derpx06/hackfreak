@@ -1,4 +1,4 @@
-/** Students looking for a team, and the chats with them. */
+/** Students looking for a team, the teams, and the chats with them. */
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, View } from "react-native";
@@ -13,6 +13,7 @@ import { Behind } from "@/components/glass";
 import { Quiet } from "@/components/quiet";
 import { SignIn } from "@/components/sign-in";
 import { TeamList } from "@/components/teams";
+import { FirstTime } from "@/components/first-time";
 import { Button, Segments, T, Tap } from "@/components/ui";
 import { stamp } from "@web/chat.ts";
 import { radius, space, useColors } from "@/theme";
@@ -53,6 +54,7 @@ function Messages() {
   };
 
   if (!box) return problem ? <Quiet mood="offline" title="Messages could not be loaded" text={problem} action="Try again" onPress={load} /> : <Quiet mood="run" title="Opening your messages" />;
+  const waiting = box.invites.length + box.requests.length + box.hellos.length;
   const ask = { padding: space.lg, gap: space.md, borderRadius: radius.lg, backgroundColor: c.card, boxShadow: c.low };
   const who = (p: Brief, line: string) => (
     <Tap flat role="link" onPress={() => toPerson(p.id)} label={`${p.name}. ${line}`} style={{ flexDirection: "row", gap: space.md, alignItems: "center", borderRadius: radius.md }}>
@@ -69,6 +71,7 @@ function Messages() {
       contentContainerStyle={{ width: "100%", maxWidth: PAGE, alignSelf: "center", paddingHorizontal: PAD, paddingBottom: foot }}
     >
       <View style={{ maxWidth: 720, gap: space.md }}>
+      {waiting > 0 && <T v="label" tone="muted" accessibilityRole="header">Waiting for your answer</T>}
       {box.invites.map((t) => (
         <View key={t.team} style={ask}>
           {who(t, `wants you on their team for ${t.eventTitle}`)}
@@ -99,6 +102,7 @@ function Messages() {
           </View>
         </View>
       ))}
+      {waiting > 0 && box.chats.length > 0 && <T v="label" tone="muted" accessibilityRole="header" style={{ paddingTop: space.md }}>Chats</T>}
       {box.chats.map((p) => (
         <Tap key={p.id} flat role="link" onPress={() => router.push({ pathname: "/chat/[id]", params: { id: p.id } })} label={`Chat with ${p.name}${p.unread ? `, ${p.unread} unread` : ""}`} style={{ flexDirection: "row", gap: space.md, alignItems: "center", padding: space.md, borderRadius: radius.lg, backgroundColor: c.card }}>
           <Avatar name={p.name} src={p.picture} size={52} />
@@ -113,7 +117,7 @@ function Messages() {
         </Tap>
       ))}
       </View>
-      {!box.requests.length && !box.invites.length && !box.hellos.length && !box.chats.length && <Quiet mood="chat" title="No messages yet" text="Say hi to someone. You can chat once they accept." action="Find people" onPress={() => router.setParams({ tab: "" })} />}
+      {!box.requests.length && !box.invites.length && !box.hellos.length && !box.chats.length && <Quiet mood="chat" title="No messages yet" text="Say hi to someone. Once they accept, your chat is here." action="Find people" onPress={() => router.setParams({ tab: "" })} />}
     </ScrollView>
   );
 }
@@ -137,17 +141,17 @@ export default function People() {
           <>
             <View style={{ paddingTop: inset.top + space.lg, paddingBottom: space.md, paddingHorizontal: PAD, width: "100%", maxWidth: PAGE, alignSelf: "center", gap: space.md }}>
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <T v="display" style={{ flex: 1 }} accessibilityRole="header">{talk ? "Messages" : tab === "teams" ? "Teams" : "Teammates"}</T>
+                <T v="display" style={{ flex: 1 }} accessibilityRole="header">{talk ? "Messages" : tab === "teams" ? "Teams" : "Find teammates"}</T>
                 <Tap onPress={() => router.push("/profile")} label="Your profile" style={{ width: 48, height: 48, alignItems: "center", justifyContent: "center", borderRadius: radius.full }}>
                   <Avatar name={me.name} src={me.picture} size={40} />
                 </Tap>
               </View>
               {me.ready && (
-                <Segments at={tab} onPick={(key) => router.setParams({ tab: key })} of={[["", "People"], ["teams", "Teams"], ["messages", inbox ? `Messages (${inbox})` : "Messages"]]} />
+                <Segments at={tab} onPick={(key) => router.setParams({ tab: key })} of={[["", "Find people"], ["teams", "Teams"], ["messages", inbox ? `Messages (${inbox})` : "Messages"]]} />
               )}
             </View>
             {!me.ready ? (
-              <Quiet mood="cheer" title={`Hi ${me.name.split(" ")[0]}, tell people who you are`} text="What you do, and what you are good at. It takes a minute, and it is how teams choose." action="Make my profile" onPress={() => router.push("/profile")} />
+              <FirstTime />
             ) : talk ? <Messages /> : tab === "teams" ? <TeamList /> : <FindPeople />}
           </>
         )}

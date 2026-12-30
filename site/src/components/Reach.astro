@@ -12,7 +12,7 @@ const hidden = (over: Record<string, string>) => Object.entries({ user: them._id
 const open = teams.filter((t) => events.has(t.event) && t.spots > 0 && !t.members.includes(them._id) && !t.refused?.includes(them._id) && !t.invites?.some((i) => i.user === them._id) && !t.requests.some((r) => r.user === them._id));
 const invited = teams.filter((t) => t.invites?.some((i) => i.user === them._id));
 ---
-<div class="card panel-card reach">
+<div class="card panel-card reach" id="hi">
   {invites.map((t) => (
     <div class="ask">
       <p><b>You are invited to their team</b> for {t.eventTitle}.</p>

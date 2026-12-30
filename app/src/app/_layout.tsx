@@ -56,7 +56,7 @@ function Pages() {
         <Stack.Screen name="profile" options={{ title: "Your profile" }} />
         <Stack.Screen name="alerts" options={{ title: "New hackathons" }} />
         <Stack.Screen name="looking" options={{ title: "Find a team" }} />
-        <Stack.Screen name="room" options={{ title: "Hackathon" }} />
+        <Stack.Screen name="room" options={{ title: "Discussion" }} />
         <Stack.Screen name="write" options={{ title: "New post" }} />
         <Stack.Screen name="post/[id]" options={{ title: "Post" }} />
         <Stack.Screen name="start-team" options={{ title: "Start a team" }} />

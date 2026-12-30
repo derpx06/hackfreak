@@ -3,9 +3,12 @@ import Avatar from "./Avatar.astro";
 import type { Found } from "../../../src/people.ts";
 
 interface Props { found: Found; level?: "h2" | "h3" }
-const { found: { user: u, reasons, events }, level = "h2" } = Astro.props;
+const { found: { user: u, reasons, events, hello }, level = "h2" } = Astro.props;
 const Heading = level;
 const from = [u.college, u.year, u.city].filter(Boolean).join(", ");
+const id = encodeURIComponent(u._id);
+// one word for what comes next; the note is written on their page
+const next = { chat: ["Chat", `/messages/${id}`], asked: ["Sent", `/people/${id}`], asks: ["Answer", `/people/${id}`], declined: null, none: ["Say hi", `/people/${id}#hi`] }[hello ?? "none"];
 const does = [...new Set([...(u.roles ?? []), ...u.skills, ...(u.github?.languages ?? [])])].slice(0, 5).join(", ");
 ---
 {/* who, what they do, why they fit; the rest is on their profile, one tap away */}
@@ -17,4 +20,5 @@ const does = [...new Set([...(u.roles ?? []), ...u.skills, ...(u.github?.languag
     {does && <p>{does}</p>}
     {reasons.length > 0 ? <p class="why">{reasons.slice(0, 2).join(". ")}</p> : events.length > 0 && <p>Looking at {events[0]}</p>}
   </div>
+  {next && <a class:list={["go", { quiet: hello === "chat" || hello === "asked" }]} href={next[1]} aria-label={`${next[0]}: ${u.name}`}>{next[0]}</a>}
 </article>

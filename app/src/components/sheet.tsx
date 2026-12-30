@@ -11,12 +11,13 @@ import { space, useColors } from "@/theme";
 
 const ROUND = 28;
 
-export function Sheet({ open, onClose, onBack, label, head, children }: { open: boolean; onClose: () => void; onBack: () => void; label: string; head: ReactNode; children: ReactNode }) {
+/** `tall`: its height on a phone when it holds little. */
+export function Sheet({ open, onClose, onBack, label, head, tall, children }: { open: boolean; tall?: number; onClose: () => void; onBack: () => void; label: string; head: ReactNode; children: ReactNode }) {
   const c = useColors();
   const calm = useStill();
   const inset = useSafeAreaInsets();
   const { height, wide } = useFrame();
-  const size = wide ? 420 : height * 0.82;
+  const size = wide ? 420 : Math.min(tall ?? Infinity, height * 0.82);
   // it stays drawn until it has left
   const [shown, setShown] = useState(open);
   if (open && !shown) setShown(true);
@@ -49,7 +50,7 @@ export function Sheet({ open, onClose, onBack, label, head, children }: { open: 
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(8,8,10,0.6)" }, dim]} />
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1, flexDirection: wide ? "row" : "column", justifyContent: "flex-end" }}>
           <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel={label} />
-          <Animated.View accessibilityViewIsModal style={[{ backgroundColor: c.card, boxShadow: `${c.lift}, inset 0 1px 0 rgba(255,255,255,0.12)`, paddingBottom: inset.bottom + space.md, borderTopLeftRadius: ROUND }, wide ? { width: size, paddingTop: inset.top, borderBottomLeftRadius: ROUND } : { height: size, borderTopRightRadius: ROUND }, place]}>
+          <Animated.View accessibilityViewIsModal style={[{ backgroundColor: c.card, boxShadow: `${c.lift}, inset 0 1px 0 rgba(255,255,255,0.12)`, paddingBottom: inset.bottom + space.md, borderTopLeftRadius: ROUND }, wide ? { width: size, paddingTop: inset.top, borderBottomLeftRadius: ROUND } : { height: size, flexShrink: 1, borderTopRightRadius: ROUND }, place]}>
             <GestureDetector gesture={pan}>
               <View>
                 {!wide && <View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, marginTop: space.md, backgroundColor: c.line }} />}

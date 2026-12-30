@@ -8,7 +8,8 @@ import { useAccount } from "@/account";
 import { get, Refused, words } from "@/api";
 import { Aurora } from "@/components/aurora";
 import { open } from "@/components/event-card";
-import { Avatar, Field } from "@/components/form";
+import { Avatar } from "@/components/form";
+import { Hello } from "@/components/hello";
 import { Quiet } from "@/components/quiet";
 import { Safety } from "@/components/safety";
 import { SignIn } from "@/components/sign-in";
@@ -32,7 +33,6 @@ export default function Person() {
   const { events } = useData();
   const [p, setP] = useState<Profile | null>(null);
   const [problem, setProblem] = useState<{ gone: boolean; text: string } | null>(null);
-  const [note, setNote] = useState("");
   const [writing, setWriting] = useState(false);
 
   const load = useCallback(async () => {
@@ -53,7 +53,6 @@ export default function Person() {
 
   const reach = async (form: Record<string, unknown>) => {
     const a = await act({ user: p.id, ...form });
-    setWriting(false);
     await Promise.all([load(), reload()]);
     return a;
   };
@@ -102,15 +101,7 @@ export default function Person() {
               </View>
             </View>
           ) : p.hello === "declined" ? <T tone="muted" style={{ textAlign: "center" }}>{first} declined your hello, so you cannot ask again.</T>
-          : writing ? (
-            <View style={panel}>
-              <Field label={`A line for ${first} (optional)`} value={note} onChangeText={setNote} maxLength={300} multiline autoFocus placeholder="What you are building, or what you want to build together" note="Links, emails and phone numbers are best kept for the chat." />
-              <View style={{ flexDirection: "row", gap: space.sm }}>
-                <Button quiet title="Cancel" style={{ flex: 1 }} onPress={() => setWriting(false)} />
-                <Button title="Send" style={{ flex: 1 }} onPress={() => reach({ do: "hi", note })} />
-              </View>
-            </View>
-          ) : <Button icon="chat" title={`Say hi to ${first}`} onPress={() => setWriting(true)} />}
+          : <Button icon="chat" title={`Say hi to ${first}`} onPress={() => setWriting(true)} />}
           {p.invites.map((t) => (
             <View key={t.team} style={panel}>
               <T v="label">{first} wants you on their team for {t.eventTitle}</T>
@@ -210,6 +201,7 @@ export default function Person() {
 
         {!p.self && <Safety id={p.id} name={first!} />}
       </ScrollView>
+      <Hello to={writing ? p : null} about={wants.find((e) => me.lookingFor.includes(e.id))?.title} onClose={() => setWriting(false)} sent={() => Promise.all([load(), reload()])} />
     </KeyboardAvoidingView>
   );
 }

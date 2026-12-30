@@ -13,7 +13,7 @@ export default function Room() {
   const { me } = useAccount();
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Stack.Screen options={{ title: "Room" }} />
+      <Stack.Screen options={{ title: "Discussion" }} />
       <Aurora />
       {me ? <Wall event={event} /> : <SignIn />}
     </View>

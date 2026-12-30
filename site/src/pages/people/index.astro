@@ -20,8 +20,8 @@ const { events, status } = await readSite();
 const now = new Date();
 const live = new Set(events.filter((e) => isLive(e, now)).map((e) => e.id));
 const ask = (name: string) => (Astro.url.searchParams.get(name) ?? "").slice(0, 100);
-const filter = { event: ask("event"), role: ask("role"), skill: ask("skill"), place: ask("place"), by: ask("by") };
-const FIRST = [["", "Best fit", "spark"], ["near", "Near me", "locate"], ["gaps", "Fills my gaps", "team"]] as const;
+const filter = { event: ask("event"), role: ask("role"), skill: ask("skill"), place: ask("place"), q: ask("q"), by: ask("by") };
+const FIRST = [["", "Best match", "spark"], ["near", "Nearest first", "locate"], ["gaps", "Can do what I can't", "team"]] as const;
 const sorted = (by: string) => `/people?${new URLSearchParams(Object.entries({ ...filter, by }).filter(([, v]) => v))}`.replace(/\?$/, "");
 const filtered = Object.values(filter).some(Boolean);
 
@@ -62,30 +62,35 @@ const choices = events.filter((e) => picked.has(e.id) && live.has(e.id)).sort((a
           <a class="button" href="/profile#looking">Show me to others</a>
         </p>
       )}
+      <form method="get" action="/people">
+        <div class="anyone">
+          <Icon name="search" />
+          <input type="search" name="q" value={filter.q} maxlength="60" placeholder="Name, skill, college or city" aria-label="Name, skill, college or city" />
+          <button class="button">Search</button>
+        </div>
+        {filter.by && <input type="hidden" name="by" value={filter.by} />}
+        <details class="narrow-down" open={!!(filter.event || filter.role)}>
+          <summary><Icon name="sliders" />Filters</summary>
+          <div class="finding">
+            <label>What they do
+              <select name="role">
+                <option value="">Anything</option>
+                {ROLES.map((r) => <option selected={r === filter.role}>{r}</option>)}
+              </select>
+            </label>
+            <label>Hackathon they want
+              <select name="event">
+                <option value="">Any hackathon</option>
+                {choices.map((e) => <option value={e.id} selected={e.id === filter.event}>{e.title}</option>)}
+              </select>
+            </label>
+            <button class="button">Show people</button>
+          </div>
+        </details>
+      </form>
       <nav class="first" aria-label="Who comes first">
         {FIRST.map(([key, name, icon]) => <a href={sorted(key)} aria-current={key === filter.by ? "true" : undefined}><Icon name={icon} />{name}</a>)}
       </nav>
-      <details class="narrow-down" open={filtered && !!(filter.event || filter.role || filter.skill || filter.place)}>
-      <summary><Icon name="sliders" />Filters</summary>
-      <form class="finding" method="get" action="/people">
-        <label>Hackathon
-          <select name="event">
-            <option value="">Any hackathon</option>
-            {choices.map((e) => <option value={e.id} selected={e.id === filter.event}>{e.title}</option>)}
-          </select>
-        </label>
-        <label>Role
-          <select name="role">
-            <option value="">Any role</option>
-            {ROLES.map((r) => <option selected={r === filter.role}>{r}</option>)}
-          </select>
-        </label>
-        {filter.by && <input type="hidden" name="by" value={filter.by} />}
-        <label>Skill<input class="narrow" type="search" name="skill" value={filter.skill} maxlength="40" placeholder="Python" /></label>
-        <label>College or city<input class="narrow" type="search" name="place" value={filter.place} maxlength="60" placeholder="Pune" /></label>
-        <button class="button">Show people</button>
-      </form>
-      </details>
       {found.length ? (
         <Fragment>
           <p class="counted"><b>{found.length}</b> {found.length === 1 ? "person" : "people"} {filtered && <a href="/people">Clear filters</a>}</p>

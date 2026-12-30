@@ -5,13 +5,12 @@ import { useAccount } from "@/account";
 import { Aurora } from "@/components/aurora";
 import { PAD, PAGE } from "@/components/event-list";
 import { FindPeople } from "@/components/find-people";
-import { Switch } from "@/components/form";
 import { Quiet } from "@/components/quiet";
 import { SignIn } from "@/components/sign-in";
 import { inside, startTeam, TeamList, useTeams } from "@/components/teams";
 import { Button, Segments, T } from "@/components/ui";
 import { useData } from "@/data";
-import { space, useColors } from "@/theme";
+import { radius, space, useColors } from "@/theme";
 
 export default function Looking() {
   const c = useColors();
@@ -29,13 +28,16 @@ export default function Looking() {
     await act({ do: listed ? "unlook" : "look", event });
     await reload();
   };
-  // one line: a switch to be found, or how many your own team still needs
-  const lead = own ? (
-    <T v="small" tone="muted">{mine ? `${mine.spots} ${mine.spots === 1 ? "spot" : "spots"} left on your team. Best fits come first.` : "You have a team here."}</T>
-  ) : (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-      <View style={{ flex: 1 }}><Switch title="List me here" note="Teams can then invite you." on={listed} onPress={publish} /></View>
-      <Button quiet small title="Start a team" onPress={() => startTeam(event)} />
+  const lead = own ? <T v="small" tone="muted">{mine ? `${mine.spots} ${mine.spots === 1 ? "spot" : "spots"} left on your team. Invite someone.` : "You have a team here."}</T> : undefined;
+  // the two ways in, side by side, until one of them is taken
+  const ways = !own && found && (
+    <View style={{ gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: c.card, boxShadow: c.low }}>
+      <T v="title">{listed ? "You are on the list" : "How do you want to start?"}</T>
+      <T v="small" tone="muted">{listed ? "Teams can find you here and invite you. You can say hi to people too." : "Join one and teams can invite you, or start your own and pick who joins."}</T>
+      <View style={{ flexDirection: "row", gap: space.sm }}>
+        <Button small quiet={listed} title={listed ? "Take me off" : "Join a team"} style={{ flex: 1 }} onPress={publish} />
+        <Button small quiet title="Start a team" style={{ flex: 1 }} onPress={() => startTeam(event)} />
+      </View>
     </View>
   );
 
@@ -44,14 +46,15 @@ export default function Looking() {
       <Stack.Screen options={{ title: title ?? "Find a team" }} />
       <Aurora />
       {!me ? <ScrollView><SignIn /></ScrollView>
-      : !me.ready ? <Quiet mood="wave" title="First, tell people who you are" text="What you do, and what you are good at. It takes a minute, and it is how teams choose." action="Make my profile" onPress={() => router.push("/profile")} />
+      : !me.ready ? <Quiet mood="wave" title="First, say what you do" text="Tap a few skills, and teams know what you bring. It takes under a minute." action="Start" onPress={() => router.push("/profile")} />
       : ready && !title && !own ? <Quiet mood="lost" title="This hackathon has closed" text="Its registration has ended. Teams you are on are under People." action="See your teams" onPress={() => router.dismissTo({ pathname: "/people", params: { tab: "teams" } })} />
       : (
         <>
-          <View style={{ paddingHorizontal: PAD, paddingTop: space.sm, paddingBottom: space.md, width: "100%", maxWidth: PAGE, alignSelf: "center" }}>
+          <View style={{ paddingHorizontal: PAD, paddingTop: space.sm, paddingBottom: space.md, width: "100%", maxWidth: PAGE, alignSelf: "center", gap: space.md }}>
+            {ways}
             <Segments at={tab} onPick={(key) => router.setParams({ tab: key })} of={[["", "People"], ["teams", open ? `Teams (${open})` : "Teams"]]} />
           </View>
-          {tab === "teams" ? <TeamList event={event} /> : <FindPeople event={event} lead={lead} {...(mine && { team: mine, invited: load })} />}
+          {tab === "teams" ? <TeamList event={event} /> : <FindPeople event={event} {...(lead && { lead })} quiet {...(mine && { team: mine, invited: load })} />}
         </>
       )}
     </View>

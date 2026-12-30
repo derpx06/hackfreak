@@ -11,17 +11,16 @@ const save = async (page: Page, college: string) => {
 /** The profile of one person, reached the way a student would: by college on the people page. */
 const find = async (page: Page, college: string, who: string) => {
   await page.goto("/people");
-  await page.getByText("Filters", { exact: true }).click();
-  await page.getByLabel("College or city").fill(college);
-  await page.getByRole("button", { name: "Show people" }).click();
-  await page.getByRole("link", { name: who }).click();
+  await page.getByLabel("Name, skill, college or city").fill(college);
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByRole("link", { name: who, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: who })).toBeVisible();
 };
 
 test("two students find each other, chat only after a yes, team up, and can block", async ({ browser }, info) => {
   test.slow(); // two browsers, many pages and an accessibility check on most of them
   const [dev, des] = [`dev-${info.project.name}`, `des-${info.project.name}`];
-  const college = `COEP ${info.project.name}`;
+  const college = `COEP${info.project.name}`; // one word: the search also looks at names
 
   // one signs in with GitHub and their public work arrives with them
   const a = await signedIn(browser, dev, "GitHub");
@@ -53,11 +52,11 @@ test("two students find each other, chat only after a yes, team up, and can bloc
   await expect(b.getByRole("link", { name: `Message ${dev}` })).toHaveCount(0);
 
   await a.goto("/people");
-  await a.getByText("Filters", { exact: true }).click();
-  await a.getByLabel("College or city").fill(college);
-  await a.getByRole("button", { name: "Show people" }).click();
+  await a.getByLabel("Name, skill, college or city").fill(college);
+  await a.getByRole("button", { name: "Search", exact: true }).click();
   await expect(a.locator(".who")).toContainText("Brings Design, which you don't do");
   await expect(a.locator(".who")).toContainText("Same college");
+  await expect(a.getByRole("link", { name: `Answer: ${des}` })).toBeVisible(); // they said hi first
   await accessible(a);
 
   await a.getByRole("link", { name: "Messages" }).click();

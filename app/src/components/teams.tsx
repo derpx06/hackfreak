@@ -35,7 +35,7 @@ export function useTeams(event = "") {
   return { found, problem, load };
 }
 
-export const startTeam = (event: string) => router.push({ pathname: "/start-team", params: { event } });
+export const startTeam = (event = "") => router.push({ pathname: "/start-team", params: { event } });
 
 /** Asks once more before something that cannot be undone. */
 function Sure({ title, yes, onPress }: { title: string; yes: string; onPress: () => void }) {
@@ -207,12 +207,12 @@ export function TeamList({ event = "", top = 0, foot: gap }: { event?: string; t
       {!found ? (problem ? <Quiet mood="offline" title="Teams could not be loaded" text={problem} action="Try again" onPress={load} /> : <Quiet mood="find" title="Looking for teams" />)
       : !mine.length && !others.length && !no.length ? (
         event ? <Quiet mood="cheer" title="Be the first team here" text="Say what you want to build. People who want this hackathon can then ask to join." action="Start a team" onPress={() => startTeam(event)} />
-        : <Quiet mood="sleep" title="No teams yet" text="Open a hackathon and tap Find a team to start one." action="See hackathons" onPress={() => router.push("/")} />
+        : <Quiet mood="cheer" title="Be the first to start a team" text="Pick a hackathon, say who you need, and people ask to join." action="Start a team" onPress={() => startTeam()} />
       ) : (
         <>
           {group(mine.length === 1 ? "Your team" : "Your teams", mine)}
-          {event !== "" && !on.size && <Button small icon="team" title="Start your own team" quiet={others.length > 0} onPress={() => startTeam(event)} />}
-          {group("Looking for people", others)}
+          {!event && <Button small quiet icon="plus" title="Start a team" onPress={() => startTeam()} />}
+          {group("Teams you can join", others)}
           {group("Did not take you on", no)}
         </>
       )}

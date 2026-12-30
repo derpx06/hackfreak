@@ -9,23 +9,23 @@ import { Poster } from "./poster";
 import { Button, Icon, T, Tag, Tap } from "./ui";
 import { useAccount } from "@/account";
 import { useData } from "@/data";
-import { closes, dateHeading, daysLeft, spotlight } from "@web/view.ts";
+import { closes, dateHeading, daysLeft, nearIndia, spotlight } from "@web/view.ts";
 import type { IconName } from "@web/icons.ts";
 import { tick } from "@/touch";
 import { radius, space, useColors } from "@/theme";
 
 /** `like` is what the button under such a post says: agreeing with a question is not the same as cheering a win. */
-export const KINDS: Record<Topic, { icon: IconName; many: string; like: string; mark: IconName; hint: string }> = {
-  Question: { icon: "chat", many: "Questions", like: "Same question", mark: "up", hint: "Rules, travel, what to bring, what judges look for: ask people who are going or have been" },
-  Idea: { icon: "spark", many: "Ideas", like: "I'd build this", mark: "code", hint: "What it does, who it is for, and what you are unsure about" },
-  Travel: { icon: "map", many: "Travel", like: "Me too", mark: "team", hint: "Where you start from, when, and whether you want to share a cab, a train or a room" },
-  Project: { icon: "code", many: "Projects", like: "Nice work", mark: "heart", hint: "What you built, what it does, and what broke at 3 am" },
-  Win: { icon: "trophy", many: "Wins", like: "Congrats", mark: "trophy", hint: "What you won, and what you think made the difference" },
-  Review: { icon: "star", many: "Reviews", like: "Helpful", mark: "check", hint: "What should the next student know before signing up?" },
-  Tip: { icon: "flag", many: "Tips", like: "Helpful", mark: "check", hint: "Something you wish you had known before your first hackathon" },
+export const KINDS: Record<Topic, { verb: string; icon: IconName; many: string; like: string; mark: IconName; hint: string }> = {
+  Question: { verb: "Ask a question", icon: "chat", many: "Questions", like: "Same question", mark: "up", hint: "Rules, travel, what to bring, what judges look for: ask people who are going or have been" },
+  Idea: { verb: "Share an idea", icon: "spark", many: "Ideas", like: "I'd build this", mark: "code", hint: "What it does, who it is for, and what you are unsure about" },
+  Travel: { verb: "Find people to travel with", icon: "map", many: "Travel", like: "Me too", mark: "team", hint: "Where you start from, when, and whether you want to share a cab, a train or a room" },
+  Project: { verb: "Show a project", icon: "code", many: "Projects", like: "Nice work", mark: "heart", hint: "What you built, what it does, and what broke at 3 am" },
+  Win: { verb: "Share a win", icon: "trophy", many: "Wins", like: "Congrats", mark: "trophy", hint: "What you won, and what you think made the difference" },
+  Review: { verb: "Review a hackathon", icon: "star", many: "Reviews", like: "Helpful", mark: "check", hint: "What should the next student know before signing up?" },
+  Tip: { verb: "Give a tip", icon: "flag", many: "Tips", like: "Helpful", mark: "check", hint: "Something you wish you had known before your first hackathon" },
 };
 export const toRoom = (event: string) => router.push({ pathname: "/room", params: { event } });
-const toWrite = (e: HackBrief, topic: Topic, text = "") => router.push({ pathname: "/write", params: { event: e.id, title: e.title, topic, text } });
+export const toWrite = (e: { id: string; title: string } | null, topic: Topic | "" = "", text = "") => router.push({ pathname: "/write", params: { event: e?.id ?? "", title: e?.title ?? "", topic, text } });
 const people = (n: number) => `${n} going`;
 const some = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
@@ -47,17 +47,17 @@ export function Rooms({ of }: { of: RoomCard[] }) {
   const empty = (e: HackBrief): RoomCard => ({ event: e, posts: 0, going: 0, you: false });
   const kept = events.filter((e) => saved.includes(e.id));
   const order = [...of.filter((r) => r.you), ...of.filter((r) => !r.you && saved.includes(r.event.id)), ...kept.filter((e) => !known.has(e.id)).map(empty), ...of.filter((r) => !r.you && !saved.includes(r.event.id))].slice(0, 16);
-  const cards = [...order, ...spotlight(events).filter((e) => !known.has(e.id) && !saved.includes(e.id)).map(empty).slice(0, Math.max(0, 8 - order.length))];
+  const cards = [...order, ...spotlight(events.filter(nearIndia)).filter((e) => !known.has(e.id) && !saved.includes(e.id)).map(empty).slice(0, Math.max(0, 8 - order.length))];
   if (!cards.length) return null;
   return (
     <View style={{ gap: space.sm }}>
-      <T v="title" accessibilityRole="header">Hackathon rooms</T>
+      <T v="title" accessibilityRole="header">Hackathon discussions</T>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -PAD }} contentContainerStyle={{ gap: space.md, paddingHorizontal: PAD, paddingVertical: space.xs }}>
         {cards.map(({ event: e, posts, going, you }) => {
-          const there = [going > 0 && people(going), posts > 0 && some(posts, "post")].filter(Boolean).join(" · ") || "Be the first in";
+          const there = [going > 0 && people(going), posts > 0 && some(posts, "post")].filter(Boolean).join(" · ") || "Be the first";
           const mark = you ? "Going" : saved.includes(e.id) ? "Saved" : "";
           return (
-            <Tap key={e.id} role="link" label={`Room of ${e.title}. ${[mark, when(e), there].filter(Boolean).join(". ")}`} onPress={() => toRoom(e.id)} style={{ width: 196, borderRadius: radius.md, backgroundColor: c.card, boxShadow: c.low }}>
+            <Tap key={e.id} role="link" label={`Talk about ${e.title}. ${[mark, when(e), there].filter(Boolean).join(". ")}`} onPress={() => toRoom(e.id)} style={{ width: 196, borderRadius: radius.md, backgroundColor: c.card, boxShadow: c.low }}>
               <Poster src={e.poster} title={e.title} style={{ width: 196, height: 96 }} />
               {mark !== "" && <View style={{ position: "absolute", top: space.sm, left: space.sm }}><Tag icon={you ? "check" : "save"} title={mark} tone={you ? "good" : "accent"} /></View>}
               <View style={{ padding: space.md, gap: 3 }}>
@@ -96,7 +96,7 @@ export const Rated = ({ scores }: { scores: Scores }) => (
 );
 
 /** What people really ask at each point, ready to post or to change first. */
-function starters(e: HackBrief): [Topic, string][] {
+export function starters(e: HackBrief): [Topic, string][] {
   const here = e.mode !== "online";
   // some keep taking registrations after they begin
   const begun = !!e.startsAt && Date.parse(e.startsAt) < Date.now();
@@ -107,7 +107,6 @@ function starters(e: HackBrief): [Topic, string][] {
     over: [["Review", ""], ["Project", ""], ["Win", ""], ["Question", "Are the results out?"]],
   }[stage(e)] as [Topic, string][];
 }
-const BARE: Partial<Record<Topic, string>> = { Idea: "Test an idea on others", Project: "Show what you are building", Tip: "Share a tip", Review: "Review it", Win: "Share a win" };
 
 /** The top of a room: where the hackathon stands, who is going, and what is worth saying now. */
 export function RoomHead({ room }: { room: RoomInfo }) {
@@ -131,14 +130,13 @@ export function RoomHead({ room }: { room: RoomInfo }) {
       <View style={{ flex: 1, gap: 2 }}>
         <T v="label" numberOfLines={2}>{e.title}</T>
         <T v="small" tone={at === "on" ? "good" : "muted"} numberOfLines={2}>{place}</T>
-        {(at !== "over" || go.n > 0) && <T v="small" tone={go.n ? "accent" : "muted"} accessibilityLiveRegion="polite">{at === "over" ? `${go.n} went` : go.n ? people(go.n) : "Nobody has said they are going yet"}</T>}
+        {(at !== "over" || go.n > 0) && <T v="small" tone={go.n ? "accent" : "muted"} accessibilityLiveRegion="polite">{at === "over" ? `${go.n} went` : go.n ? people(go.n) : "Are you going?"}</T>}
       </View>
     </>
   );
   const row = { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md } as const;
   return (
-    <View style={{ gap: space.md }}>
-      <View style={{ borderRadius: radius.lg, backgroundColor: c.card, boxShadow: c.low }}>
+    <View style={{ borderRadius: radius.lg, backgroundColor: c.card, boxShadow: c.low }}>
         {listed ? <Tap flat role="link" label={`See ${e.title}`} onPress={() => open(e.id)} style={[row, { borderRadius: radius.lg }]}>{top}<Icon name="arrow" size={16} color={c.muted} /></Tap> : <View style={row}>{top}</View>}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm, paddingHorizontal: space.md, paddingBottom: space.md }}>
           {at === "over" ? <Button small icon="star" title="Write a review" onPress={() => toWrite(e, "Review")} style={{ flexGrow: 1, flexBasis: 140 }} /> : (
@@ -155,14 +153,5 @@ export function RoomHead({ room }: { room: RoomInfo }) {
           </View>
         )}
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -PAD }} contentContainerStyle={{ gap: space.sm, paddingHorizontal: PAD, paddingVertical: space.xs }}>
-        {starters(e).map(([topic, text]) => (
-          <Tap key={topic + text} label={`Post: ${text || BARE[topic]}`} onPress={() => toWrite(e, topic, text)} style={{ width: 172, minHeight: 88, padding: space.md, gap: space.sm, borderRadius: radius.md, backgroundColor: c.soft }}>
-            <Icon name={KINDS[topic].icon} size={18} color={c.accent} />
-            <T v="small" numberOfLines={3}>{text || BARE[topic]}</T>
-          </Tap>
-        ))}
-      </ScrollView>
-    </View>
   );
 }

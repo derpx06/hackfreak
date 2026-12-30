@@ -145,11 +145,11 @@ export function Comments({ talk: { said, failed, load, doing, known } }: { talk:
 export function RoomLink({ id }: { id: string }) {
   const c = useColors();
   return (
-    <Tap role="link" onPress={() => router.push({ pathname: "/room", params: { event: id } })} label="Community room. See who is going, ask, plan travel, share ideas" style={{ minHeight: 60, flexDirection: "row", gap: space.md, alignItems: "center", paddingHorizontal: space.lg, paddingVertical: space.sm, borderRadius: radius.md, backgroundColor: c.card, boxShadow: c.low }}>
+    <Tap role="link" onPress={() => router.push({ pathname: "/room", params: { event: id } })} label="Discussion. See who is going, ask, plan travel, share ideas" style={{ minHeight: 60, flexDirection: "row", gap: space.md, alignItems: "center", paddingHorizontal: space.lg, paddingVertical: space.sm, borderRadius: radius.md, backgroundColor: c.card, boxShadow: c.low }}>
       <Icon name="community" color={c.ink} />
       <View style={{ flex: 1 }}>
-        <T v="label">Community room</T>
-        <T v="small" tone="muted" numberOfLines={1}>Who is going, questions, travel, ideas</T>
+        <T v="label">Discussion</T>
+        <T v="small" tone="muted" numberOfLines={1}>Ask, plan travel, see who is going</T>
       </View>
       <Icon name="arrow" size={18} color={c.muted} />
     </Tap>
