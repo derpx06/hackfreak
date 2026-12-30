@@ -25,6 +25,8 @@ export type State = {
   raw: Record<string, Listing[]>;
   status: Status | null;
   uncertain: { title: string; links: string[] }[];
+  /** Taken out because somebody asked. */
+  hidden?: Hackathon[];
 };
 export type Store = { load(): Promise<State>; save(state: State): Promise<void>; close(): Promise<void> };
 export type Site = { events: Hackathon[]; status: Status | null };
@@ -34,7 +36,11 @@ type Doc = Record<string, any> & { _id: string };
 function mongo() {
   const uri = process.env.MONGODB_URI;
   if (!uri) throw new Error("MONGODB_URI is missing. Set it in .env (see .env.example).");
-  const client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 });
+  const client = new MongoClient(uri, {
+    serverSelectionTimeoutMS: 5000,
+    // on Vercel many copies of the site may run at once, and a free database allows 500 connections in all
+    ...(process.env.VERCEL && { maxPoolSize: 5, maxIdleTimeMS: 60_000 }),
+  });
   const db = client.db(process.env.MONGODB_DB || undefined);
   return { client, db, events: db.collection<Doc>("events"), raw: db.collection<Doc>("raw"), history: db.collection<Doc>("history"), meta: db.collection<Doc>("meta") };
 }
@@ -90,6 +96,8 @@ export function createStore(): Store {
               { session },
             );
           }
+          // removed on request: also from the days kept, which the community reads
+          if (state.hidden?.length) await history.deleteMany({ $or: [{ id: { $in: state.hidden.map((e) => e.id) } }, { "links.url": { $in: state.hidden.flatMap((e) => e.links.map((l) => l.url)) } }] }, { session });
           for (const [name, listings] of Object.entries(state.raw))
             await raw.replaceOne({ _id: name }, { listings }, { upsert: true, session });
           if (state.status) await meta.replaceOne({ _id: "status" }, { ...state.status }, { upsert: true, session });
@@ -209,7 +217,8 @@ export async function database(): Promise<Db> {
   people ??= (async () => {
     const { client, db } = mongo();
     try {
-      await Promise.all([
+      // on Vercel a new copy starts often; there the sync, which always comes first, has made them already
+      if (!process.env.VERCEL) await Promise.all([
         db.collection("sessions").createIndex({ expires: 1 }, { expireAfterSeconds: 0 }),
         // one team per person per event, held by the database so that two clicks at once cannot break it
         db.collection("teams").createIndex({ event: 1, members: 1 }, { unique: true }),
@@ -218,6 +227,17 @@ export async function database(): Promise<Db> {
         db.collection("users").createIndex({ "github.id": 1 }, { unique: true, partialFilterExpression: { "github.id": { $type: "number" } } }),
         db.collection("messages").createIndex({ chat: 1, at: 1 }),
         db.collection("messages").createIndex({ to: 1, read: 1 }),
+        db.collection("messages").createIndex({ from: 1, at: -1 }),
+        db.collection("messages").createIndex({ to: 1, at: -1 }),
+        db.collection("links").createIndex({ users: 1 }),
+        db.collection("links").createIndex({ to: 1, status: 1 }),
+        db.collection("blocks").createIndex({ by: 1 }),
+        db.collection("blocks").createIndex({ user: 1 }),
+        db.collection("teams").createIndex({ members: 1 }),
+        db.collection("teams").createIndex({ owner: 1 }),
+        db.collection("teams").createIndex({ "invites.user": 1 }),
+        db.collection("teams").createIndex({ "requests.user": 1 }),
+        db.collection("teams").createIndex({ declined: 1 }),
         db.collection("handoffs").createIndex({ expires: 1 }, { expireAfterSeconds: 0 }),
         db.collection("posts").createIndex({ to: 1, at: -1 }),
         db.collection("posts").createIndex({ user: 1 }),

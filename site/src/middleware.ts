@@ -1,6 +1,7 @@
 import { defineMiddleware } from "astro:middleware";
 import { authConfig, sessionUser } from "../../src/auth.ts";
 import { database } from "../../src/store.ts";
+import { address, PER_MINUTE, tooFast } from "./lib/pace.ts";
 
 // no layout and no database behind it: either may be what broke
 const DOWN = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Back soon</title>
@@ -21,6 +22,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
     const same = site ? site === "same-origin" || site === "none" : headers.get("origin") === (auth?.site ?? context.url.origin);
     if (!same) return new Response("Cross-site form submissions are forbidden", { status: 403 });
   }
+  // the biggest form is a full profile. The Node server refuses more by itself; Vercel would take megabytes
+  if (Number(headers.get("content-length") ?? 0) > 64 * 1024) return new Response("Too big", { status: 413 });
+  // before anything is looked up. With nobody in front there is no address, as on this computer
+  const from = address(headers);
+  const wait = () => (api ? Response.json({ error: "That was very fast. Wait a minute, then try again." }, { status: 429, headers: { "retry-after": "60", "cache-control": "no-store" } }) : new Response("That was very fast. Wait a minute, then try again.", { status: 429, headers: { "retry-after": "60", "cache-control": "no-store" } }));
+  if (from && tooFast(from, PER_MINUTE.address)) return wait();
   const token = auth && (api ? /^Bearer ([\w-]{43})$/.exec(headers.get("authorization") ?? "")?.[1] : context.cookies.get("session")?.value);
   if (token) {
     try {
@@ -28,8 +35,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
     } catch (e) {
       // the list must stay up when the database is down, so they are simply not signed in for now
       console.error(`session not read: ${(e as Error).message}`);
+      // but "not known" is not "signed out": the app would throw its sign-in away, and what somebody just wrote would be lost
+      if (api && !context.url.pathname.startsWith("/api/v1/events")) return Response.json({}, { status: 503, headers: { "retry-after": "30", "cache-control": "no-store" } });
+      if (method !== "GET" && method !== "HEAD") return new Response(DOWN, { status: 503, headers: { "content-type": "text/html; charset=utf-8", "retry-after": "30" } });
     }
   }
+  if (from && context.locals.user && tooFast(context.locals.user._id, PER_MINUTE.person)) return wait();
   let response: Response;
   try {
     response = await next();

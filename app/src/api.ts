@@ -9,7 +9,7 @@ export const carry = (next: string | null) => void (token = next);
 /** The server answered, and said no. */
 export class Refused extends Error {
   constructor(readonly status: number, readonly body: { error?: string; errors?: string[] }) {
-    super(body.error ?? body.errors?.join(" ") ?? `the server answered ${status}`);
+    super(body.error ?? body.errors?.join(" ") ?? "Hackzy is not answering right now. Try again in a moment.");
   }
 }
 
@@ -20,7 +20,8 @@ export async function call<T>(method: "GET" | "POST" | "PUT" | "DELETE", path: s
     const response = await fetch(`${SITE}/api/v1/${path}`, {
       method,
       signal: stop.signal,
-      headers: { ...(token && { authorization: `Bearer ${token}` }), ...(method !== "GET" && { "content-type": "application/json" }) },
+      // the public list goes without the sign-in, so that a cache on the way may answer it
+      headers: { ...(token && path !== "events" && { authorization: `Bearer ${token}` }), ...(method !== "GET" && { "content-type": "application/json" }) },
       ...(method !== "GET" && { body: JSON.stringify(body ?? {}) }),
     });
     const answer = await response.json().catch(() => ({}));

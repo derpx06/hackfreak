@@ -182,7 +182,17 @@ Commit and push; the next update picks it up (or run the workflow by hand). With
 
 ## Go live
 
-**On a server (VPS), the simplest: everything on one machine.** 2 GB of memory is enough to start; 4 GB is comfortable.
+The website and the back end are one program, so there is one thing to deploy and one address. The app uses that same address. Two ways:
+
+**Free: Vercel for the site, Atlas for the database, GitHub for the sync.** Enough for a few thousand people a month. Vercel pauses a free project that passes 1 million requests or 4 hours of computing in a month, and the app stops with it, so move to a server before that.
+
+1. **MongoDB Atlas**: a free cluster, in Mumbai if offered. Make two database users with long random passwords, both "Read and write to any database": one for the site, one for GitHub. Under Network Access allow `0.0.0.0/0`, since neither Vercel nor GitHub has a fixed address. Put `/hackzy` before the `?` of the connection address.
+2. **Redis** (optional): a free one from redis.io or Upstash. It keeps the site up when the database is not.
+3. **GitHub**: Settings → Secrets and variables → Actions. Secrets `MONGODB_URI` and `REDIS_URL`; variable `SITE_URL`. Then Actions → **update** → Run workflow, once. It fills the database, makes its indexes, and runs itself twice a day from then on. **health** asks the site how it is every half hour, and GitHub emails you when it does not answer.
+4. **Vercel**: Add New → Project → this repo. Leave the root directory and build settings alone (`vercel.json` has them). Under Environment Variables, for Production only, set `MONGODB_URI`, `REDIS_URL`, `SITE_URL=https://hackzy.in`, the sign-in keys, `SUPPORT_EMAIL`, `STATUS_PASSWORD` and `REPO_URL`. Deploy, then Settings → Domains → add the address and copy the record it shows to where you bought the domain.
+5. **Backups**: free Atlas has none to rely on. Make a private S3 bucket and an AWS user that may only add files to it, then add the secrets `BACKUP_BUCKET`, `BACKUP_PASSWORD` (long, and kept somewhere else too), `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. Each sync then sends a locked copy. To put one back: `MONGODB_URI=... BACKUP_PASSWORD=... sh tools/backup.sh restore FILE`.
+
+**On a server (VPS): everything on one machine.** 2 GB of memory is enough to start; 4 GB is comfortable. Remove the `MONGODB_URI` secret from GitHub, so that only the server syncs.
 
 1. Point the domain's A record at the server's address, and open ports 80 and 443.
 2. Install Docker, then `git clone` this repo there and `cp .env.example .env`. In `.env` set `SITE_URL=https://hackzy.in`, the Google and/or GitHub keys (see above), `STATUS_PASSWORD` and `SUPPORT_EMAIL`.
@@ -190,14 +200,7 @@ Commit and push; the next update picks it up (or run the workflow by hand). With
 
 That runs the website with HTTPS, the database, the cache, the sync at 8 am and 8 pm India time, and a daily backup in `backups/` (copy those off the server now and then). To update: `git pull` and the same command again. To restore: `docker compose exec -T mongo mongorestore --drop --gzip --archive < backups/hackzy-DATE.gz`.
 
-**On a Node host without Docker:**
-
-1. MongoDB Atlas: create a free cluster and a database user with a long random password. Under Network Access allow `0.0.0.0/0` (GitHub's servers have no fixed address).
-2. Redis (optional): any hosted Redis, for example Upstash. Without it the site caches in memory.
-3. In the repo's Settings → Secrets and variables → Actions add `MONGODB_URI` and `REDIS_URL`, and run the **update** workflow once by hand. From then on it runs itself twice a day, though GitHub may start it hours late. Without the secret, a manual run only rehearses on a throwaway database.
-4. `npm ci && npm run build && npm start`, from the repo root, with `MONGODB_URI`, `REDIS_URL`, `HOST=0.0.0.0`, `PORT`, `SITE_URL` (public address), `REPO_URL` and the sign-in keys.
-
-Either way: visit counts (optional, no cookies) need a Cloudflare Web Analytics site and `CF_BEACON_TOKEN`. Point an uptime monitor at `/health`. Check 50 events by hand, then share the address.
+Either way: visit counts (optional, no cookies) need a Cloudflare Web Analytics site and `CF_BEACON_TOKEN`. Check 50 events by hand, then share the address.
 
 ## Before going public
 

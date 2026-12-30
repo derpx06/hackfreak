@@ -1,6 +1,8 @@
 node_modules
 site/dist
 site/.astro
+.vercel
+site/.vercel
 .env
 .git
 checks

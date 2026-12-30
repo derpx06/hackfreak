@@ -1,6 +1,7 @@
 node_modules/
 site/dist/
 site/.astro/
+.vercel/
 test-results/
 playwright-report/
 *.tmp

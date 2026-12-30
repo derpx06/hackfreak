@@ -4,7 +4,9 @@ import { createHash } from "node:crypto";
 export function json(request: Request, body: unknown, status = 200): Response {
   const text = JSON.stringify(body);
   const etag = `"${createHash("sha1").update(text).digest("base64url")}"`;
-  const headers = { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300", etag };
+  const headers = { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300", etag,
+    // the same for everybody, so Vercel's own cache may answer; it ignores requests that carry a sign-in
+    ...(status === 200 && { "vercel-cdn-cache-control": "max-age=120, stale-while-revalidate=3600" }) };
   if (status === 200 && request.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers });
   return new Response(text, { status, headers });
 }

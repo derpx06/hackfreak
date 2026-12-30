@@ -7,7 +7,7 @@ import { guard } from "./pipeline/guard.ts";
 import { linkKey, merge, sortEvents } from "./pipeline/merge.ts";
 import { cleanUrl, describe, isHackathon, isLive, normalise, type Cities } from "./pipeline/normalise.ts";
 import { Hackathon, type Listing, type SourceConfig, type SourceStatus, type Status } from "./schema.ts";
-import { closeCache, createStore, readCities, readConfig, readManual, readOverrides, type State, type Store } from "./store.ts";
+import { closeCache, createStore, database, readCities, readConfig, readManual, readOverrides, type State, type Store } from "./store.ts";
 
 /** A source that has not answered properly for this long is no longer shown: its dates may have moved. */
 const STALE_DAYS = 14;
@@ -127,11 +127,12 @@ export async function update(o: {
     if (!clean) problems.push(`overrides.json: "${url}" is not a web address`);
     else overrides.set(linkKey(clean), patch);
   }
+  const hidden: Hackathon[] = [];
   const events = sortEvents(
     merged.events.flatMap((event) => {
       const patches: Record<string, unknown>[] = event.links.map((l) => overrides.get(linkKey(l.url))).filter((p) => p !== undefined);
       if (!patches.length) return [event];
-      if (patches.some((p) => p.hidden)) return []; // a removal works even if the rest of the entry is wrong
+      if (patches.some((p) => p.hidden)) return hidden.push(event), []; // a removal works even if the rest of the entry is wrong
       const fixed = attempt(`overrides.json for ${event.links[0]!.url}`, () => {
         const patch = handDates(Object.assign({}, ...patches));
         const next = { ...event, ...patch };
@@ -149,6 +150,7 @@ export async function update(o: {
     raw: Object.fromEntries(results.map((r) => [r.name, r.raw])),
     status,
     uncertain: merged.uncertain,
+    hidden,
   };
   await store.save(state);
 
@@ -162,6 +164,7 @@ export async function update(o: {
 export async function runOnce(): Promise<boolean> {
   const store = createStore();
   try {
+    await database(); // makes the indexes, which the website on Vercel leaves to this
     const { report, events, problems, ok } = await update({
       store,
       http: createHttp({ contact: process.env.CONTACT_URL }),
