@@ -4,12 +4,12 @@ import type { Db } from "mongodb";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { signIn } from "../src/auth.ts";
-import { answers, PAGE, posts, rooms, share, thread, wall } from "../src/community.ts";
+import { answers, PAGE, past, posts, room, rooms, share, thread, wall } from "../src/community.ts";
 import { ban, reports } from "../src/people.ts";
 import { merge } from "../src/pipeline/merge.ts";
 import { closeCache, database } from "../src/store.ts";
 import { DAILY_COMMENTS, HIDE_AT } from "../src/talk.ts";
-import { projectUrl } from "../src/shapes.ts";
+import { projectUrl, stage } from "../src/shapes.ts";
 import { deleteAccount, saveProfile, users, type User } from "../src/teams.ts";
 import { listing, NOW } from "./helpers.ts";
 
@@ -24,7 +24,7 @@ beforeAll(async () => {
   db = await database();
 });
 beforeEach(async () => {
-  for (const name of ["users", "sessions", "posts", "reports", "blocks"]) await db.collection(name).deleteMany({});
+  for (const name of ["users", "sessions", "posts", "reports", "blocks", "going", "history"]) await db.collection(name).deleteMany({});
 });
 afterAll(async () => {
   await closeCache();
@@ -85,11 +85,10 @@ it("gives each hackathon a room, and shows a project with a link that is safe to
   await press(ravi, { do: "post", text: "Anyone going?", event });
   await press(ravi, { do: "post", text: "Elsewhere", event: "made-up" });
   expect(await press(asha, { do: "post", topic: "Project", text: "Bus app", event, tech: "Flutter, Flutter, Firebase", link: "github.com/asha/bus?tab=x" })).toBe("posted");
-  const room = (await wall(db, ravi, { event }, NOW)).posts;
-  expect(room.map((p) => p.text)).toEqual(["Bus app", "Anyone going?"]);
-  expect(room[0]).toMatchObject({ tech: ["Flutter", "Firebase"], link: "https://github.com/asha/bus" });
-  expect(await rooms(db, asha, new Set([event]))).toEqual([{ id: event, n: 2 }]);
-  expect(await rooms(db, asha, new Set())).toEqual([]);
+  const found = (await wall(db, ravi, { event }, NOW)).posts;
+  expect(found.map((p) => p.text)).toEqual(["Bus app", "Anyone going?"]);
+  expect(found[0]).toMatchObject({ tech: ["Flutter", "Firebase"], link: "https://github.com/asha/bus" });
+  expect(await rooms(db, asha, events, NOW)).toMatchObject([{ event: { id: event, title: "Open Fest" }, posts: 2, going: 0, you: false }]);
   expect(await press(asha, { do: "post", topic: "Project", text: "x", link: "https://evil.example/a" })).toBe("badlink");
   for (const bad of ["https://github.com.evil.example/a", "https://a:b@github.com/a", "javascript:alert(1)", "https://github.com", "https://evilgithub.com/a", "http://"]) expect(projectUrl(bad), bad).toBeNull();
   expect(projectUrl("https://bus-app.vercel.app")).toBe("https://bus-app.vercel.app/");
@@ -108,6 +107,37 @@ it("lets only the one who asked pick the best answer, which then comes first", a
   expect([seen.post.best, seen.replies[0]!.text]).toEqual([good.id, "A charger and a jumper"]);
   await press(ravi, { do: "unpost", id: good.id });
   expect((await thread(db, asha, q.id))!.post.best).toBeNull();
+});
+
+it("keeps a room open after registration closes, counts who is going, and takes reviews once it has begun", async () => {
+  const [asha, ravi] = [await person("asha"), await person("ravi")];
+  const day = (n: number) => new Date(NOW.getTime() + n * 86_400_000).toISOString();
+  const kept = (id: string, startsAt: string, endsAt: string) => db.collection("history").insertOne({ id, day: "2026-12-20", title: `Fest (${id})`, poster: null, city: "Pune", mode: "in-person", startsAt, endsAt, registrationDeadline: day(-9) });
+  await kept("ended", day(-3), day(-1));
+  await kept("running", day(-1), day(1));
+  await kept("later", day(4), day(5));
+  expect([await press(asha, { do: "going", event: "running" }), await press(asha, { do: "going", event: "running" }), await press(ravi, { do: "going", event: "running" })]).toEqual(["going", "going", "going"]);
+  expect([await press(asha, { do: "going", event: "ended" }), await press(asha, { do: "going", event: "made-up" })]).toEqual(["gone", "gone"]);
+  expect(await room(db, asha, "running", [])).toMatchObject({ event: { city: "Pune" }, going: 2, you: true, posts: 0, reviews: 0, scores: {} });
+  expect(await room(db, asha, "made-up", [])).toBeNull();
+  await press(ravi, { do: "going", event: "running", on: false });
+  expect((await rooms(db, ravi, [], NOW)).map((r) => [r.event.id, r.going, r.you])).toEqual([["running", 1, false]]);
+
+  const review = (event: string | undefined, scores: unknown) => ({ do: "post", topic: "Review", text: "Good mentors", event, scores });
+  expect([await press(asha, review(undefined, { run: 5 })), await press(asha, review("later", { run: 5 })), await press(asha, review("ended", { run: 9, food: "x" }))]).toEqual(["noevent", "tooearly", "noscore"]);
+  expect([await press(asha, review("ended", { run: 5, food: 2, hack: 1 })), await press(asha, review("ended", { run: 1 })), await press(ravi, review("ended", { run: 4 }))]).toEqual(["posted", "reviewed", "posted"]);
+  expect(await room(db, ravi, "ended", [])).toMatchObject({ reviews: 2, scores: { run: 4.5, food: 2 } });
+  expect((await wall(db, ravi, { event: "ended" }, NOW)).posts[1]).toMatchObject({ scores: { run: 5, food: 2 } });
+  expect((await past(db, "fest (e", NOW)).map((e) => e.id)).toEqual(["ended"]);
+  expect((await past(db, "fest", NOW)).map((e) => e.id)).toEqual(["running", "ended"]);
+  await deleteAccount(db, "asha");
+  expect((await room(db, ravi, "running", []))!.going).toBe(0);
+});
+
+it("knows where a hackathon stands", () => {
+  const at = (n: number) => new Date(NOW.getTime() + n * 3_600_000).toISOString();
+  const e = (registrationDeadline: string | null, startsAt: string | null, endsAt: string | null) => stage({ registrationDeadline, startsAt, endsAt }, NOW);
+  expect([e(at(5), at(9), at(20)), e(at(-1), at(9), at(20)), e(at(-9), at(-1), at(20)), e(at(-9), at(-8), at(-1)), e(null, null, null), e(at(-9), at(-60), null)]).toEqual(["open", "soon", "on", "over", "open", "over"]);
 });
 
 it("tells who wrote a post about replies from others, and about nothing else", async () => {

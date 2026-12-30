@@ -4,7 +4,7 @@ import type { Db } from "mongodb";
 import { block } from "./people.ts";
 import { clean } from "./pipeline/normalise.ts";
 import type { Hackathon } from "./schema.ts";
-import { projectUrl, TOPICS, type Answered, type Post } from "./shapes.ts";
+import { projectUrl, SCORES, stage, TOPICS, type Answered, type HackBrief, type Post, type RoomCard, type RoomInfo, type Scores } from "./shapes.ts";
 import { DAILY_COMMENTS, HIDE_AT } from "./talk.ts";
 import { blockedWith, spend, users, type User } from "./teams.ts";
 
@@ -12,11 +12,36 @@ export const MAX_POST = 1000;
 export const PAGE = 20;
 
 /** A reply is a post that answers another one. */
-type Row = { _id: string; to: string | null; user: string; topic: string; text: string; event: string | null; eventTitle: string | null; tech: string[]; link: string | null; best: string | null; at: string; likes: string[]; flags: string[] };
+type Row = { _id: string; to: string | null; user: string; topic: string; text: string; event: string | null; eventTitle: string | null; tech: string[]; link: string | null; best: string | null; scores?: Scores | null; at: string; likes: string[]; flags: string[] };
 export const posts = (db: Db) => db.collection<Row>("posts");
 const shown = { [`flags.${HIDE_AT - 1}`]: { $exists: false } };
 
-export type CommunitySaid = "posted" | "replied" | "liked" | "unposted" | "flagged" | "blocked" | "best" | "notbest" | "badlink" | "emptypost" | "limit" | "gone";
+/** Who said they are going to which hackathon. Only the number is ever shown. */
+const going = (db: Db) => db.collection<{ _id: string; event: string; user: string; at: string }>("going");
+
+const brief = (e: HackBrief): HackBrief => ({ id: e.id, title: e.title, poster: e.poster, city: e.city, mode: e.mode, startsAt: e.startsAt, endsAt: e.endsAt, registrationDeadline: e.registrationDeadline });
+/** Hackathons by id, from today's list or else as they last stood on it: people talk most once registration has closed. */
+async function known(db: Db, ids: string[], events: Hackathon[]): Promise<Map<string, HackBrief>> {
+  const found = new Map(events.filter((e) => ids.includes(e.id)).map((e) => [e.id, brief(e)]));
+  await Promise.all(ids.filter((id) => !found.has(id)).map(async (id) => {
+    const [last] = await db.collection<HackBrief & { day: string }>("history").find({ id }, { sort: { day: -1 }, limit: 1 }).toArray();
+    if (last) found.set(id, brief(last));
+  }));
+  return found;
+}
+/** Hackathons that have begun or ended, by name, for writing a review of one. */
+export async function past(db: Db, name: string, now = new Date()): Promise<HackBrief[]> {
+  const typed = name.trim().slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (typed.length < 2) return [];
+  // ponytail: reads every day kept of the last year; keep one row per hackathon when this gets slow
+  const rows = await db.collection("history").aggregate<{ last: HackBrief }>([
+    { $match: { endsAt: { $gt: new Date(now.getTime() - 365 * 86_400_000).toISOString() }, startsAt: { $lte: now.toISOString() }, title: { $regex: typed, $options: "i" } } },
+    { $sort: { day: -1 } }, { $group: { _id: "$id", last: { $first: "$$ROOT" } } }, { $sort: { "last.endsAt": -1 } }, { $limit: 8 },
+  ]).toArray();
+  return rows.map((r) => brief(r.last));
+}
+
+export type CommunitySaid = "going" | "notgoing" | "noevent" | "noscore" | "tooearly" | "reviewed" | "posted" | "replied" | "liked" | "unposted" | "flagged" | "blocked" | "best" | "notbest" | "badlink" | "emptypost" | "limit" | "gone";
 
 /** Line breaks stay, unless they were hiding a phone number. */
 function written(value: unknown): string | null {
@@ -41,6 +66,14 @@ export async function share(db: Db, me: User, form: Record<string, unknown>, eve
     if (!(await there())) return "gone";
     await posts(db).updateOne({ _id: id }, form.on === false ? { $pull: { likes: me._id } } : { $addToSet: { likes: me._id } });
     return "liked";
+  }
+  if (form.do === "going") {
+    const event = String(form.event ?? "").slice(0, 200);
+    if (form.on === false) return await going(db).deleteOne({ _id: `${event} ${me._id}` }), "notgoing";
+    const e = (await known(db, [event], events)).get(event);
+    if (!e || stage(e, now) === "over") return "gone";
+    await going(db).updateOne({ _id: `${event} ${me._id}` }, { $setOnInsert: { event, user: me._id, at: now.toISOString() } }, { upsert: true });
+    return "going";
   }
   if (form.do === "best") {
     // the one who asked says which reply helped; the same tap again takes it back
@@ -79,10 +112,21 @@ export async function share(db: Db, me: User, form: Record<string, unknown>, eve
   const typed = shows ? String(form.link ?? "").trim() : "";
   const link = typed ? projectUrl(typed) : null;
   if (typed && !link) return "badlink";
-  const tech = shows ? [...new Set(String(form.tech ?? "").slice(0, 200).split(",").flatMap((t) => clean(t, 24) ?? []))].slice(0, 6) : [];
+  const tech = shows || (!to && topic === "Idea") ? [...new Set(String(form.tech ?? "").slice(0, 200).split(",").flatMap((t) => clean(t, 24) ?? []))].slice(0, 6) : [];
+  const about = String(form.event ?? "").slice(0, 200);
+  const event = to || !about ? undefined : (await known(db, [about], events)).get(about);
+  let scores: Scores | null = null;
+  if (!to && topic === "Review") {
+    if (!event) return "noevent";
+    // nobody can say how it was before it began
+    if (!event.startsAt || Date.parse(event.startsAt) > now.getTime()) return "tooearly";
+    const typed = (typeof form.scores === "object" && form.scores ? form.scores : {}) as Record<string, unknown>;
+    scores = Object.fromEntries(Object.keys(SCORES).flatMap((k) => (Number.isInteger(typed[k]) && Number(typed[k]) >= 1 && Number(typed[k]) <= 5 ? [[k, Number(typed[k])]] : [])));
+    if (!Object.keys(scores).length) return "noscore";
+    if (await posts(db).findOne({ user: me._id, topic: "Review", event: event.id, to: null })) return "reviewed";
+  }
   if (!(await spend(db, me._id, now, "said", DAILY_COMMENTS))) return "limit";
-  const event = to ? undefined : events.find((e) => e.id === form.event);
-  await posts(db).insertOne({ _id: randomUUID(), to: to?._id ?? null, user: me._id, topic: to?.topic ?? topic, text, event: event?.id ?? null, eventTitle: event?.title ?? null, tech, link, best: null, at: now.toISOString(), likes: [], flags: [] });
+  await posts(db).insertOne({ _id: randomUUID(), to: to?._id ?? null, user: me._id, topic: to?.topic ?? topic, text, event: event?.id ?? null, eventTitle: event?.title ?? null, tech, link, best: null, scores, at: now.toISOString(), likes: [], flags: [] });
   return to ? "replied" : "posted";
 }
 
@@ -104,7 +148,7 @@ async function dress(db: Db, me: User, rows: Row[]): Promise<Post[]> {
       from: known ? (u.headline ?? u.college ?? null) : null,
       // a profile that is not on any list stays closed
       user: known && u._id !== me._id && (u.open || u.lookingFor?.length) ? u._id : null,
-      event: r.event ? { id: r.event, title: r.eventTitle! } : null, tech: r.tech, link: r.link, best: r.best, likes: r.likes.length, liked: r.likes.includes(me._id), replies: count.get(r._id) ?? 0,
+      event: r.event ? { id: r.event, title: r.eventTitle! } : null, tech: r.tech, link: r.link, best: r.best, scores: r.scores ?? null, likes: r.likes.length, liked: r.likes.includes(me._id), replies: count.get(r._id) ?? 0,
     }];
   });
 }
@@ -122,11 +166,44 @@ export async function wall(db: Db, me: User, ask: { topic?: string; event?: stri
   return { posts: await dress(db, me, rows), next: rows.length === PAGE ? rows.at(-1)!.at : null };
 }
 
-/** The hackathons people post about most, among those still open. */
-export async function rooms(db: Db, me: User, open: Set<string>): Promise<{ id: string; n: number }[]> {
+/** Rooms to walk into: the hackathons this person is going to, then those with most people and posts. */
+export async function rooms(db: Db, me: User, events: Hackathon[], now = new Date()): Promise<RoomCard[]> {
   const blocked = [...(await blockedWith(db, me._id))];
-  const found = await posts(db).aggregate<{ _id: string; n: number }>([{ $match: { to: null, event: { $in: [...open] }, user: { $nin: blocked }, ...shown } }, { $group: { _id: "$event", n: { $sum: 1 } } }, { $sort: { n: -1, _id: 1 } }, { $limit: 10 }]).toArray();
-  return found.map((r) => ({ id: r._id, n: r.n }));
+  const since = new Date(now.getTime() - 60 * 86_400_000).toISOString();
+  const count = (match: object) => [{ $match: match }, { $group: { _id: "$event", n: { $sum: 1 } } }];
+  const [mine, wrote, go] = await Promise.all([
+    going(db).find({ user: me._id }, { sort: { at: -1 }, limit: 30 }).toArray(),
+    posts(db).aggregate<{ _id: string; n: number }>(count({ to: null, event: { $ne: null }, at: { $gt: since }, user: { $nin: blocked }, ...shown })).toArray(),
+    going(db).aggregate<{ _id: string; n: number }>(count({ at: { $gt: since } })).toArray(),
+  ]);
+  const own = new Set(mine.map((g) => g.event));
+  const [said, coming] = [new Map(wrote.map((r) => [r._id, r.n])), new Map(go.map((r) => [r._id, r.n]))];
+  const busy = [...new Set([...said.keys(), ...coming.keys()])].filter((id) => !own.has(id)).sort((a, b) => (said.get(b) ?? 0) + (coming.get(b) ?? 0) - (said.get(a) ?? 0) - (coming.get(a) ?? 0) || a.localeCompare(b)).slice(0, 20);
+  const found = await known(db, [...own, ...busy], events);
+  return [...own, ...busy].flatMap((id) => {
+    const event = found.get(id);
+    // a hackathon that ended a month ago makes room for the next
+    const old = event && stage(event, now) === "over" && Date.parse(event.endsAt ?? event.startsAt!) < now.getTime() - 30 * 86_400_000;
+    return event && !old ? [{ event, posts: said.get(id) ?? 0, going: coming.get(id) ?? 0, you: own.has(id) }] : [];
+  });
+}
+
+/** One hackathon's room: who is going, and how it was for those who went. */
+export async function room(db: Db, me: User, id: string, events: Hackathon[]): Promise<RoomInfo | null> {
+  const event = (await known(db, [id], events)).get(id);
+  if (!event) return null;
+  const blocked = [...(await blockedWith(db, me._id))];
+  const [wrote, n, you, rated] = await Promise.all([
+    posts(db).countDocuments({ to: null, event: id, user: { $nin: blocked }, ...shown }),
+    going(db).countDocuments({ event: id }),
+    going(db).findOne({ _id: `${id} ${me._id}` }),
+    posts(db).find({ to: null, event: id, topic: "Review", ...shown }, { projection: { scores: 1 }, limit: 1000 }).toArray(),
+  ]);
+  const scores = Object.fromEntries(Object.keys(SCORES).flatMap((k) => {
+    const given = rated.flatMap((r) => r.scores?.[k as keyof Scores] ?? []);
+    return given.length ? [[k, Math.round((given.reduce((a, b) => a + b, 0) / given.length) * 10) / 10]] : [];
+  }));
+  return { event, posts: wrote, going: n, you: !!you, reviews: rated.length, scores };
 }
 
 /** One post and everything said under it: the best answer, then the oldest first. */
@@ -155,5 +232,6 @@ export async function forgetPosts(db: Db, user: string) {
   const own = (await posts(db).find({ user }, { projection: { _id: 1 } }).toArray()).map((p) => p._id);
   await posts(db).deleteMany({ $or: [{ user }, { to: { $in: own } }] });
   await posts(db).updateMany({ best: { $in: own } }, { $set: { best: null } });
+  await going(db).deleteMany({ user });
   await posts(db).updateMany({ likes: user }, { $pull: { likes: user } });
 }

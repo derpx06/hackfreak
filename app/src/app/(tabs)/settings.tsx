@@ -35,7 +35,7 @@ const Line = () => <View style={{ height: 1, backgroundColor: useColors().line, 
 
 /** A row that leads somewhere. */
 /** These makers stop an app that is closed from waking up, so its alerts wait until it is opened, unless the owner allows it. */
-const maker = String((Platform.constants as { Manufacturer?: string }).Manufacturer ?? "");
+const maker = String((Platform.constants as { Manufacturer?: string } | undefined)?.Manufacturer ?? "");
 const blocks = /^(xiaomi|redmi|poco|oppo|realme|oneplus|vivo|iqoo|huawei|honor|infinix|tecno|itel)$/i.test(maker);
 
 function Row({ icon, title, note, onPress, role = "button" }: { icon: IconName; title: string; note?: string; onPress: () => void; role?: "button" | "link" }) {

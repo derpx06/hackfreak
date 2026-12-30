@@ -1,20 +1,22 @@
-/** The community's posts, a page at a time, and the hackathons talked about most. */
+/** The community's posts, a page at a time, with the rooms to walk into, or the one room asked for. */
 import type { APIRoute } from "astro";
-import { rooms, wall } from "../../../../../../src/community.ts";
-import { isLive } from "../../../../../../src/pipeline/normalise.ts";
+import { room, rooms, wall } from "../../../../../../src/community.ts";
 import { database, readSite } from "../../../../../../src/store.ts";
 import { NOBODY, own } from "../../../../lib/api.ts";
 
 export const GET: APIRoute = async ({ url, locals }) => {
   const me = locals.user;
   if (!me) return NOBODY();
-  const asked = (name: string) => (url.searchParams.get(name) ?? "").slice(0, 100);
+  const asked = (name: string) => (url.searchParams.get(name) ?? "").slice(0, 200);
   const db = await database();
   const now = new Date();
-  const front = !asked("before") && !asked("event");
-  const [page, busy] = await Promise.all([
-    wall(db, me, { topic: asked("topic"), event: asked("event"), before: asked("before"), top: asked("by") === "top" }, now),
-    front ? readSite().then(({ events }) => rooms(db, me, new Set(events.filter((e) => isLive(e, now)).map((e) => e.id)))) : [],
+  const event = asked("event");
+  const first = !asked("before");
+  const { events } = first ? await readSite() : { events: [] };
+  const [page, all, one] = await Promise.all([
+    wall(db, me, { topic: asked("topic"), event, before: asked("before"), top: asked("by") === "top" }, now),
+    first && !event ? rooms(db, me, events, now) : [],
+    first && event ? room(db, me, event, events) : null,
   ]);
-  return own({ ...page, rooms: busy });
+  return own({ ...page, rooms: all, room: one });
 };

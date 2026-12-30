@@ -222,6 +222,11 @@ export async function database(): Promise<Db> {
         db.collection("posts").createIndex({ to: 1, at: -1 }),
         db.collection("posts").createIndex({ user: 1 }),
         db.collection("posts").createIndex({ event: 1, at: -1 }),
+        db.collection("going").createIndex({ event: 1 }),
+        db.collection("going").createIndex({ user: 1 }),
+        // rooms and reviews need hackathons that have left the list
+        db.collection("history").createIndex({ id: 1, day: -1 }),
+        db.collection("history").createIndex({ endsAt: 1 }),
         db.collection("votes").createIndex({ event: 1 }),
         db.collection("comments").createIndex({ event: 1, at: -1 }),
       ]);

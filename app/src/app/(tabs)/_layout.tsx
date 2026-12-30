@@ -46,7 +46,7 @@ export default function TabLayout() {
         tabBarVariant: rail ? "material" : "uikit",
         tabBarLabelPosition: "below-icon",
         tabBarStyle: bar,
-        tabBarLabelStyle: { fontFamily: font.strong, fontSize: rail ? 12 : width < 392 ? 10 : 11, marginTop: 4, marginHorizontal: 0, ...(width < 392 && { letterSpacing: -0.3 }) },
+        tabBarLabelStyle: { fontFamily: font.strong, fontSize: rail ? 12 : width < 340 ? 9 : width < 392 ? 10 : 11, marginTop: 4, marginHorizontal: 0, ...(width < 392 && { letterSpacing: -0.3 }) },
         // five names have to fit beside each other on a small phone, and five icons under each other on one held sideways
         ...(rail ? short && { tabBarShowLabel: false } : { tabBarItemStyle: { paddingHorizontal: 0 }, tabBarAllowFontScaling: false }),
         tabBarHideOnKeyboard: true,

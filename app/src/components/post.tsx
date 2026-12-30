@@ -2,7 +2,8 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Linking, View } from "react-native";
-import type { Post } from "../../../src/shapes.ts";
+import type { Post, Topic } from "../../../src/shapes.ts";
+import { KINDS, Rated, toRoom } from "./rooms";
 import { toPerson } from "./find-people";
 import { Avatar } from "./form";
 import { Button, Icon, IconButton, T, Tag, Tap } from "./ui";
@@ -20,6 +21,9 @@ export function PostCard({ post: p, kind = "list", room = "", asked, best, chang
   const [more, setMore] = useState(false);
   useEffect(() => setLike({ on: p.liked, n: p.likes }), [p.liked, p.likes]);
   const reply = kind === "reply";
+  const about = KINDS[p.topic as Topic] ?? KINDS.Question;
+  // a heart will do under a reply; a post says what agreeing with it means
+  const [mark, word] = reply ? (["heart", "Like"] as const) : [about.mark, about.like];
   const press = async () => {
     const was = like;
     const on = !was.on;
@@ -47,25 +51,26 @@ export function PostCard({ post: p, kind = "list", room = "", asked, best, chang
   const foot = { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: space.md, borderRadius: radius.full } as const;
   return (
     <View style={{ gap: space.sm, padding: space.lg, paddingBottom: space.sm, borderRadius: radius.lg, backgroundColor: c.card, boxShadow: c.low }}>
+      {p.event && p.event.id !== room && (
+        <Tap flat role="link" label={`Room of ${p.event.title}`} onPress={() => toRoom(p.event!.id)} style={{ minHeight: 44, marginTop: -space.sm, flexDirection: "row", alignItems: "center", gap: space.sm, borderBottomWidth: 1, borderColor: c.line }}>
+          <Icon name="ticket" size={16} color={c.accent} />
+          <T v="small" tone="accent" style={{ flex: 1 }} numberOfLines={1}>{p.event.title}</T>
+          <Icon name="arrow" size={14} color={c.accent} />
+        </Tap>
+      )}
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
         {p.user ? <Tap flat role="link" label={`${p.name}'s profile`} onPress={() => toPerson(p.user!)} style={row}>{face}</Tap> : <View style={row}>{face}</View>}
-        {best ? <Tag icon="check" title="Best answer" tone="good" /> : !reply && (p.best ? <Tag icon="check" title="Answered" tone="good" /> : <Tag title={p.topic} />)}
+        {best ? <Tag icon="check" title="Best answer" tone="good" /> : !reply && (p.best ? <Tag icon="check" title="Answered" tone="good" /> : <Tag icon={about.icon} title={p.topic} />)}
       </View>
       {kind === "list"
         ? <Tap flat role="link" label={`Read the post: ${p.text.slice(0, 80)}`} onPress={toPost} style={{ minHeight: 44, justifyContent: "center", paddingVertical: space.xs }}><T numberOfLines={7}>{p.text}</T></Tap>
         : <T selectable style={!reply && { fontSize: 16, lineHeight: 25 }}>{p.text}</T>}
-      {p.tech.length > 0 && <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{p.tech.map((t) => <Tag key={t} title={t} />)}</View>}
+      {p.scores && <View style={{ padding: space.md, borderRadius: radius.md, backgroundColor: c.raised }}><Rated scores={p.scores} /></View>}
+      {p.tech.length > 0 && <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>{p.topic === "Idea" && <T v="small" tone="muted">Looking for</T>}{p.tech.map((t) => <Tag key={t} title={t} />)}</View>}
       {p.link && (
         <Tap role="link" label={`See it on ${new URL(p.link).hostname}`} onPress={() => Linking.openURL(p.link!)} style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: c.soft }}>
           <Icon name="link" size={16} color={c.accent} />
           <T v="small" tone="accent" style={{ flex: 1 }} numberOfLines={1}>{p.link.replace(/^https:\/\/(www\.)?|\/$/g, "")}</T>
-        </Tap>
-      )}
-      {p.event && p.event.id !== room && (
-        <Tap role="link" label={`Posts about ${p.event.title}`} onPress={() => router.push({ pathname: "/room", params: { event: p.event!.id } })} style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: c.raised }}>
-          <Icon name="ticket" size={16} color={c.ink} />
-          <T v="small" style={{ flex: 1 }} numberOfLines={1}>{p.event.title}</T>
-          <Icon name="arrow" size={14} color={c.muted} />
         </Tap>
       )}
       {more ? (
@@ -80,9 +85,9 @@ export function PostCard({ post: p, kind = "list", room = "", asked, best, chang
         </View>
       ) : (
         <View style={{ flexDirection: "row", alignItems: "center", marginHorizontal: -space.sm }}>
-          <Tap onPress={press} label={`${like.on ? "Take back your like" : "Like"}, ${like.n}`} state={{ selected: like.on }} style={foot}>
-            <Pop when={like.on}><Icon name="heart" size={19} color={like.on ? c.urgent : c.muted} fill={like.on ? c.urgent : "none"} /></Pop>
-            <T v="small" tone={like.on ? "urgent" : "muted"} style={{ fontVariant: ["tabular-nums"] }}>{like.n || "Like"}</T>
+          <Tap onPress={press} label={`${like.on ? `Take back: ${word}` : word}, ${like.n}`} state={{ selected: like.on }} style={foot}>
+            <Pop when={like.on}><Icon name={mark} size={18} color={like.on ? c.accent : c.muted} fill={like.on && mark === "heart" ? c.accent : "none"} /></Pop>
+            <T v="small" tone={like.on ? "accent" : "muted"} style={{ fontVariant: ["tabular-nums"] }}>{word}{like.n > 0 && ` · ${like.n}`}</T>
           </Tap>
           {kind === "list" && (
             <Tap role="link" onPress={toPost} label={`Reply, ${p.replies} so far`} style={foot}>

@@ -128,7 +128,11 @@ test("lets somebody without a profile ask the community, and pick the best answe
   expect((await asha.act({ do: "post", topic: "Question", text: `What do I bring? ${run}`, event })).fine).toBe(true);
   const post = (await ravi.get(`community?event=${event}`)).posts.find((p: { text: string }) => p.text.endsWith(run));
   expect(post).toMatchObject({ name: "A student", user: null, topic: "Question", replies: 0 });
-  expect((await ravi.get("community")).rooms).toEqual(expect.arrayContaining([expect.objectContaining({ id: event })]));
+  expect((await ravi.act({ do: "going", event })).fine).toBe(true);
+  expect((await ravi.get("community")).rooms).toEqual(expect.arrayContaining([expect.objectContaining({ event: expect.objectContaining({ id: event }), you: true })]));
+  expect((await asha.get(`community?event=${event}`)).room).toMatchObject({ event: { id: event }, you: false, reviews: 0 });
+  expect(await ravi.act({ do: "post", topic: "Review", text: "Good", scores: { run: 5 } })).toMatchObject({ fine: false, said: "noevent" });
+  expect(Array.isArray((await ravi.get("community/past?q=hack")).events)).toBe(true);
   expect((await ravi.act({ do: "reply", id: post.id, text: "A charger" })).fine).toBe(true);
   const reply = (await asha.get(`community/${post.id}`)).replies[0];
   expect((await asha.get("me")).answers).toMatchObject([{ post: post.id, at: reply.at }]);
@@ -137,7 +141,7 @@ test("lets somebody without a profile ask the community, and pick the best answe
   expect((await asha.act({ do: "best", id: reply.id })).fine).toBe(true);
   expect((await ravi.act({ do: "like", id: post.id, on: true })).fine).toBe(true);
   expect((await ravi.get(`community/${post.id}`)).post).toMatchObject({ best: reply.id, likes: 1, liked: true });
-  for (const path of ["community", `community/${post.id}`]) expect((await request.get(`/api/v1/${path}`)).status()).toBe(401);
+  for (const path of ["community", "community/past?q=hack", `community/${post.id}`]) expect((await request.get(`/api/v1/${path}`)).status()).toBe(401);
   await asha.end("me");
   expect((await ravi.get(`community/${post.id}`)).error).toBeTruthy();
   await ravi.end("me");
