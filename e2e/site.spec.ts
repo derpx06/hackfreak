@@ -462,8 +462,8 @@ test("keeps one filter dropdown open at a time on a wide screen", async ({ page 
   await openFilter(page, "city");
   await openFilter(page, "source");
   await expect(page.locator("[data-drop][open]")).toHaveCount(1);
-  const panel = await page.locator('[data-drop="source"] .panel').boundingBox();
-  expect(panel!.x + panel!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  // it opens first and is moved back onto the page right after
+  await expect.poll(() => page.locator('[data-drop="source"] .panel').evaluate((el) => el.getBoundingClientRect().right - innerWidth)).toBeLessThanOrEqual(0);
   await page.mouse.click(5, 500);
   await expect(page.locator("[data-drop][open]")).toHaveCount(0);
 });
