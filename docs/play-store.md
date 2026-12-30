@@ -1,13 +1,19 @@
 # Google Play: what to paste and what to answer
 
-Pictures are in `docs/play/`: `icon-512.png`, `feature-graphic.png`, six `phone-*.png`, six `tablet-*.png` (use them for both 7 and 10 inch).
-They show posters that belong to the organisers and pretend people. Swap a poster if its organiser objects.
+Pictures are in `docs/play/`: `icon-512.png`, `feature-graphic.png`, eight `phone-*.png`, six `tablet-*.png` (use them for both 7 and 10 inch).
+They are the app's real screens with made-up hackathons, posters and people, because Google may refuse other companies' logos. `tools/play-pictures.ts` makes them again.
+
+Descriptions for people who cannot see them, in order:
+
+- **Phone:** 1. Home screen with search, filters and hackathons closing soon. 2. A hackathon's page with its closing date, place and time left. 3. Saved hackathons, with a reminder before each closes. 4. The list of filters: mode, city, state, distance, dates and team. 5. Students to team up with, and why each one fits. 6. A chat between two teammates. 7. Hackathon discussions and the latest posts. 8. A hackathon's page in dark mode.
+- **Tablet:** 1. Home screen with hackathons in two columns. 2. A hackathon's page with prize, team size and dates. 3. Filters beside the list. 4. Students to team up with, in two columns. 5. Hackathon discussions and the latest posts. 6. The discussion of one hackathon.
+- **Feature graphic:** The Hackzy logo: find your next hackathon, find the team to build with.
 
 ## Store listing
 
 - **App name:** Hackzy: Hackathons & Teams
 - **Category:** Education. **Contact email:** the same as `SUPPORT_EMAIL`. **Website:** https://hackzy.in
-- **Short description:** Every open hackathon in one place, and the teammates to build with.
+- **Short description:** Open hackathons from many platforms, and teammates to build with.
 - **Full description:**
 
 > Hackzy gathers open hackathons from many platforms, India first, so you do not have to check each one.
@@ -65,6 +71,6 @@ Name, picture and profile are seen by other signed-in people only as `/privacy` 
 ## Order of work
 
 1. Site live on https://hackzy.in with sign-in keys.
-2. Signing key and `bundleRelease` (README, "For Google Play"). Add the release key's fingerprint wherever a sign-in provider asks for one; the browser sign-in used here does not need it.
+2. Signing key and `sh app/release.sh` (README, "For Google Play"). Add the release key's fingerprint wherever a sign-in provider asks for one; the browser sign-in used here does not need it.
 3. Internal testing first, on a real phone, against the live site.
 4. A personal account opened after November 2023 needs a closed test with 12 people for 14 days before it can go public.
