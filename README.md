@@ -70,7 +70,7 @@ JAVA_HOME=/usr/lib/jvm/java-17-openjdk ./gradlew app:bundleRelease \
   -Pandroid.injected.signing.key.alias=hackzy -Pandroid.injected.signing.key.password=...
 ```
 
-Play asks for a privacy policy and an address where an account can be deleted: `https://hackzy.in/privacy` and `https://hackzy.in/privacy#delete`. Set `SUPPORT_EMAIL` on the server to show a contact address on those pages; without it they point to the GitHub issues.
+Play asks for a privacy policy and an address where an account can be deleted: `https://hackzy.in/privacy` and `https://hackzy.in/delete-account`. Set `SUPPORT_EMAIL` on the server to show a contact address on those pages; without it they point to the GitHub issues.
 
 Google reviews the app behind its sign-in, so give them a test account under "App access" in the Play Console.
 

@@ -16,7 +16,7 @@ type Comment = { _id: string; event: string; user: string; text: string; at: str
 export const votes = (db: Db) => db.collection<Vote>("votes");
 export const comments = (db: Db) => db.collection<Comment>("comments");
 
-export type TalkSaid = "voted" | "commented" | "removed" | "flagged" | "closed" | "profile" | "empty" | "limit" | "gone";
+export type TalkSaid = "voted" | "commented" | "removed" | "flagged" | "closed" | "empty" | "limit" | "gone";
 const shown = { [`flags.${HIDE_AT - 1}`]: { $exists: false } };
 
 /** `form` is what the phone sent; `me` comes from the session, never from the form. */
@@ -46,8 +46,6 @@ export async function speak(db: Db, me: User, form: Record<string, unknown>, eve
     return "voted";
   }
   if (form.do !== "comment") return "gone";
-  // a comment carries a name, and names are for people who have a profile
-  if (!me.adultAt) return "profile";
   const typed = String(form.text ?? "");
   // links, phone numbers and emails are taken out, as everywhere else
   const text = typed.length <= MAX_COMMENT ? clean(typed.replace(/[^\P{Cc}\n\t]/gu, ""), MAX_COMMENT) : null;
@@ -57,7 +55,7 @@ export async function speak(db: Db, me: User, form: Record<string, unknown>, eve
   return "commented";
 }
 
-/** One event's votes and comments. Who wrote a comment is told only to people with a profile of their own. */
+/** One event's votes and comments. A name is shown only between people who both have a profile: anyone else is "A student". */
 export async function talk(db: Db, me: User | undefined, event: string): Promise<Talk> {
   const [cast, found, blocked] = await Promise.all([
     votes(db).find({ event }).toArray(),
@@ -73,7 +71,7 @@ export async function talk(db: Db, me: User | undefined, event: string): Promise
     comments: found.flatMap((c) => {
       const u = people.get(c.user);
       if (!u || blocked.has(c.user) || (me && c.flags.includes(me._id))) return [];
-      const known = !!me?.adultAt;
+      const known = !!me?.adultAt && !!u.adultAt;
       return [{ id: c._id, text: c.text, at: c.at, mine: c.user === me?._id, user: known ? c.user : null, name: known ? u.name : "A student", picture: known ? (u.picture ?? u.github?.avatar ?? null) : null }];
     }),
   };

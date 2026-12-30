@@ -92,13 +92,13 @@ export function Comments({ talk: { said, failed, load, doing, known } }: { talk:
   const list = said?.comments ?? [];
   return (
     <View style={{ gap: space.lg }}>
-      {me?.ready ? (
+      {me ? (
         <View style={{ gap: space.md }}>
-          <Field label="Add a comment" value={text} onChangeText={setText} multiline maxLength={500} placeholder="Been before? Know the organisers? Tell the others." note="Your name is shown. Be kind, and leave out phone numbers, emails and links." />
+          <Field label="Add a comment" value={text} onChangeText={setText} multiline maxLength={500} placeholder="Been before? Know the organisers? Tell the others." note={`${me.ready ? "Your name is shown to people with a profile." : "You are shown as “A student”. With a profile, your name is shown instead."} Be kind, and leave out phone numbers, emails and links.`} />
           {text.trim() !== "" && <Button title={busy ? "Posting" : "Post"} onPress={post} />}
         </View>
       ) : (
-        <Button quiet icon="chat" title={me ? "Finish your profile to comment" : "Sign in to comment"} onPress={() => known() && router.push("/profile")} />
+        <Button quiet icon="chat" title="Sign in to comment" onPress={known} />
       )}
       {!said && failed && <Button quiet title="Comments could not be loaded. Try again" onPress={load} />}
       {said && !list.length && (
@@ -131,6 +131,21 @@ export function Comments({ talk: { said, failed, load, doing, known } }: { talk:
       ))}
       {!all && list.length > FIRST && <Button quiet title={`Show all ${list.length}`} onPress={() => setAll(true)} />}
     </View>
+  );
+}
+
+/** The way into this hackathon's room in the community. */
+export function RoomLink({ id }: { id: string }) {
+  const c = useColors();
+  return (
+    <Tap role="link" onPress={() => router.push({ pathname: "/room", params: { event: id } })} label="Community. Ask who is going and share ideas" style={{ minHeight: 60, flexDirection: "row", gap: space.md, alignItems: "center", paddingHorizontal: space.lg, paddingVertical: space.sm, borderRadius: radius.md, backgroundColor: c.card, boxShadow: c.low }}>
+      <Icon name="community" color={c.ink} />
+      <View style={{ flex: 1 }}>
+        <T v="label">Community</T>
+        <T v="small" tone="muted" numberOfLines={1}>Ask who is going, share ideas</T>
+      </View>
+      <Icon name="arrow" size={18} color={c.muted} />
+    </Tap>
   );
 }
 

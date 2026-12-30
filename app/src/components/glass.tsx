@@ -7,7 +7,7 @@ import { createRef, useEffect, useState, type ComponentRef, type ReactNode } fro
 import { PixelRatio, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { useColors } from "@/theme";
 
-const screens = { explore: createRef<ComponentRef<typeof View>>(), saved: createRef<ComponentRef<typeof View>>(), settings: createRef<ComponentRef<typeof View>>(), people: createRef<ComponentRef<typeof View>>(), event: createRef<ComponentRef<typeof View>>() };
+const screens = { explore: createRef<ComponentRef<typeof View>>(), saved: createRef<ComponentRef<typeof View>>(), settings: createRef<ComponentRef<typeof View>>(), people: createRef<ComponentRef<typeof View>>(), community: createRef<ComponentRef<typeof View>>(), event: createRef<ComponentRef<typeof View>>() };
 export type Screen = keyof typeof screens;
 
 /** How far the blur spreads, in dp: far enough that only colours come through, never words. */

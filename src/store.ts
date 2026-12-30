@@ -219,6 +219,9 @@ export async function database(): Promise<Db> {
         db.collection("messages").createIndex({ chat: 1, at: 1 }),
         db.collection("messages").createIndex({ to: 1, read: 1 }),
         db.collection("handoffs").createIndex({ expires: 1 }, { expireAfterSeconds: 0 }),
+        db.collection("posts").createIndex({ to: 1, at: -1 }),
+        db.collection("posts").createIndex({ user: 1 }),
+        db.collection("posts").createIndex({ event: 1, at: -1 }),
         db.collection("votes").createIndex({ event: 1 }),
         db.collection("comments").createIndex({ event: 1, at: -1 }),
       ]);

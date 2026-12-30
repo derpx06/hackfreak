@@ -8,8 +8,8 @@ import Layout from "../layouts/Layout.astro";
 import { authConfig, hasGoogle, safePath, unlinkGitHub } from "../../../src/auth.ts";
 import { isLive } from "../../../src/pipeline/normalise.ts";
 import { database, readSite } from "../../../src/store.ts";
-import { GOALS, HACKS, ROLES, TIMES, YEARS } from "../../../src/shapes.ts";
-import { blocks, deleteAccount, saveProfile, users } from "../../../src/teams.ts";
+import { GOALS, HACKS, INTERESTS, LINES, PAGES, ROLES, TIMES, YEARS } from "../../../src/shapes.ts";
+import { blocks, saveProfile, users } from "../../../src/teams.ts";
 import { day } from "../lib/view.ts";
 
 const auth = authConfig();
@@ -25,15 +25,7 @@ let errors: string[] = [];
 let typed: FormData | null = null;
 if (posted) {
   const form = await Astro.request.formData();
-  if (form.get("do") === "delete") {
-    if (form.get("sure") !== "on") errors = ["Tick the box to confirm that you want everything deleted."];
-    else {
-      await deleteAccount(db, user._id);
-      Astro.cookies.delete("session", { path: "/" });
-      Astro.locals.user = undefined;
-      return Astro.redirect("/teams?said=bye", 303);
-    }
-  } else if (form.get("do") === "unlink") {
+  if (form.get("do") === "unlink") {
     return Astro.redirect(`/profile?said=${await unlinkGitHub(db, user)}`, 303);
   } else {
     errors = await saveProfile(db, user._id, {
@@ -42,14 +34,18 @@ if (posted) {
       skills: [form.get("skills"), ...form.getAll("add")].filter(Boolean).join(", "),
       roles: form.getAll("roles"),
       lookingFor: form.getAll("for"),
+      interests: form.getAll("interests"),
+      pages: Object.fromEntries(PAGES.map((p) => [p.key, String(form.get(`page_${p.key}`) ?? "")])),
     });
     if (!errors.length) return Astro.redirect(next || "/profile?said=saved", 303);
     typed = form;
   }
   if (errors.length) Astro.response.status = 422;
 }
-const value = (name: "college" | "city" | "contact" | "about" | "linkedin" | "site" | "year" | "hacks" | "goal" | "time") => String(typed?.get(name) ?? user[name] ?? "");
-const achievements = String(typed?.get("achievements") ?? (user.achievements ?? []).join("\n"));
+const value = (name: "college" | "city" | "contact" | "about" | "linkedin" | "site" | "year" | "hacks" | "goal" | "time" | "headline" | "course") => String(typed?.get(name) ?? user[name] ?? "");
+const interests = typed ? typed.getAll("interests").map(String) : (user.interests ?? []);
+const pages = PAGES.filter((p) => !(p.key === "github" && user.github)).map((p) => ({ ...p, typed: String(typed?.get(`page_${p.key}`) ?? user.pages?.[p.key]?.replace("https://", "") ?? "") }));
+const [often, rest] = [pages.filter((p) => p.key === "github" || p.key === "x"), pages.filter((p) => p.key !== "github" && p.key !== "x")];
 const lists = [["year", "Year", YEARS], ["hacks", "Hackathons so far", HACKS], ["goal", "Why you go to hackathons", GOALS], ["time", "Time you can give", TIMES]] as const;
 const roles = typed ? typed.getAll("roles").map(String) : (user.roles ?? []);
 const skills = String(typed?.get("skills") ?? user.skills.join(", "));
@@ -100,17 +96,29 @@ const blocked = blockedIds.length ? await users(db).find({ _id: { $in: blockedId
         </fieldset>
       )}
       <label>College<input class="narrow" name="college" maxlength="80" value={value("college")} autocomplete="organization" /></label>
+      <label>Course<input class="narrow" name="course" maxlength="80" value={value("course")} placeholder="B.Tech, Computer Engineering" /></label>
       <label>City<input class="narrow" name="city" maxlength="60" value={value("city")} autocomplete="address-level2" /></label>
       <h2>More about you</h2>
       <p class="small">All optional. It is what others go by when they choose a teammate.</p>
+      <label>Headline<input class="narrow" name="headline" maxlength="100" value={value("headline")} placeholder="Backend developer who likes maps and buses" /></label>
+      <fieldset>
+        <legend>What you like to work on</legend>
+        <div class="choices">{INTERESTS.map((i) => <label><input type="checkbox" name="interests" value={i} checked={interests.includes(i)} />{i}</label>)}</div>
+      </fieldset>
+      <label>Languages you speak<input class="narrow" name="languages" maxlength="200" value={String(typed?.get("languages") ?? (user.languages ?? []).join(", "))} placeholder="Marathi, Hindi, English" /></label>
       {lists.map(([name, label, from]) => (
         <label>{label}
           <select name={name}><option value="">Not said</option>{from.map((o) => <option selected={value(name) === o}>{o}</option>)}</select>
         </label>
       ))}
-      <label>Achievements, one to a line<textarea name="achievements" rows="4" maxlength="800" placeholder="Won the Smart India Hackathon 2026&#10;Built a mess-menu app that 400 students use">{achievements}</textarea></label>
-      <label>GitHub or portfolio link<input class="narrow" name="site" maxlength="200" value={value("site")} placeholder="github.com/your-name" inputmode="url" /></label>
+      {LINES.map((l) => <label>{l.name}, one to a line<textarea name={l.key} rows="3" maxlength={l.max * 160} placeholder={l.hint}>{String(typed?.get(l.key) ?? (user[l.key] ?? []).join("\n"))}</textarea></label>)}
       <label>LinkedIn profile<input class="narrow" name="linkedin" maxlength="200" value={value("linkedin")} placeholder="linkedin.com/in/your-name" inputmode="url" /></label>
+      {often.map((p) => <label>{p.name}<input class="narrow" name={`page_${p.key}`} maxlength="200" value={p.typed} placeholder={`${p.at}your-name`} autocapitalize="none" spellcheck="false" /></label>)}
+      <label>Portfolio or website<input class="narrow" name="site" maxlength="200" value={value("site")} placeholder="your-name.dev" inputmode="url" /></label>
+      <details class="more-sites" open={rest.some((p) => p.typed)}>
+        <summary>More places: LeetCode, Kaggle, Devfolio and others</summary>
+        {rest.map((p) => <label>{p.name}<input class="narrow" name={`page_${p.key}`} maxlength="200" value={p.typed} placeholder={`${p.at}your-name`} autocapitalize="none" spellcheck="false" /></label>)}
+      </details>
       <p class="small">All of the above, with your name, picture and GitHub, is shown to signed-in adults.</p>
       <label>Contact link for teammates (optional)
         <input class="narrow" type="url" name="contact" maxlength="200" pattern="https://.*" value={value("contact")} placeholder="https://t.me/you" />
@@ -167,14 +175,4 @@ const blocked = blockedIds.length ? await users(db).find({ _id: { $in: blockedId
   )}
 
   <form method="post" action="/auth/logout" class="signout"><button class="plain">Sign out</button></form>
-
-  <details class="card panel-card danger">
-    <summary>Delete my account</summary>
-    <p>This removes your profile, GitHub details, messages, connections, blocks, the teams you started and your places on others. It cannot be undone. Reports made about you are kept.</p>
-    <form class="form" method="post">
-      <input type="hidden" name="do" value="delete" />
-      <label class="check"><input type="checkbox" name="sure" required />Yes, delete everything</label>
-      <button class="plain">Delete my account</button>
-    </form>
-  </details>
 </Layout>

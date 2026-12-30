@@ -1,4 +1,5 @@
 /** Finding teammates: who may see whom, saying hi, chat, blocking and reporting. Every rule is checked here. */
+import { forgetPosts } from "./community.ts";
 import { randomUUID } from "node:crypto";
 import type { Db } from "mongodb";
 import { isLive } from "./pipeline/normalise.ts";
@@ -181,7 +182,7 @@ export async function people(db: Db, me: User, events: Hackathon[], filter: Filt
 }
 
 /** Blocking ends everything between two people: the hello, open requests and invites, and a shared team of your own. */
-async function block(db: Db, me: User, id: string, now: Date) {
+export async function block(db: Db, me: User, id: string, now: Date) {
   await blocks(db).updateOne({ _id: `${me._id}>${id}` }, { $setOnInsert: { by: me._id, user: id, at: now.toISOString() } }, { upsert: true });
   await links(db).deleteOne({ _id: pair(me._id, id) });
   await messages(db).updateMany({ chat: pair(me._id, id), read: false }, { $set: { read: true } });
@@ -306,6 +307,7 @@ export async function ban(db: Db, id: string): Promise<boolean> {
   await links(db).deleteMany({ users: id });
   await db.collection("votes").deleteMany({ user: id });
   await db.collection("comments").deleteMany({ user: id });
+  await forgetPosts(db, id);
   await reports(db).updateMany({ user: id }, { $set: { done: true } });
   return true;
 }

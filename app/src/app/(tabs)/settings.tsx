@@ -8,14 +8,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { matching, type Rules } from "@/alert-rules";
 import { keepWatch, markSeen, mayRing, rules, tryOut } from "@/alerts";
 import { useAccount } from "@/account";
-import { SITE } from "@/api";
+import { SITE, words } from "@/api";
 import { Aurora } from "@/components/aurora";
 import { Crew } from "@/components/crew";
 import { PAD, useFoot } from "@/components/event-list";
 import { Avatar, Switch } from "@/components/form";
 import { Behind } from "@/components/glass";
-import { sorry } from "@/components/snack";
-import { Icon, T, Tap, } from "@/components/ui";
+import { say, sorry } from "@/components/snack";
+import { Button, Icon, T, Tap } from "@/components/ui";
 import type { IconName } from "@web/icons.ts";
 import { useData } from "@/data";
 import { Enter, Glide } from "@/motion";
@@ -56,7 +56,8 @@ export default function Settings() {
   const foot = useFoot();
   const seen = useIsFocused();
   const { events, platforms, reminding, remind } = useData();
-  const { me, signOut } = useAccount();
+  const { me, signOut, remove } = useAccount();
+  const [sure, setSure] = useState(false);
   const [r, setR] = useState<Rules>(rules);
   const [people, setPeople] = useState(() => read("ring-people", true));
   const [look, setLooks] = useState<Look>(() => read<Look | null>("theme", null) ?? "phone");
@@ -180,6 +181,15 @@ export default function Settings() {
             <Line />
             <Row icon="list" role="link" title="Terms" onPress={() => page("terms")} />
           </Group>
+          {me && (sure ? (
+            <Group title="Delete my account">
+              <View style={{ gap: space.sm, paddingVertical: space.md }}>
+                <T v="small">This deletes your profile, chats, votes, comments and any team you started. It cannot be undone.</T>
+                <Button danger title="Delete everything" onPress={() => remove().then(() => say("Your account and everything in it is deleted."), (e) => sorry(`Not deleted. ${words(e)}`))} />
+                <Button quiet title="Keep my account" onPress={() => setSure(false)} />
+              </View>
+            </Group>
+          ) : <Tap onPress={() => setSure(true)} style={{ alignSelf: "center", minHeight: 48, justifyContent: "center", paddingHorizontal: space.lg, borderRadius: radius.full }}><T v="small" tone="muted">Delete my account</T></Tap>)}
           <T v="small" tone="muted" style={{ textAlign: "center" }}>Hackzy {Constants.expoConfig?.version}</T>
         </ScrollView>
       </Behind>

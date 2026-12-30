@@ -186,11 +186,13 @@ describe("chat opens only after a yes", () => {
 
 describe("a profile to judge a teammate by", () => {
   it("keeps the optional details, tidied, and refuses what is not on the lists", async () => {
-    const asha = await person("asha", { year: "3rd year", hacks: "1 to 3", goal: "To win", time: "Weekends", site: "github.com/asha", achievements: "Won SIH 2026\n\nCall me on 98765 43210\r\nBuilt a bus app" });
+    const asha = await person("asha", { year: "3rd year", hacks: "1 to 3", goal: "To win", time: "Weekends", site: "github.com/asha", headline: "Backend, and a bit of pitching", course: "B.Tech, Computer", languages: "Marathi, Hindi, English", interests: ["Health"], projects: "Bus app: live crowding", pages: { github: "@asha", x: "https://twitter.com/asha_k?s=20", leetcode: "leetcode.com/asha", youtube: "" }, achievements: "Won SIH 2026\n\nCall me on 98765 43210\r\nBuilt a bus app" });
     expect(asha).toMatchObject({ year: "3rd year", hacks: "1 to 3", goal: "To win", time: "Weekends", site: "https://github.com/asha" });
+    expect(asha).toMatchObject({ headline: "Backend, and a bit of pitching", course: "B.Tech, Computer", languages: ["Marathi", "Hindi", "English"], interests: ["Health"], projects: ["Bus app: live crowding"], pages: { github: "https://github.com/asha", x: "https://x.com/asha_k", leetcode: "https://leetcode.com/u/asha" } });
+    expect(Object.keys(asha.pages!)).toHaveLength(3);
     expect(asha.achievements!.length).toBe(3);
     expect(asha.achievements!.join()).not.toContain("98765");
-    for (const wrong of [{ year: "9th year" }, { site: "javascript:alert(1)" }, { site: "https://user:pass@a.org" }, { achievements: "a\nb\nc\nd\ne\nf" }]) expect(await saveProfile(db, "asha", { adult: "on", ...wrong }, NOW), JSON.stringify(wrong)).toHaveLength(1);
+    for (const wrong of [{ year: "9th year" }, { site: "javascript:alert(1)" }, { site: "https://user:pass@a.org" }, { achievements: "abcdefghijk".split("").join("\n") }, { interests: ["Money"] }, { pages: { x: "https://evil.example/asha" } }, { pages: { github: "javascript:alert(1)" } }, { pages: { github: "github.com" } }, { pages: { github: "github.com/asha/../x" } }]) expect(await saveProfile(db, "asha", { adult: "on", ...wrong }, NOW), JSON.stringify(wrong)).toHaveLength(1);
     expect(lacks(asha)).toEqual(["what you do on a team", "a few words about you", "your LinkedIn"]);
   });
   it("puts who your team asks for first, then the fuller profile", async () => {

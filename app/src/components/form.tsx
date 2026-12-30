@@ -2,7 +2,7 @@
 import { Image } from "expo-image";
 import { useState } from "react";
 import { TextInput, View, type TextInputProps } from "react-native";
-import { T, Tap, Icon } from "./ui";
+import { Button, IconButton, T, Tap, Icon } from "./ui";
 import { Glide } from "@/motion";
 import { tick } from "@/touch";
 import { font, radius, space, useColors, TILES } from "@/theme";
@@ -22,6 +22,37 @@ export function Field({ label, note, error, style, ...rest }: TextInputProps & {
         style={[{ minHeight: rest.multiline ? 104 : 52, paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.md, borderWidth: 1.5, borderColor: error ? c.urgent : on ? c.accent : c.line, backgroundColor: c.card, color: c.ink, fontFamily: font.body, fontSize: 16, textAlignVertical: rest.multiline ? "top" : "center" }, style]}
       />
       {note && <T v="small" tone="muted">{note}</T>}
+    </View>
+  );
+}
+
+/** A list to fill in, one thing to a row. Kept as text with a line for each, which is how it is sent. */
+export function Lines({ label, one, max, value, onChange, placeholder, error }: { label: string; one: string; max: number; value: string; onChange: (v: string) => void; placeholder: string; error?: boolean }) {
+  const c = useColors();
+  const rows = value.split("\n");
+  const [added, setAdded] = useState(false);
+  const put = (i: number, v: string) => onChange(rows.map((r, n) => (n === i ? v.replace(/\s*\n\s*/g, " ") : r)).join("\n"));
+  return (
+    <View style={{ gap: space.sm }}>
+      <T v="label">{label}</T>
+      {rows.map((r, i) => (
+        <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
+          <TextInput
+            accessibilityLabel={rows.length > 1 ? `${label} ${i + 1}` : label}
+            value={r}
+            onChangeText={(v) => put(i, v)}
+            maxLength={160}
+            multiline
+            submitBehavior="blurAndSubmit"
+            autoFocus={added && i === rows.length - 1}
+            placeholder={i ? "" : placeholder}
+            placeholderTextColor={c.muted}
+            style={{ flex: 1, minHeight: 52, paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.md, borderWidth: 1.5, borderColor: error ? c.urgent : c.line, backgroundColor: c.card, color: c.ink, fontFamily: font.body, fontSize: 16, textAlignVertical: "center" }}
+          />
+          {(rows.length > 1 || r !== "") && <IconButton name="close" label={`Remove ${one} ${i + 1}`} color={c.muted} onPress={() => onChange(rows.filter((_, n) => n !== i).join("\n"))} />}
+        </View>
+      ))}
+      {rows.length < max && rows.at(-1)!.trim() !== "" && <Button quiet small icon="plus" title={`Add another ${one}`} style={{ alignSelf: "flex-start" }} onPress={() => (setAdded(true), onChange(`${value}\n`))} />}
     </View>
   );
 }

@@ -4,7 +4,7 @@ import { canChat, links, pair, visible } from "../../../../../../src/people.ts";
 import { isLive } from "../../../../../../src/pipeline/normalise.ts";
 import { database, readSite } from "../../../../../../src/store.ts";
 import { teams } from "../../../../../../src/teams.ts";
-import { lacks } from "../../../../../../src/shapes.ts";
+import { lacks, more } from "../../../../../../src/shapes.ts";
 import { brief, NOBODY, own } from "../../../../lib/api.ts";
 
 export const GET: APIRoute = async ({ params, locals }) => {
@@ -23,7 +23,7 @@ export const GET: APIRoute = async ({ params, locals }) => {
   const [yours, theirs] = self ? [[], []] : await Promise.all([teams(db).find({ owner: me._id, members: { $ne: them._id }, refused: { $ne: them._id } }).toArray(), teams(db).find({ owner: them._id, "invites.user": me._id }).toArray()]);
   const open = new Set(events.filter((e) => isLive(e, now)).map((e) => e.id));
   return own({
-    ...brief(them), about: them.about ?? them.github?.bio ?? null, time: them.time ?? null, achievements: them.achievements ?? [], site: them.site ?? null, open: !!them.open, linkedin: them.linkedin ?? null, github: them.github ?? null, contact: teammate ? them.contact : null, self,
+    ...brief(them), about: them.about ?? them.github?.bio ?? null, time: them.time ?? null, ...more(them), site: them.site ?? null, open: !!them.open, linkedin: them.linkedin ?? null, github: them.github ?? null, contact: teammate ? them.contact : null, self,
     ...(self && { lacks: lacks(them) }),
     lookingFor: (them.lookingFor ?? []).filter((id) => events.some((e) => e.id === id && isLive(e, now))),
     chat: !self && !!(await canChat(db, me, them._id)),

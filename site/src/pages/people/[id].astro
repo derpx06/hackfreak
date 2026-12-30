@@ -11,6 +11,7 @@ import { authConfig } from "../../../../src/auth.ts";
 import { isLive } from "../../../../src/pipeline/normalise.ts";
 import { canChat, links, pair, visible } from "../../../../src/people.ts";
 import { database, readSite } from "../../../../src/store.ts";
+import { LINES, PAGES } from "../../../../src/shapes.ts";
 import { teams } from "../../../../src/teams.ts";
 import { day } from "../../lib/view.ts";
 
@@ -34,6 +35,9 @@ const shared = them && !self ? await teams(db).find({ $or: [{ members: { $all: [
 const teammate = shared.some((t) => t.members.includes(me._id) && t.members.includes(them!._id));
 const wants = (them?.lookingFor ?? []).flatMap((id) => live.get(id) ?? []);
 const gh = them?.github;
+const ICONS = { achievements: "trophy", projects: "spark", experience: "flag", certificates: "shield" } as const;
+const list = new Intl.ListFormat("en-GB");
+const pages = them ? PAGES.filter((p) => them.pages?.[p.key] && !(p.key === "github" && them.github)) : [];
 const from = them ? [them.college, them.city].filter(Boolean).join(", ") : "";
 const name = them?.name ?? "";
 ---
@@ -52,7 +56,8 @@ const name = them?.name ?? "";
         <Avatar name={name} src={them.picture ?? gh?.avatar ?? null} size="large" />
         <div>
           <h1>{name}</h1>
-          {from && <p>{[from, them.year].filter(Boolean).join(", ")}</p>}
+          {them.headline && <p class="headline">{them.headline}</p>}
+          {from && <p>{[from, them.course, them.year].filter(Boolean).join(", ")}</p>}
           {them.roles && them.roles.length > 0 && <ul class="pills roles" aria-label="Roles">{them.roles.map((r) => <li>{r}</li>)}</ul>}
         </div>
       </header>
@@ -81,6 +86,13 @@ const name = them?.name ?? "";
             <ul class="pills">{them.skills.map((s) => <li>{s}</li>)}</ul>
           </section>
         )}
+        {(!!them.interests?.length || !!them.languages?.length) && (
+          <section>
+            <h2>A bit more</h2>
+            {!!them.interests?.length && <p>Likes to work on {list.format(them.interests)}.</p>}
+            {!!them.languages?.length && <p>Speaks {list.format(them.languages)}.</p>}
+          </section>
+        )}
 
         {(them.hacks || them.goal || them.time) && (
           <section>
@@ -93,13 +105,13 @@ const name = them?.name ?? "";
           </section>
         )}
 
-        {!!them.achievements?.length && (
+        {LINES.filter((l) => them[l.key]?.length).map((l, i) => (
           <section>
-            <h2>Achievements</h2>
-            <ul class="wins">{them.achievements.map((a) => <li><Icon name="trophy" />{a}</li>)}</ul>
-            <p class="small">In their own words. Ask them about it.</p>
+            <h2>{l.name}</h2>
+            <ul class="wins">{them[l.key]!.map((a) => <li><Icon name={ICONS[l.key]} />{a}</li>)}</ul>
+            {!i && <p class="small">In their own words. Ask them about it.</p>}
           </section>
-        )}
+        ))}
 
         <section>
           <h2>Looking for a team</h2>
@@ -130,9 +142,15 @@ const name = them?.name ?? "";
           </section>
         )}
 
+        {pages.length > 0 && (
+          <section>
+            <h2>Elsewhere</h2>
+            {pages.map((p) => <p><a class="linkedin" href={them.pages![p.key]} target="_blank" rel="noopener noreferrer nofollow"><Icon name="link" />{p.name}: {them.pages![p.key]!.replace("https://", "")}</a></p>)}
+          </section>
+        )}
         {them.site && (
           <section>
-            <h2>GitHub or portfolio</h2>
+            <h2>Portfolio</h2>
             <p><a class="linkedin" href={them.site} target="_blank" rel="noopener noreferrer nofollow"><Icon name="link" />{them.site.replace(/^https:\/\/(www\.)?|\/$/g, "")}</a></p>
           </section>
         )}

@@ -82,7 +82,11 @@ details.start:not([open]) { padding-bottom: .5rem; }
 .danger p { margin: 0; color: var(--muted); }
 
 /* the profile is one narrow column */
-main:has(> .danger) { max-width: 40rem; }
+main:has(> .signout, > .danger) { max-width: 40rem; }
+.more-sites { display: grid; gap: 1.25rem; }
+.more-sites:not([open]) { gap: 0; }
+.more-sites summary { min-height: 2.75rem; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+.more-sites label + label { margin-top: 1.25rem; }
 
 /* the four views of teammates */
 .tabs { display: flex; gap: .25rem; max-width: 100%; margin-top: .75rem; padding: .25rem; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; }

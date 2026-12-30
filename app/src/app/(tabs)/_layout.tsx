@@ -25,14 +25,14 @@ function Pill({ on, children }: { on: boolean; children: ReactNode }) {
 
 export default function TabLayout() {
   const c = useColors();
-  const { wide: rail } = useFrame();
+  const { wide: rail, short, width } = useFrame();
   const { saved } = useData();
   const { inbox } = useAccount();
   const inset = useSafeAreaInsets();
   // on a phone the bar stands on the bottom edge, and the list runs on behind its glass
   const bar = rail
     ? { backgroundColor: c.card, borderRightWidth: 0, minWidth: RAIL, paddingHorizontal: 4 }
-    : { position: "absolute" as const, height: BAR + inset.bottom, paddingBottom: inset.bottom, paddingTop: 9, paddingHorizontal: 8, borderTopWidth: 0, backgroundColor: "transparent", elevation: 0 };
+    : { position: "absolute" as const, height: BAR + inset.bottom, paddingBottom: inset.bottom, paddingTop: 9, paddingHorizontal: 2, borderTopWidth: 0, backgroundColor: "transparent", elevation: 0 };
   return (
     <Tabs
       screenOptions={{
@@ -46,7 +46,9 @@ export default function TabLayout() {
         tabBarVariant: rail ? "material" : "uikit",
         tabBarLabelPosition: "below-icon",
         tabBarStyle: bar,
-        tabBarLabelStyle: { fontFamily: font.strong, fontSize: 12, marginTop: 4 },
+        tabBarLabelStyle: { fontFamily: font.strong, fontSize: rail ? 12 : width < 360 ? 10 : 11, marginTop: 4, marginHorizontal: 0, ...(width < 360 && { letterSpacing: -0.3 }) },
+        // five names have to fit beside each other on a small phone, and five icons under each other on one held sideways
+        ...(rail ? short && { tabBarShowLabel: false } : { tabBarItemStyle: { paddingHorizontal: 0 }, tabBarAllowFontScaling: false }),
         tabBarHideOnKeyboard: true,
       }}
     >
@@ -62,6 +64,11 @@ export default function TabLayout() {
           </Pop>
         </Pill>
       ), ...(saved.length > 0 && { tabBarBadge: saved.length, tabBarBadgeStyle: { backgroundColor: c.accent, color: c.accentInk } }) }} />
+      <Tabs.Screen name="community" options={{ title: "Community", ...(!rail && { tabBarBackground: () => <Glass key="community" of="community" /> }), tabBarIcon: ({ color, focused }) => (
+        <Pill on={focused}>
+          <Icon name="community" color={String(color)} size={21} />
+        </Pill>
+      ) }} />
       <Tabs.Screen name="people" options={{ title: "People", ...(!rail && { tabBarBackground: () => <Glass key="people" of="people" /> }), tabBarIcon: ({ color, focused }) => (
         <Pill on={focused}>
           <Pop when={inbox}>

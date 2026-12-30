@@ -3,7 +3,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { KeyboardAvoidingView, Linking, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { brief, GitHub } from "../../../../src/shapes.ts";
+import { LINES, PAGES, type brief, type GitHub, type More } from "../../../../src/shapes.ts";
 import { useAccount } from "@/account";
 import { get, Refused, words } from "@/api";
 import { Aurora } from "@/components/aurora";
@@ -17,7 +17,9 @@ import { useData } from "@/data";
 import { Enter } from "@/motion";
 import { radius, space, useColors } from "@/theme";
 
-type Profile = ReturnType<typeof brief> & { about: string | null; time: string | null; achievements: string[]; site: string | null; open: boolean; lacks?: string[]; linkedin: string | null; github: GitHub | null; contact: string | null; self: boolean; lookingFor: string[]; chat: boolean; hello: "asked" | "asks" | null; note: string; yours: { team: string; event: string; eventTitle: string; state: "open" | "invited" | "asks"; note: string }[]; invites: { team: string; eventTitle: string; note: string }[] };
+type Profile = ReturnType<typeof brief> & More & { about: string | null; time: string | null; site: string | null; open: boolean; lacks?: string[]; linkedin: string | null; github: GitHub | null; contact: string | null; self: boolean; lookingFor: string[]; chat: boolean; hello: "asked" | "asks" | null; note: string; yours: { team: string; event: string; eventTitle: string; state: "open" | "invited" | "asks"; note: string }[]; invites: { team: string; eventTitle: string; note: string }[] };
+
+const ICONS = { achievements: "trophy", projects: "spark", experience: "flag", certificates: "shield" } as const;
 
 export default function Person() {
   const c = useColors();
@@ -56,6 +58,7 @@ export default function Person() {
   const wants = p.lookingFor.flatMap((x) => events.find((e) => e.id === x) ?? []);
   const panel = { padding: space.lg, gap: space.md, borderRadius: radius.lg, backgroundColor: c.card, boxShadow: c.low };
   const first = p.name.split(" ")[0];
+  const pages = PAGES.filter((x) => p.pages[x.key] && !(x.key === "github" && p.github));
 
   return (
     <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={inset.top + 56} style={{ flex: 1, backgroundColor: c.bg }}>
@@ -66,7 +69,8 @@ export default function Person() {
           <Avatar name={p.name} src={p.picture} size={104} />
           <View style={{ alignItems: "center", gap: 2 }}>
             <T v="display" style={{ textAlign: "center" }} accessibilityRole="header">{p.name}</T>
-            {(p.college || p.year || p.city) && <T tone="muted" style={{ textAlign: "center" }}>{[p.college, p.year, p.city].filter(Boolean).join(", ")}</T>}
+            {p.headline && <T v="title" style={{ textAlign: "center", paddingBottom: 2 }}>{p.headline}</T>}
+            {(p.college || p.course || p.year || p.city) && <T tone="muted" style={{ textAlign: "center" }}>{[p.college, p.course, p.year, p.city].filter(Boolean).join(", ")}</T>}
           </View>
           {p.roles.length > 0 && <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: space.sm }}>{p.roles.map((r) => <Tag key={r} title={r} tone="accent" />)}</View>}
         </Enter>
@@ -129,21 +133,24 @@ export default function Person() {
               : <Button quiet title={`Invite ${first}`} onPress={() => reach({ do: "invite", team: t.team })} />}
             </View>
           ))}
-          {(p.linkedin || p.github || p.contact || p.site) && (
+          {(p.linkedin || p.github || p.contact || p.site || pages.length > 0) && (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
               {p.linkedin && <Button quiet icon="linkedin" title="LinkedIn" style={{ flexGrow: 1 }} onPress={() => Linking.openURL(p.linkedin!)} />}
               {p.github && <Button quiet icon="globe" title="GitHub" style={{ flexGrow: 1 }} onPress={() => Linking.openURL(`https://github.com/${p.github!.login}`)} />}
+              {pages.map((x) => <Button key={x.key} quiet icon="link" title={x.name} style={{ flexGrow: 1 }} onPress={() => Linking.openURL(p.pages[x.key]!)} />)}
               {p.site && <Button quiet icon="link" title={new URL(p.site).hostname.replace(/^www\./, "")} style={{ flexGrow: 1 }} onPress={() => Linking.openURL(p.site!)} />}
               {p.contact && <Button quiet icon="person" title="Contact link" style={{ flexGrow: 1 }} onPress={() => Linking.openURL(p.contact!)} />}
             </View>
           )}
         </Enter>
 
-        {(p.about || p.skills.length > 0) && (
+        {(p.about || p.skills.length > 0 || p.interests.length > 0 || p.languages.length > 0) && (
           <Enter order={2} style={panel}>
             <T v="title" accessibilityRole="header">About</T>
             {p.about && <T selectable>{p.about}</T>}
             {p.skills.length > 0 && <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>{p.skills.map((s) => <Tag key={s} title={s} />)}</View>}
+            {p.interests.length > 0 && <T tone="muted">Likes to work on {new Intl.ListFormat("en-GB").format(p.interests)}.</T>}
+            {p.languages.length > 0 && <T tone="muted">Speaks {new Intl.ListFormat("en-GB").format(p.languages)}.</T>}
           </Enter>
         )}
 
@@ -160,18 +167,18 @@ export default function Person() {
           </View>
         )}
 
-        {p.achievements.length > 0 && (
-          <View style={panel}>
-            <T v="title" accessibilityRole="header">Achievements</T>
-            {p.achievements.map((a) => (
+        {LINES.filter((l) => p[l.key].length > 0).map((l, i) => (
+          <View key={l.key} style={panel}>
+            <T v="title" accessibilityRole="header">{l.name}</T>
+            {p[l.key].map((a) => (
               <View key={a} style={{ flexDirection: "row", gap: space.md }}>
-                <View style={{ paddingTop: 2 }}><Icon name="trophy" size={18} color={c.ink} /></View>
+                <View style={{ paddingTop: 2 }}><Icon name={ICONS[l.key]} size={18} color={c.ink} /></View>
                 <T style={{ flex: 1 }} selectable>{a}</T>
               </View>
             ))}
-            <T v="small" tone="muted">In their own words. Ask about it when you chat.</T>
+            {!i && <T v="small" tone="muted">In their own words. Ask about it when you chat.</T>}
           </View>
-        )}
+        ))}
 
         {wants.length > 0 && (
           <View style={panel}>

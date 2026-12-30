@@ -29,9 +29,9 @@ const email = process.env.SUPPORT_EMAIL;
     <ul>
       <li>your account number with them, your name and your picture;</li>
       <li>from GitHub, also your username, bio, public repositories and their languages;</li>
-      <li>what you type on your profile: college, city, year (your city also gives a rough distance to others; where you are yourself is never kept), roles, skills, about, achievements, how you do hackathons, LinkedIn, portfolio and contact links;</li>
+      <li>what you type on your profile: college, course, city, year (your city also gives a rough distance to others; where you are yourself is never kept), roles, skills, headline, about, interests, languages, achievements, projects, experience, certificates, how you do hackathons, and your LinkedIn, GitHub, X, portfolio, contact and other links;</li>
       <li>the time you confirmed being 18 or older;</li>
-      <li>your teams, hellos, messages, votes, comments, blocks and reports;</li>
+      <li>your teams, hellos, messages, votes, comments, community posts, replies and likes, blocks and reports;</li>
       <li>a scrambled copy of your sign-in key, which runs out after 30 days.</li>
     </ul>
     <p>We never receive your password, and we do not keep an email address or a key to your Google or GitHub account.</p>
@@ -40,7 +40,8 @@ const email = process.env.SUPPORT_EMAIL;
     <ul>
       <li><b>Your profile</b> is listed to signed-in people while you are looking for a team, for any hackathon or chosen ones. Outside the list, people you have a hello, invite, request or team with can open it, and so can anyone who sees a team you started that still has room.</li>
       <li><b>Your contact link</b> is shown only to people on the same team as you.</li>
-      <li><b>Comments</b> are public. Your name and picture beside them are shown only to signed-in people who are 18 or older; everyone else sees "A student". Votes are shown only as totals.</li>
+      <li><b>Comments</b> are public. Your name and picture beside them are shown only between people who both have a profile; everyone else sees "A student". Votes are shown only as totals.</li>
+      <li><b>Community posts and replies</b> are shown to signed-in people. Your name follows the same rule: without a profile you are "A student". Likes are shown only as totals.</li>
       <li><b>Messages</b> are for the two of you, but they are not end-to-end encrypted: whoever runs {name} can read them. If one of you reports the other, your last 30 messages together are attached to the report.</li>
     </ul>
 
@@ -57,8 +58,8 @@ const email = process.env.SUPPORT_EMAIL;
     <p>Two, and only for signing in: one lasts ten minutes while you sign in, the other keeps you signed in for 30 days.</p>
 
     <h2 id="delete">Delete your account</h2>
-    <p>In the app, open <b>People</b>, tap your picture, then <b>Delete my account</b>. On the website, <a href="/profile">open your profile</a> and choose the same. It happens at once and cannot be undone.</p>
-    <p>This deletes your profile, sign-ins, hellos, messages, votes, comments and any team you started. Reports made about you, and blocks others made against you, stay so that people remain safe. Backups, if any, may hold a copy until they are replaced.</p>
+    <p>In the app, open <b>Settings</b> and choose <b>Delete my account</b> at the bottom. On the website, <a href="/delete-account">use this page</a>. It happens at once and cannot be undone.</p>
+    <p>This deletes your profile, sign-ins, hellos, messages, votes, comments, community posts and any team you started. Reports made about you, and blocks others made against you, stay so that people remain safe. Backups, if any, may hold a copy until they are replaced.</p>
 
     <h2>Your rights</h2>
     <p>You can see and correct your data on your profile at any time. For a copy of it, a question or a complaint, {email ? <>write to <a href={`mailto:${email}`}>{email}</a></> : <><a href={`${repo}/issues`} rel="noopener noreferrer" target="_blank">open an issue</a>. Issues are public, so leave personal details out</>}.</p>

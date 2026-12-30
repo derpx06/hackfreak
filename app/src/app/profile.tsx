@@ -1,18 +1,17 @@
-/** The person's own profile: what others see, who may see it, and the way out. */
+/** The person's own profile: what others see, and who may see it. */
 import { router } from "expo-router";
 import { useRef, useState, type ComponentRef } from "react";
-import { Alert, KeyboardAvoidingView, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAccount, type Me } from "@/account";
-import { words } from "@/api";
 import { Aurora } from "@/components/aurora";
-import { Avatar, Field, Switch } from "@/components/form";
+import { Avatar, Field, Lines, Switch } from "@/components/form";
 import { SignIn, Small } from "@/components/sign-in";
 import { say, sorry } from "@/components/snack";
 import { cityHere } from "@/near-me";
-import { Button, Chip, Icon, T, Tap } from "@/components/ui";
+import { Button, Chip, T } from "@/components/ui";
 import { useData } from "@/data";
-import { GOALS, HACKS, lacks, MAX_ACHIEVEMENTS, PROFILE_PARTS, ROLES, TIMES, YEARS } from "../../../src/shapes.ts";
+import { GOALS, HACKS, INTERESTS, lacks, LINES, PAGES, PROFILE_PARTS, ROLES, TIMES, YEARS, type LineKey, type PageKey, type Pages } from "../../../src/shapes.ts";
 import { Glide } from "@/motion";
 import { done } from "@/touch";
 import { radius, space, useColors } from "@/theme";
@@ -28,26 +27,31 @@ const OFTEN: Record<string, string[]> = {
   Hardware: ["Arduino", "IoT", "C++"],
 };
 
+const bare = (url: string) => url.replace("https://", "");
+const list = (typed: string, by: string) => typed.split(by).filter((s) => s.trim());
+
 function Form({ me }: { me: Me }) {
   const c = useColors();
   const inset = useSafeAreaInsets();
-  const { save, act, reload, remove, blocked } = useAccount();
+  const { save, act, reload, blocked } = useAccount();
   const { events } = useData();
-  const [f, setF] = useState({ college: me.college ?? "", city: me.city ?? "", about: me.about ?? "", skills: me.skills.join(", "), linkedin: me.linkedin ?? "", contact: me.contact ?? "", site: me.site ?? "", achievements: me.achievements.join("\n"), year: me.year ?? "", hacks: me.hacks ?? "", goal: me.goal ?? "", time: me.time ?? "" });
-  // somebody new starts with what a team must know; the rest is there for who wants it
-  const [full, setFull] = useState(me.ready);
+  const [f, setF] = useState({ college: me.college ?? "", city: me.city ?? "", about: me.about ?? "", skills: me.skills.join(", "), linkedin: bare(me.linkedin ?? "").replace("www.", ""), contact: me.contact ?? "", site: me.site ?? "", headline: me.headline ?? "", course: me.course ?? "", languages: me.languages.join(", "), year: me.year ?? "", hacks: me.hacks ?? "", goal: me.goal ?? "", time: me.time ?? "" });
+  const [rows, setRows] = useState(() => Object.fromEntries(LINES.map((l) => [l.key, me[l.key].join("\n")])) as Record<LineKey, string>);
+  const [pages, setPages] = useState<Pages>(() => Object.fromEntries(Object.entries(me.pages).map(([k, url]) => [k, bare(url)])));
+  // the two most students have; the rest wait as chips until they are wanted
+  const [sites, setSites] = useState<PageKey[]>(() => PAGES.map((p) => p.key).filter((k) => k === "x" || (k === "github" && !me.github) || me.pages[k]));
+  const [interests, setInterests] = useState(me.interests);
   const [roles, setRoles] = useState(me.roles);
   const [open, setOpen] = useState(me.open || !me.ready);
   const [adult, setAdult] = useState(me.ready);
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const [sure, setSure] = useState(false);
   const page = useRef<ComponentRef<typeof ScrollView>>(null);
   const box = (key: keyof typeof f) => ({ value: f[key], onChangeText: (v: string) => setF((now) => ({ ...now, [key]: v })) });
   const wrong = (word: string) => errors.some((e) => e.startsWith(word));
   const known = new Set(f.skills.toLowerCase().split(",").map((s) => s.trim()));
   const offer = [...new Set([...(me.github?.languages ?? []), ...roles.flatMap((r) => OFTEN[r] ?? [])])].filter((l) => !known.has(l.toLowerCase())).slice(0, 10);
-  const missing = lacks({ ...me, ...f, roles, skills: f.skills.split(",").filter((s) => s.trim()), achievements: f.achievements.split("\n").filter((s) => s.trim()) });
+  const missing = lacks({ ...me, ...f, languages: [], roles, skills: list(f.skills, ","), achievements: list(rows.achievements, "\n"), projects: list(rows.projects, "\n"), pages });
   const there = PROFILE_PARTS - missing.length;
   const one = (label: string, key: "year" | "hacks" | "goal" | "time", from: readonly string[]) => (
     <View style={{ gap: space.md }}>
@@ -68,7 +72,7 @@ function Form({ me }: { me: Me }) {
   const send = async () => {
     if (busy) return;
     setBusy(true);
-    const found = await save({ ...f, roles, lookingFor: me.lookingFor, ...(open && { open: "on" }), ...(adult && { adult: "on" }) });
+    const found = await save({ ...f, ...rows, pages, interests, roles, lookingFor: me.lookingFor, ...(open && { open: "on" }), ...(adult && { adult: "on" }) });
     setBusy(false);
     setErrors(found);
     if (found.length) return page.current?.scrollTo({ y: 0, animated: true });
@@ -95,7 +99,7 @@ function Form({ me }: { me: Me }) {
 
         <View style={[panel, { gap: space.md }]}>
           <View style={{ flexDirection: "row", alignItems: "baseline" }}>
-            <T v="title" style={{ flex: 1 }}>{!missing.length ? "Your profile is complete" : there >= 7 ? "A strong profile" : there >= 4 ? "A good start" : "Tell teams what you bring"}</T>
+            <T v="title" style={{ flex: 1 }}>{!missing.length ? "Your profile is complete" : there >= 8 ? "A strong profile" : there >= 4 ? "A good start" : "Tell teams what you bring"}</T>
             <T v="label" tone="accent" style={{ fontVariant: ["tabular-nums"] }}>{there} of {PROFILE_PARTS}</T>
           </View>
           <View style={{ height: 8, borderRadius: 4, overflow: "hidden", backgroundColor: c.raised }}>
@@ -120,45 +124,59 @@ function Form({ me }: { me: Me }) {
             </View>
           )}
           <Field label="College" {...box("college")} maxLength={80} error={wrong("College")} autoCapitalize="words" />
+          <Field label="Course" {...box("course")} maxLength={80} placeholder="B.Tech, Computer Engineering" error={wrong("Course")} autoCapitalize="words" />
           {one("Year", "year", YEARS)}
           <Field label="City" {...box("city")} maxLength={60} error={wrong("City")} autoCapitalize="words" note="For finding people near you. Others see the city, never where you are." />
           <Button quiet icon="locate" title={finding ? "Finding your city" : "Use the city I am in"} onPress={findCity} />
         </View>
 
-        {!full ? (
-          <Tap flat onPress={() => setFull(true)} label="Add more to your profile" style={[panel, { flexDirection: "row", alignItems: "center", backgroundColor: c.soft }]}>
-            <Icon name="trophy" color={c.ink} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <T v="title">Make it a serious profile</T>
-              <T v="small" tone="muted">Optional: experience, achievements, LinkedIn, GitHub. You can add these later too.</T>
-            </View>
-            <Icon name="arrow" color={c.ink} size={18} />
-          </Tap>
-        ) : (
-          <>
-            <View style={panel}>
-              <T v="headline" accessibilityRole="header">You at a hackathon</T>
-              {one("Hackathons so far", "hacks", HACKS)}
-              {one("Why you go", "goal", GOALS)}
-              {one("Time you can give", "time", TIMES)}
-            </View>
-            <View style={panel}>
-              <View style={{ gap: 2 }}>
-                <T v="headline" accessibilityRole="header">Show your work</T>
-                <T v="small" tone="muted">All optional. It is what people look at before they say yes.</T>
-              </View>
-              <Field label="About you" {...box("about")} maxLength={300} multiline placeholder="What you have built, and what you want to build next" error={wrong("About")} />
-              <Field label="Achievements" {...box("achievements")} maxLength={800} multiline placeholder={"Won a college hackathon with a bus app\nBuilt a mess-menu app that 400 students use"} note={`One to a line, up to ${MAX_ACHIEVEMENTS}. Wins, projects, open source, anything you are proud of.`} error={wrong("Achievements")} />
-              <Field label="LinkedIn" {...box("linkedin")} maxLength={200} placeholder="linkedin.com/in/your-name" error={wrong("LinkedIn")} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
-              <Field label="GitHub or portfolio" {...box("site")} maxLength={200} placeholder="github.com/your-name" error={wrong("GitHub")} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
-              <Field label="Contact link" {...box("contact")} maxLength={200} placeholder="https://" note="WhatsApp, Telegram or Discord. Only people on the same team as you see this." error={wrong("Contact")} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
-            </View>
-          </>
-        )}
-
         <View style={[panel, { gap: space.sm }]}>
           <Switch title="Publish my profile" note="Signed-in students can find you, say hi and invite you. Switch it off at any time." on={open} onPress={() => setOpen(!open)} />
           {!me.ready && <Switch box title="I am 18 or older" note="Meeting strangers for a team is only for adults. Everything else in the app works without it." on={adult} onPress={() => setAdult(!adult)} />}
+        </View>
+
+        <View style={{ gap: 2, paddingTop: space.sm }}>
+          <T v="title" accessibilityRole="header">Make it stand out</T>
+          <T tone="muted">Everything from here on is optional. Fill in what you have, and come back for the rest.</T>
+        </View>
+
+        <View style={panel}>
+          <T v="headline" accessibilityRole="header">About you</T>
+          <Field label="Headline" {...box("headline")} maxLength={100} placeholder="Backend developer who likes maps and buses" error={wrong("Headline")} />
+          <Field label="About you" {...box("about")} maxLength={300} multiline placeholder="What you have built, and what you want to build next" error={wrong("About")} />
+          <View style={{ gap: space.md }}>
+            <T v="label">What you like to work on</T>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+              {INTERESTS.map((i) => <Chip key={i} title={i} on={interests.includes(i)} onPress={() => setInterests(interests.includes(i) ? interests.filter((x) => x !== i) : [...interests, i])} />)}
+            </View>
+          </View>
+          <Field label="Languages you speak" {...box("languages")} maxLength={200} placeholder="Marathi, Hindi, English" error={wrong("Languages")} autoCapitalize="words" />
+        </View>
+
+        <View style={panel}>
+          <T v="headline" accessibilityRole="header">You at a hackathon</T>
+          {one("Hackathons so far", "hacks", HACKS)}
+          {one("Why you go", "goal", GOALS)}
+          {one("Time you can give", "time", TIMES)}
+        </View>
+
+        <View style={[panel, { gap: space.xl }]}>
+          <T v="headline" accessibilityRole="header">Show your work</T>
+          {LINES.map((l) => <Lines key={l.key} label={l.name} one={l.one} max={l.max} placeholder={l.hint} value={rows[l.key]} onChange={(v) => setRows((now) => ({ ...now, [l.key]: v }))} error={wrong(l.name)} />)}
+        </View>
+
+        <View style={panel}>
+          <View style={{ gap: 2 }}>
+            <T v="headline" accessibilityRole="header">Find me online</T>
+            <T v="small" tone="muted">Your name on the site is enough, or paste the address.{me.github ? ` GitHub is already there as @${me.github.login}.` : ""}</T>
+          </View>
+          <Field label="LinkedIn" {...box("linkedin")} maxLength={200} placeholder="linkedin.com/in/your-name" error={wrong("LinkedIn")} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
+          {PAGES.filter((p) => sites.includes(p.key)).map((p) => <Field key={p.key} label={p.name} value={pages[p.key] ?? ""} onChangeText={(v) => setPages((now) => ({ ...now, [p.key]: v }))} maxLength={200} placeholder={`${p.at}your-name`} error={wrong(`${p.name}:`)} autoCapitalize="none" autoCorrect={false} keyboardType="url" />)}
+          <Field label="Portfolio or website" {...box("site")} maxLength={200} placeholder="your-name.dev" error={wrong("Portfolio")} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+            {PAGES.filter((p) => !sites.includes(p.key) && !(p.key === "github" && me.github)).map((p) => <Chip key={p.key} icon="plus" title={p.name} onPress={() => setSites([...sites, p.key])} />)}
+          </View>
+          <Field label="Contact link" {...box("contact")} maxLength={200} placeholder="https://" note="WhatsApp, Telegram or Discord. Only people on the same team as you see this." error={wrong("Contact")} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
         </View>
 
         {me.ready && <Button quiet icon="person" title="See your profile as others do" onPress={() => router.push({ pathname: "/person/[id]", params: { id: me.id } })} />}
@@ -177,15 +195,6 @@ function Form({ me }: { me: Me }) {
           </View>
         )}
 
-        <View style={[panel, { gap: space.sm }]}>
-          {sure ? (
-            <View style={{ gap: space.sm, paddingTop: space.sm }}>
-              <T v="small">This deletes your profile, chats, votes, comments and any team you started. It cannot be undone.</T>
-              <Button danger title="Delete everything" onPress={() => remove().then(() => (say("Your account and everything in it is deleted."), router.dismissTo("/people")), (e) => Alert.alert("Not deleted", words(e)))} />
-              <Button quiet title="Keep my account" onPress={() => setSure(false)} />
-            </View>
-          ) : <Button quiet title="Delete my account" onPress={() => setSure(true)} />}
-        </View>
         <Small />
       </ScrollView>
       <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: inset.bottom + space.md, borderTopWidth: 1, borderColor: c.edge, alignItems: "center" }}>

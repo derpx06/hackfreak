@@ -57,12 +57,13 @@ it("counts one vote per person, which can be changed and taken back", async () =
 
 it("takes contact details out of comments, and shows names only to people with a profile", async () => {
   const [asha, ravi] = [await person("asha"), await person("ravi", false)];
-  expect(await say(ravi, { do: "comment", text: "hello" })).toBe("profile");
+  expect(await say(ravi, { do: "comment", text: "hello" })).toBe("commented"); // no profile needed
   expect(await say(asha, { do: "comment", text: "Went last year, great mentors. Call 98765 43210 or https://spam.example/x me@mail.com" })).toBe("commented");
   expect(await say(asha, { do: "comment", text: "  https://only.a.link/ " })).toBe("empty");
   expect(await say(asha, { do: "comment", text: "x".repeat(501) })).toBe("empty");
-  const seen = (await talk(db, asha, open)).comments;
-  expect(seen).toHaveLength(1);
+  const seen = (await talk(db, asha, open)).comments.sort((a, b) => Number(b.mine) - Number(a.mine));
+  expect(seen).toHaveLength(2);
+  expect(seen.find((c) => c.text === "hello")).toMatchObject({ name: "A student", user: null }); // ravi has no profile
   expect(seen[0]).toMatchObject({ name: "asha", mine: true });
   expect(seen[0]!.text).toMatch(/^Went last year, great mentors/);
   expect(seen[0]!.text).not.toMatch(/98765|spam|@/);

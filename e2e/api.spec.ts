@@ -120,3 +120,23 @@ test("lets two people meet, chat, vote and comment from the app, and nobody else
   await asha.end("session");
   expect((await asha.get("me")).me).toBeNull();
 });
+
+test("lets somebody without a profile ask the community, and pick the best answer", async ({ browser, request }) => {
+  const run = `${test.info().project.name}-${Math.random().toString(36).replace(/[^a-z]/g, "").slice(0, 6)}`;
+  const [asha, ravi] = [await phone(browser, `asha-${run}`), await phone(browser, `ravi-${run}`)];
+  const event = (await (await request.get("/api/v1/events")).json()).events[0].id;
+  expect((await asha.act({ do: "post", topic: "Question", text: `What do I bring? ${run}`, event })).fine).toBe(true);
+  const post = (await ravi.get(`community?event=${event}`)).posts.find((p: { text: string }) => p.text.endsWith(run));
+  expect(post).toMatchObject({ name: "A student", user: null, topic: "Question", replies: 0 });
+  expect((await ravi.get("community")).rooms).toEqual(expect.arrayContaining([expect.objectContaining({ id: event })]));
+  expect((await ravi.act({ do: "reply", id: post.id, text: "A charger" })).fine).toBe(true);
+  const reply = (await asha.get(`community/${post.id}`)).replies[0];
+  expect((await ravi.act({ do: "best", id: reply.id })).fine).toBe(false);
+  expect((await asha.act({ do: "best", id: reply.id })).fine).toBe(true);
+  expect((await ravi.act({ do: "like", id: post.id, on: true })).fine).toBe(true);
+  expect((await ravi.get(`community/${post.id}`)).post).toMatchObject({ best: reply.id, likes: 1, liked: true });
+  for (const path of ["community", `community/${post.id}`]) expect((await request.get(`/api/v1/${path}`)).status()).toBe(401);
+  await asha.end("me");
+  expect((await ravi.get(`community/${post.id}`)).error).toBeTruthy();
+  await ravi.end("me");
+});

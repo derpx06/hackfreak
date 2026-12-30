@@ -98,7 +98,8 @@ test("two students find each other: create, ask, accept, then contacts show", as
   await owner.getByRole("button", { name: "Take requests again" }).click();
   await owner.getByRole("link", { name: "Your profile" }).click();
   await accessible(owner);
-  await owner.getByText("Delete my account").first().click();
+  await owner.goto("/delete-account");
+  await accessible(owner);
   await owner.getByLabel("Yes, delete everything").check();
   await owner.getByRole("button", { name: "Delete my account" }).click();
   await expect(owner.getByRole("status")).toContainText("is deleted");

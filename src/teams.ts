@@ -5,7 +5,7 @@ import { z } from "zod";
 import { cityName, clean, isLive } from "./pipeline/normalise.ts";
 import type { Hackathon } from "./schema.ts";
 import { readCities } from "./store.ts";
-import { GOALS, HACKS, MAX_ACHIEVEMENTS, ROLES, TIMES, YEARS, type Card, type Person, type User } from "./shapes.ts";
+import { GOALS, HACKS, INTERESTS, LINES, PAGES, pageUrl, ROLES, TIMES, YEARS, type Card, type LineKey, type Pages, type Person, type User } from "./shapes.ts";
 
 export const DAILY_LIMIT = 20; // teams started, requests, invites and hellos sent, per person per India day
 export const MAX_SPOTS = 9; // when the event does not say its team size
@@ -48,7 +48,8 @@ export async function blockedWith(db: Db, id: string): Promise<Set<string>> {
 const text = (max: number) =>
   z.string().default("").transform((v) => v.replace(/\r\n/g, "\n")).pipe(z.string().max(max)).transform((v) => clean(v, max));
 // room above the form's 200: saved skills are shown again joined with ", "
-const skills = z.string().max(400).default("").transform((v) => [...new Set(v.split(",").flatMap((s) => clean(s, 30) ?? []))].slice(0, 10));
+const words = (max: number) => z.string().max(400).default("").transform((v) => [...new Set(v.split(",").flatMap((s) => clean(s, 30) ?? []))].slice(0, max));
+const skills = words(10);
 
 /** A personal LinkedIn page and nothing else, tidied to one shape. */
 export function linkedinUrl(value: string): string | null {
@@ -64,6 +65,9 @@ const contactUrl = z
   .max(200)
   .refine((v) => URL.canParse(v) && !new URL(v).username && !new URL(v).password)
   .transform((v) => new URL(v).href);
+
+/** One thing to a line. */
+const lines = (max: number) => z.string().max(max * 200).default("").transform((v) => v.split(/\r?\n/).flatMap((line) => clean(line, 160) ?? [])).pipe(z.array(z.string()).max(max));
 
 /** One of a list, or nothing. */
 const pick = (from: readonly string[]) => z.string().default("").refine((v) => !v || from.includes(v)).transform((v) => v || null);
@@ -87,13 +91,22 @@ const ProfileForm = z.object({
   hacks: pick(HACKS),
   goal: pick(GOALS),
   time: pick(TIMES),
-  // one to a line
-  achievements: z
-    .string()
-    .max(1000)
-    .default("")
-    .transform((v) => v.split(/\r?\n/).flatMap((line) => clean(line, 160) ?? []))
-    .pipe(z.array(z.string()).max(MAX_ACHIEVEMENTS)),
+  headline: text(100),
+  course: text(80),
+  languages: words(6),
+  interests: z.array(z.enum(INTERESTS)).default([]),
+  ...(Object.fromEntries(LINES.map((l) => [l.key, lines(l.max)])) as Record<LineKey, ReturnType<typeof lines>>),
+  // a name or an address for each site; a wrong one is named in the answer
+  pages: z.partialRecord(z.enum(PAGES.map((p) => p.key)), z.string().max(200)).default({}).transform((sent, ctx) => {
+    const kept: Pages = {};
+    for (const { key, name } of PAGES) {
+      if (!sent[key]?.trim()) continue;
+      const url = pageUrl(key, sent[key]);
+      if (url) kept[key] = url;
+      else ctx.addIssue({ code: "custom", message: name, path: [key] });
+    }
+    return kept;
+  }),
   open: z.literal("on").optional().transform((v) => !!v),
   lookingFor: z.array(z.string().max(100)).max(20).default([]),
   adult: z.literal("on"),
@@ -106,12 +119,16 @@ const PROFILE_ERRORS: Record<string, string> = {
   roles: "Roles: pick from the list.",
   linkedin: "LinkedIn: your profile's address, like linkedin.com/in/your-name",
   contact: "Contact link: a full web address starting with https://",
-  site: "GitHub or portfolio: a web address, like github.com/your-name",
+  site: "Portfolio: a web address, like your-name.dev",
   year: "Year: pick from the list.",
   hacks: "Hackathons so far: pick from the list.",
   goal: "What you want: pick from the list.",
   time: "Time: pick from the list.",
-  achievements: "Achievements: five lines at most.",
+  headline: "Headline: 100 characters at most.",
+  course: "Course: 80 characters at most.",
+  languages: "Languages: a shorter list, please.",
+  interests: "Interests: pick from the list.",
+  ...Object.fromEntries(LINES.map((l) => [l.key, `${l.name}: up to ${l.max}, and a line or two for each.`])),
   lookingFor: "Too many hackathons picked.",
   adult: "Teams are only for people who are 18 or older. Tick the box to confirm.",
 };
@@ -119,7 +136,7 @@ const PROFILE_ERRORS: Record<string, string> = {
 /** Returns what is wrong, or nothing after saving. */
 export async function saveProfile(db: Db, id: string, form: Record<string, unknown>, now = new Date()): Promise<string[]> {
   const input = ProfileForm.safeParse(form);
-  if (!input.success) return [...new Set(input.error.issues.map((i) => PROFILE_ERRORS[String(i.path[0])]!))];
+  if (!input.success) return [...new Set(input.error.issues.map((i) => (i.path[0] === "pages" ? `${PAGES.find((p) => p.key === i.path[1])?.name ?? "Links"}: your name there, or the address of your page.` : PROFILE_ERRORS[String(i.path[0])]!)))];
   const { adult, ...profile } = input.data;
   // "Bangalore" and "bengaluru" are one place; its middle is what "near me" measures from
   const known = cityName(profile.city, readCities());
@@ -337,6 +354,7 @@ export async function deleteAccount(db: Db, id: string) {
   await db.collection("messages").deleteMany({ $or: [{ from: id }, { to: id }] });
   await db.collection("votes").deleteMany({ user: id });
   await db.collection("comments").deleteMany({ user: id });
+  await (await import("./community.ts")).forgetPosts(db, id);
   // blocks others made against them stay: signing up again must not undo those. Reports stay too.
   await blocks(db).deleteMany({ by: id });
   await db.collection("sessions").deleteMany({ user: id });
