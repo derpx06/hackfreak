@@ -35,8 +35,8 @@ export async function past(db: Db, name: string, now = new Date()): Promise<Hack
   if (typed.length < 2) return [];
   // ponytail: reads every day kept of the last year; keep one row per hackathon when this gets slow
   const rows = await db.collection("history").aggregate<{ last: HackBrief }>([
-    { $match: { endsAt: { $gt: new Date(now.getTime() - 365 * 86_400_000).toISOString() }, startsAt: { $lte: now.toISOString() }, title: { $regex: typed, $options: "i" } } },
-    { $sort: { day: -1 } }, { $group: { _id: "$id", last: { $first: "$$ROOT" } } }, { $sort: { "last.endsAt": -1 } }, { $limit: 8 },
+    { $match: { startsAt: { $gt: new Date(now.getTime() - 365 * 86_400_000).toISOString(), $lte: now.toISOString() }, title: { $regex: typed, $options: "i" } } },
+    { $sort: { day: -1 } }, { $group: { _id: "$id", last: { $first: "$$ROOT" } } }, { $sort: { "last.startsAt": -1 } }, { $limit: 8 },
   ]).toArray();
   return rows.map((r) => brief(r.last));
 }

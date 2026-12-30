@@ -1,6 +1,6 @@
 # Google Play: what to paste and what to answer
 
-Pictures are in `docs/play/`: `icon-512.png`, `feature-graphic.png`, five `phone-*.png`, five `tablet-*.png` (use them for both 7 and 10 inch).
+Pictures are in `docs/play/`: `icon-512.png`, `feature-graphic.png`, six `phone-*.png`, six `tablet-*.png` (use them for both 7 and 10 inch).
 They show posters that belong to the organisers and pretend people. Swap a poster if its organiser objects.
 
 ## Store listing
@@ -27,10 +27,11 @@ They show posters that belong to the organisers and pretend people. Swap a poste
 > • See who has the skills your team is missing
 > • Start a team, invite people and chat
 >
-> ASK THE COMMUNITY
-> • A room for each hackathon
-> • Ask a question and mark the best answer
-> • Show what you built
+> A ROOM FOR EVERY HACKATHON
+> • Say you are going, and see how many others are
+> • Ask about the rules, share a cab, test an idea before you build it
+> • Show what you built, and mark the answer that helped
+> • Read reviews from people who were there: organisation, mentors, judging, food
 >
 > Profiles, teams and chat are for people who are 18 or older. Hackzy is not run by the hackathons it lists: always confirm dates on the official page.
 
@@ -54,8 +55,8 @@ Collected: yes. Encrypted on the way: yes. People can ask for deletion: yes. Sol
 | Photos (the account picture's address) | yes | yes | App functionality |
 | Other personal info (college, course, links, skills) | yes | optional | App functionality |
 | Other in-app messages | yes | optional | App functionality |
-| Other user-generated content (posts, comments, teams) | yes | optional | App functionality |
-| App interactions (votes, likes) | yes | optional | App functionality |
+| Other user-generated content (posts, reviews, comments, teams) | yes | optional | App functionality |
+| App interactions (votes, likes, hackathons you say you are going to) | yes | optional | App functionality |
 | Approximate location | no: "Near me" stays on the phone | | |
 | Email address, contacts, precise location, device IDs | no | | |
 

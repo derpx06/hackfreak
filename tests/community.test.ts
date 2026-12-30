@@ -112,9 +112,10 @@ it("lets only the one who asked pick the best answer, which then comes first", a
 it("keeps a room open after registration closes, counts who is going, and takes reviews once it has begun", async () => {
   const [asha, ravi] = [await person("asha"), await person("ravi")];
   const day = (n: number) => new Date(NOW.getTime() + n * 86_400_000).toISOString();
-  const kept = (id: string, startsAt: string, endsAt: string) => db.collection("history").insertOne({ id, day: "2026-12-20", title: `Fest (${id})`, poster: null, city: "Pune", mode: "in-person", startsAt, endsAt, registrationDeadline: day(-9) });
+  const kept = (id: string, startsAt: string, endsAt: string | null) => db.collection("history").insertOne({ id, day: "2026-12-20", title: `Fest (${id})`, poster: null, city: "Pune", mode: "in-person", startsAt, endsAt, registrationDeadline: day(-9) });
   await kept("ended", day(-3), day(-1));
   await kept("running", day(-1), day(1));
+  await kept("open-ended", day(-6), null);
   await kept("later", day(4), day(5));
   expect([await press(asha, { do: "going", event: "running" }), await press(asha, { do: "going", event: "running" }), await press(ravi, { do: "going", event: "running" })]).toEqual(["going", "going", "going"]);
   expect([await press(asha, { do: "going", event: "ended" }), await press(asha, { do: "going", event: "made-up" })]).toEqual(["gone", "gone"]);
@@ -129,7 +130,7 @@ it("keeps a room open after registration closes, counts who is going, and takes 
   expect(await room(db, ravi, "ended", [])).toMatchObject({ reviews: 2, scores: { run: 4.5, food: 2 } });
   expect((await wall(db, ravi, { event: "ended" }, NOW)).posts[1]).toMatchObject({ scores: { run: 5, food: 2 } });
   expect((await past(db, "fest (e", NOW)).map((e) => e.id)).toEqual(["ended"]);
-  expect((await past(db, "fest", NOW)).map((e) => e.id)).toEqual(["running", "ended"]);
+  expect((await past(db, "fest", NOW)).map((e) => e.id)).toEqual(["running", "ended", "open-ended"]);
   await deleteAccount(db, "asha");
   expect((await room(db, ravi, "running", []))!.going).toBe(0);
 });
