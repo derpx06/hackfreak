@@ -5,6 +5,7 @@ import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RAIL } from "@/components/event-list";
 import { Glass } from "@/components/glass";
+import { Guard } from "@/components/guard";
 import { Icon } from "@/components/ui";
 import { useAccount } from "@/account";
 import { useData } from "@/data";
@@ -35,6 +36,7 @@ export default function TabLayout() {
     : { position: "absolute" as const, height: BAR + inset.bottom, paddingBottom: inset.bottom, paddingTop: 9, paddingHorizontal: 2, borderTopWidth: 0, backgroundColor: "transparent", elevation: 0 };
   return (
     <Tabs
+      screenLayout={({ children }) => <Guard>{children}</Guard>}
       screenOptions={{
         animation: "none", // tabs are neighbours: nothing slides
         lazy: false,

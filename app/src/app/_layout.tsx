@@ -10,6 +10,7 @@ import * as SystemUI from "expo-system-ui";
 import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Aurora } from "@/components/aurora";
+import { Guard } from "@/components/guard";
 import { Opening } from "@/components/opening";
 import { Snack } from "@/components/snack";
 import { AccountProvider, useAccount } from "@/account";
@@ -46,7 +47,7 @@ function Pages() {
   }, [ring, id, to, inside]);
   if (inside === null) return null;
   return (
-    <Stack screenOptions={{ headerShadowVisible: false, headerTitleStyle: { fontFamily: font.heading, fontSize: 17 }, headerTintColor: c.ink, headerBackground: () => <Aurora />, animation: calm ? "fade" : "ios_from_right", contentStyle: { backgroundColor: c.bg } }}>
+    <Stack screenLayout={({ children }) => <Guard>{children}</Guard>} screenOptions={{ headerShadowVisible: false, headerTitleStyle: { fontFamily: font.heading, fontSize: 17 }, headerTintColor: c.ink, headerBackground: () => <Aurora />, animation: calm ? "fade" : "ios_from_right", contentStyle: { backgroundColor: c.bg } }}>
       <Stack.Protected guard={inside}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: "Explore" }} />
         <Stack.Screen name="event/[id]" options={{ headerShown: false }} />

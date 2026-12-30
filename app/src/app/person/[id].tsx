@@ -19,6 +19,9 @@ import { radius, space, useColors } from "@/theme";
 
 type Profile = ReturnType<typeof brief> & More & { about: string | null; time: string | null; site: string | null; open: boolean; lacks?: string[]; linkedin: string | null; github: GitHub | null; contact: string | null; self: boolean; lookingFor: string[]; chat: boolean; hello: "asked" | "asks" | null; note: string; yours: { team: string; event: string; eventTitle: string; state: "open" | "invited" | "asks"; note: string }[]; invites: { team: string; eventTitle: string; note: string }[] };
 
+/** "a, b and c". Android's engine has no Intl.ListFormat, and a missing one closes the app. */
+const and = (words: string[]) => [words.slice(0, -1).join(", "), ...words.slice(-1)].filter(Boolean).join(" and ");
+
 const ICONS = { achievements: "trophy", projects: "spark", experience: "flag", certificates: "shield" } as const;
 
 export default function Person() {
@@ -79,7 +82,7 @@ export default function Person() {
           {p.self ? (
             <View style={panel}>
               <T v="label">This is how others see you.{!p.open && !p.lookingFor.length ? " It is not published yet." : ""}</T>
-              {!!p.lacks?.length && <T v="small" tone="muted">Add {new Intl.ListFormat("en-GB").format(p.lacks.slice(0, 3))} to stand out.</T>}
+              {!!p.lacks?.length && <T v="small" tone="muted">Add {and(p.lacks.slice(0, 3))} to stand out.</T>}
               <Button title="Edit your profile" onPress={() => router.push("/profile")} />
             </View>
           )
@@ -149,8 +152,8 @@ export default function Person() {
             <T v="title" accessibilityRole="header">About</T>
             {p.about && <T selectable>{p.about}</T>}
             {p.skills.length > 0 && <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>{p.skills.map((s) => <Tag key={s} title={s} />)}</View>}
-            {p.interests.length > 0 && <T tone="muted">Likes to work on {new Intl.ListFormat("en-GB").format(p.interests)}.</T>}
-            {p.languages.length > 0 && <T tone="muted">Speaks {new Intl.ListFormat("en-GB").format(p.languages)}.</T>}
+            {p.interests.length > 0 && <T tone="muted">Likes to work on {and(p.interests)}.</T>}
+            {p.languages.length > 0 && <T tone="muted">Speaks {and(p.languages)}.</T>}
           </Enter>
         )}
 
