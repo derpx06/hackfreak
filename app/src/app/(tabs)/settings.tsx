@@ -56,7 +56,7 @@ export default function Settings() {
   const foot = useFoot();
   const seen = useIsFocused();
   const { events, platforms, reminding, remind } = useData();
-  const { me, signOut, remove } = useAccount();
+  const { me, known, inside, reload, signOut, remove } = useAccount();
   const [sure, setSure] = useState(false);
   const [r, setR] = useState<Rules>(rules);
   const [people, setPeople] = useState(() => read("ring-people", true));
@@ -129,7 +129,8 @@ export default function Settings() {
                 <Line />
                 <Tap flat label="Sign out" onPress={() => signOut()} style={{ minHeight: 52, justifyContent: "center" }}><T v="label" tone="urgent">Sign out</T></Tap>
               </>
-            ) : <Row icon="person" title="Sign in" note="To find teammates, chat, vote and comment." onPress={() => router.push("/signin")} />}
+            ) : inside && !known ? <Row icon="person" title="Your account could not be loaded" note="You are still signed in. Tap to try again." onPress={reload} />
+            : <Row icon="person" title="Sign in" note="To find teammates, chat, vote and comment." onPress={() => router.push("/signin")} />}
           </Group>
 
           <Group title="Notifications">

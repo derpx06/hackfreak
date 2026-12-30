@@ -8,6 +8,7 @@ import { search } from "@web/view.ts";
 import { useAccount } from "@/account";
 import { Aurora } from "@/components/aurora";
 import { Avatar, Field } from "@/components/form";
+import { SignIn } from "@/components/sign-in";
 import { Button, Chip, T } from "@/components/ui";
 import { useData } from "@/data";
 import { space, useColors } from "@/theme";
@@ -47,7 +48,7 @@ export default function Write() {
     // what was typed stays until it is really up
     if (a?.fine) (router.canGoBack() ? router.back() : router.replace("/community"));
   };
-  if (!me) return null;
+  if (!me) return <ScrollView style={{ backgroundColor: c.bg }}><SignIn /></ScrollView>;
   return (
     <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={inset.top + 56} style={{ flex: 1, backgroundColor: c.bg }}>
       <Aurora />

@@ -1,4 +1,5 @@
 /** One source for colour, type, space and shape. The website's palette, layered the Material way: surfaces, not outlines. */
+import { useSyncExternalStore } from "react";
 import { Appearance, useColorScheme } from "react-native";
 import { write } from "./store";
 
@@ -37,7 +38,25 @@ const dark: typeof light = {
 export const TILES = ["#57536f", "#74505b", "#4a665b", "#4c617c", "#75603f", "#66546f", "#47656d", "#724f4b"];
 
 export type Colors = typeof light;
-export const useColors = (): Colors => (useColorScheme() === "dark" ? dark : light);
+/** How the app looks: as the phone does, or picked by hand. */
+export type Look = "phone" | "light" | "dark";
+let picked: Look = "phone";
+const watching = new Set<() => void>();
+const watch = (f: () => void) => (watching.add(f), () => void watching.delete(f));
+
+export function useColors(): Colors {
+  const phone = useColorScheme();
+  const look = useSyncExternalStore(watch, () => picked, () => picked);
+  // a look picked by hand is never asked of the system: Android tells the phone's own when it makes the window again
+  return (look === "phone" ? phone : look) === "dark" ? dark : light;
+}
+
+export function setLook(look: Look) {
+  picked = look;
+  write("theme", look);
+  Appearance.setColorScheme?.(look === "phone" ? "unspecified" : look);
+  watching.forEach((f) => f());
+}
 
 export const font = {
   display: "BricolageGrotesque_800ExtraBold",
@@ -65,10 +84,3 @@ export const radius = { sm: 10, md: 16, lg: 22, full: 999 };
 export const BAR = 66;
 /** Width, in dp, from which the app lays itself out for a tablet. */
 export const TABLET = 600;
-
-/** How the app looks: as the phone does, or picked by hand. */
-export type Look = "phone" | "light" | "dark";
-export function setLook(look: Look) {
-  write("theme", look);
-  Appearance.setColorScheme?.(look === "phone" ? "unspecified" : look);
-}
