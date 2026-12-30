@@ -38,8 +38,10 @@ function Pages() {
   useEffect(() => {
     if (!inside) return;
     if (typeof id === "string") router.push({ pathname: "/event/[id]", params: { id } });
-    // only our own notifications carry this, and only these two places
+    // only our own notifications carry this, and only these places
     else if (to === "/alerts") router.push("/alerts");
+    else if (to === "/community") router.dismissTo("/community");
+    else if (typeof to === "string" && /^\/post\/[\w-]+$/.test(to)) router.push({ pathname: "/post/[id]", params: { id: to.slice(6) } });
     else if (typeof to === "string" && to.startsWith("/people")) router.dismissTo({ pathname: "/people", params: { tab: "messages" } });
   }, [ring, id, to, inside]);
   if (inside === null) return null;

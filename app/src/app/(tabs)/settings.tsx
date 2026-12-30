@@ -152,7 +152,7 @@ export default function Settings() {
             {me && (
               <>
                 <Line />
-                <Switch title="Messages and requests" note="When a teammate writes or says hi." on={people && may} onPress={turnPeople} />
+                <Switch title="Messages and replies" note="When a teammate writes, or someone answers your post." on={people && may} onPress={turnPeople} />
               </>
             )}
             {rings && (

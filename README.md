@@ -72,6 +72,8 @@ JAVA_HOME=/usr/lib/jvm/java-17-openjdk ./gradlew app:bundleRelease \
 
 Play asks for a privacy policy and an address where an account can be deleted: `https://hackzy.in/privacy` and `https://hackzy.in/delete-account`. Set `SUPPORT_EMAIL` on the server to show a contact address on those pages; without it they point to the GitHub issues.
 
+The listing text, pictures and the answers to Play's forms are in `docs/play-store.md`.
+
 Google reviews the app behind its sign-in, so give them a test account under "App access" in the Play Console.
 
 ## Sign-in, teammates and chat

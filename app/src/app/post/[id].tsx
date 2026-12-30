@@ -19,7 +19,7 @@ export default function PostPage() {
   const c = useColors();
   const inset = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { me, act } = useAccount();
+  const { me, act, opened } = useAccount();
   const [found, setFound] = useState<Thread | null>(null);
   const [problem, setProblem] = useState<{ gone: boolean; text: string } | null>(null);
   const [text, setText] = useState("");
@@ -36,6 +36,10 @@ export default function PostPage() {
   useEffect(() => {
     load();
   }, [load]);
+  const last = found?.post.mine ? found.replies.reduce((at, r) => (r.at > at ? r.at : at), "") : "";
+  useEffect(() => {
+    if (last) opened(id, last);
+  }, [id, last]);
   const back = () => (router.canGoBack() ? router.back() : router.replace("/community"));
   const send = async () => {
     if (busy || !text.trim()) return;

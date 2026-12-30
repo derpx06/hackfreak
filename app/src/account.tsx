@@ -5,15 +5,15 @@ import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
-import type { Me } from "../../src/shapes.ts";
-import { keepWatch } from "./alerts";
+import type { Answered, Me } from "../../src/shapes.ts";
+import { keepWatch, unread } from "./alerts";
 import { call, carry, Refused, SITE, words } from "./api";
 import { say, sorry } from "@/components/snack";
-import { write } from "./store";
+import { read, write } from "./store";
 import { done, undone } from "./touch";
 
 export type { Me };
-type State = { ways: { google: boolean; github: boolean }; me: Me | null; inbox: number; blocked: { id: string; name: string }[] };
+type State = { ways: { google: boolean; github: boolean }; me: Me | null; inbox: number; answers: Answered[]; blocked: { id: string; name: string }[] };
 export type Answer = { said: string; fine: boolean; text?: string };
 
 const urlSafe = (base64: string) => base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -30,7 +30,10 @@ function useProvided() {
       carry(token);
       setHeld(!!token);
       const next = await call<State>("GET", "me");
-      setState(next);
+      const answers = unread(next.answers);
+      setState({ ...next, answers });
+      // these show in the app now, so they need not ring as well
+      if (answers[0]) write("rung-reply", answers[0].at);
       setFailed(false);
       write("inbox", next.inbox);
       // a session that ran out or was ended elsewhere
@@ -57,12 +60,17 @@ function useProvided() {
       await reload();
     };
     return {
-      ...(state ?? { ways: { google: false, github: false }, me: null, inbox: 0, blocked: [] }),
+      ...(state ?? { ways: { google: false, github: false }, me: null, inbox: 0, answers: [], blocked: [] }),
       known: state !== null,
       /** Past the front door: signed in, also without a connection, or on a server that has no sign-in. Null while not known. */
       inside: held === null ? null : held || (state !== null && !state.ways.google && !state.ways.github),
       failed,
       reload,
+      /** A post was opened, with replies up to `at`: it no longer counts as new. */
+      opened: (post: string, at: string) => {
+        write("opened-posts", Object.fromEntries([[post, at], ...Object.entries(read<Record<string, string>>("opened-posts", {})).filter(([id]) => id !== post)].slice(0, 100)));
+        setState((s) => (s?.answers.some((a) => a.post === post) ? { ...s, answers: unread(s.answers) } : s));
+      },
       /** Opens the phone's browser. What comes back lands on the `signed-in` screen. */
       signIn: async (way: "google" | "github") => {
         const secret = urlSafe(btoa(String.fromCharCode(...Crypto.getRandomBytes(32))));

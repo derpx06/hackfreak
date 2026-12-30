@@ -50,7 +50,7 @@ export function Wall({ event = "", top = 0 }: { event?: string; top?: number }) 
   const inset = useSafeAreaInsets();
   const bar = useFoot();
   const foot = event ? inset.bottom + space.xl : bar;
-  const { me } = useAccount();
+  const { me, answers } = useAccount();
   const [topic, setTopic] = useState("");
   const [by, setBy] = useState("");
   const [wall, setWall] = useState<Page | null>(null);
@@ -115,6 +115,16 @@ export function Wall({ event = "", top = 0 }: { event?: string; top?: number }) 
                   <T tone="muted" style={{ flex: 1 }} numberOfLines={1}>{event ? "Ask or tell others about this one" : "Ask or share something"}</T>
                   <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: c.ink }}><Icon name="plus" size={18} color={c.bg} /></View>
                 </Tap>
+                {!event && answers.slice(0, 3).map((a) => (
+                  <Tap key={a.post} role="link" label={`New reply to your post: ${a.text}`} onPress={() => router.push(`/post/${a.post}`)} style={{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.sm, borderRadius: radius.md, backgroundColor: c.soft }}>
+                    <Icon name="chat" size={18} color={c.accent} />
+                    <View style={{ flex: 1 }}>
+                      <T v="label">New reply to your post</T>
+                      <T v="small" tone="muted" numberOfLines={1}>{a.text}</T>
+                    </View>
+                    <Icon name="arrow" size={16} color={c.muted} />
+                  </Tap>
+                ))}
                 {!event && wall && !topic && <Rooms of={wall.rooms} />}
                 <Segments at={by} onPick={(key) => key !== by && pick(() => setBy(key))} of={[["", "New"], ["top", "Best this month"]]} />
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -PAD }} contentContainerStyle={{ gap: space.sm, paddingHorizontal: PAD, paddingVertical: space.xs }}>

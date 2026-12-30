@@ -131,6 +131,8 @@ test("lets somebody without a profile ask the community, and pick the best answe
   expect((await ravi.get("community")).rooms).toEqual(expect.arrayContaining([expect.objectContaining({ id: event })]));
   expect((await ravi.act({ do: "reply", id: post.id, text: "A charger" })).fine).toBe(true);
   const reply = (await asha.get(`community/${post.id}`)).replies[0];
+  expect((await asha.get("me")).answers).toMatchObject([{ post: post.id, at: reply.at }]);
+  expect((await ravi.get("me")).answers).toEqual([]);
   expect((await ravi.act({ do: "best", id: reply.id })).fine).toBe(false);
   expect((await asha.act({ do: "best", id: reply.id })).fine).toBe(true);
   expect((await ravi.act({ do: "like", id: post.id, on: true })).fine).toBe(true);

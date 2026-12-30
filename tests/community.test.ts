@@ -4,7 +4,7 @@ import type { Db } from "mongodb";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { signIn } from "../src/auth.ts";
-import { PAGE, posts, rooms, share, thread, wall } from "../src/community.ts";
+import { answers, PAGE, posts, rooms, share, thread, wall } from "../src/community.ts";
 import { ban, reports } from "../src/people.ts";
 import { merge } from "../src/pipeline/merge.ts";
 import { closeCache, database } from "../src/store.ts";
@@ -108,6 +108,19 @@ it("lets only the one who asked pick the best answer, which then comes first", a
   expect([seen.post.best, seen.replies[0]!.text]).toEqual([good.id, "A charger and a jumper"]);
   await press(ravi, { do: "unpost", id: good.id });
   expect((await thread(db, asha, q.id))!.post.best).toBeNull();
+});
+
+it("tells who wrote a post about replies from others, and about nothing else", async () => {
+  const [asha, ravi] = [await person("asha"), await person("ravi")];
+  await press(asha, { do: "post", text: "Which track?" });
+  const q = await first(asha);
+  await press(asha, { do: "reply", id: q.id, text: "Anyone?" });
+  expect(await answers(db, asha, NOW)).toEqual([]); // her own reply is no news
+  await press(ravi, { do: "reply", id: q.id, text: "Open innovation" });
+  expect(await answers(db, asha, NOW)).toMatchObject([{ post: q.id, text: "Which track?" }]);
+  expect(await answers(db, ravi, NOW)).toEqual([]);
+  await press(asha, { do: "blockauthor", id: (await thread(db, asha, q.id))!.replies.at(-1)!.id });
+  expect(await answers(db, asha, NOW)).toEqual([]);
 });
 
 it("pages through everything once, by topic too", async () => {

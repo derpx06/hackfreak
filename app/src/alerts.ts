@@ -4,6 +4,7 @@ import * as Notifications from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
 import * as TaskManager from "expo-task-manager";
 import type { Hackathon, SourceConfig } from "../../src/schema.ts";
+import type { Answered } from "../../src/shapes.ts";
 import { announce, asleep, matching, RULES, type Rules } from "./alert-rules";
 import { call, carry, getIfChanged } from "./api";
 import { read, write } from "./store";
@@ -15,7 +16,7 @@ export const rules = (): Rules => ({ ...RULES, ...read<Partial<Rules>>("alerts",
 
 async function channel() {
   await Notifications.setNotificationChannelAsync("new", { name: "New hackathons", importance: Notifications.AndroidImportance.DEFAULT });
-  await Notifications.setNotificationChannelAsync("people", { name: "Messages and requests", importance: Notifications.AndroidImportance.HIGH });
+  await Notifications.setNotificationChannelAsync("people", { name: "Messages and replies", importance: Notifications.AndroidImportance.HIGH });
 }
 const ring = async (content: { title: string; body: string; data: Record<string, string> }, channelId: string) => {
   await channel();
@@ -53,13 +54,24 @@ async function lookForNew(now = new Date()) {
   write("etag", next.etag);
 }
 
+/** The replies not looked at yet. What each post was last opened at stays on the phone. */
+export const unread = (all: Answered[] = []) => {
+  const opened = read<Record<string, string>>("opened-posts", {});
+  return all.filter((a) => a.at > (opened[a.post] ?? ""));
+};
+
 async function lookForMessages() {
   const token = await SecureStore.getItemAsync("session");
   if (!token || !read("ring-people", true)) return;
   carry(token);
-  const { inbox } = await call<{ inbox: number }>("GET", "me");
+  const { inbox, answers } = await call<{ inbox: number; answers?: Answered[] }>("GET", "me");
   if (inbox > read<number>("inbox", 0)) await ring({ title: "Someone wrote to you", body: inbox === 1 ? "One message or request is waiting." : `${inbox} messages and requests are waiting.`, data: { to: "/people?tab=messages" } }, "people");
   write("inbox", inbox);
+  const fresh = unread(answers).filter((a) => a.at > read("rung-reply", ""));
+  if (fresh.length) {
+    await ring({ title: fresh.length === 1 ? "New reply to your post" : `New replies to ${fresh.length} of your posts`, body: fresh[0]!.text, data: { to: fresh.length === 1 ? `/post/${fresh[0]!.post}` : "/community" } }, "people");
+    write("rung-reply", fresh[0]!.at);
+  }
 }
 
 // Android starts the app without a screen to run this, so it is defined as soon as the file is read

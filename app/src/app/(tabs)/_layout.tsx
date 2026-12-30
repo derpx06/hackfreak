@@ -27,7 +27,7 @@ export default function TabLayout() {
   const c = useColors();
   const { wide: rail, short, width } = useFrame();
   const { saved } = useData();
-  const { inbox } = useAccount();
+  const { inbox, answers } = useAccount();
   const inset = useSafeAreaInsets();
   // on a phone the bar stands on the bottom edge, and the list runs on behind its glass
   const bar = rail
@@ -46,7 +46,7 @@ export default function TabLayout() {
         tabBarVariant: rail ? "material" : "uikit",
         tabBarLabelPosition: "below-icon",
         tabBarStyle: bar,
-        tabBarLabelStyle: { fontFamily: font.strong, fontSize: rail ? 12 : width < 360 ? 10 : 11, marginTop: 4, marginHorizontal: 0, ...(width < 360 && { letterSpacing: -0.3 }) },
+        tabBarLabelStyle: { fontFamily: font.strong, fontSize: rail ? 12 : width < 392 ? 10 : 11, marginTop: 4, marginHorizontal: 0, ...(width < 392 && { letterSpacing: -0.3 }) },
         // five names have to fit beside each other on a small phone, and five icons under each other on one held sideways
         ...(rail ? short && { tabBarShowLabel: false } : { tabBarItemStyle: { paddingHorizontal: 0 }, tabBarAllowFontScaling: false }),
         tabBarHideOnKeyboard: true,
@@ -66,9 +66,11 @@ export default function TabLayout() {
       ), ...(saved.length > 0 && { tabBarBadge: saved.length, tabBarBadgeStyle: { backgroundColor: c.accent, color: c.accentInk } }) }} />
       <Tabs.Screen name="community" options={{ title: "Community", ...(!rail && { tabBarBackground: () => <Glass key="community" of="community" /> }), tabBarIcon: ({ color, focused }) => (
         <Pill on={focused}>
-          <Icon name="community" color={String(color)} size={21} />
+          <Pop when={answers.length}>
+            <Icon name="community" color={String(color)} size={21} />
+          </Pop>
         </Pill>
-      ) }} />
+      ), ...(answers.length > 0 && { tabBarBadge: answers.length, tabBarBadgeStyle: { backgroundColor: c.urgentFill, color: "#ffffff" } }) }} />
       <Tabs.Screen name="people" options={{ title: "People", ...(!rail && { tabBarBackground: () => <Glass key="people" of="people" /> }), tabBarIcon: ({ color, focused }) => (
         <Pill on={focused}>
           <Pop when={inbox}>

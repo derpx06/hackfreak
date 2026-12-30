@@ -4,7 +4,7 @@ import type { Db } from "mongodb";
 import { block } from "./people.ts";
 import { clean } from "./pipeline/normalise.ts";
 import type { Hackathon } from "./schema.ts";
-import { projectUrl, TOPICS, type Post } from "./shapes.ts";
+import { projectUrl, TOPICS, type Answered, type Post } from "./shapes.ts";
 import { DAILY_COMMENTS, HIDE_AT } from "./talk.ts";
 import { blockedWith, spend, users, type User } from "./teams.ts";
 
@@ -137,6 +137,17 @@ export async function thread(db: Db, me: User, id: string): Promise<{ post: Post
   const under = await posts(db).find({ to: id, ...shown, user: { $nin: [...blocked] } }, { sort: { at: 1 }, limit: 300 }).toArray();
   const [post, ...replies] = await dress(db, me, [row, ...under]);
   return post?.id === id ? { post, replies: replies.sort((a, b) => Number(b.id === post.best) - Number(a.id === post.best)) } : null;
+}
+
+/** This person's posts of the last 30 days that others replied to, with the time of the latest reply. The phone knows which it has shown. */
+export async function answers(db: Db, me: User, now = new Date()): Promise<Answered[]> {
+  const since = new Date(now.getTime() - 30 * 86_400_000).toISOString();
+  const own = await posts(db).find({ user: me._id, to: null, at: { $gt: since } }, { projection: { text: 1 }, sort: { at: -1 }, limit: 50 }).toArray();
+  if (!own.length) return [];
+  const others = { $nin: [me._id, ...(await blockedWith(db, me._id))] };
+  const found = await posts(db).aggregate<{ _id: string; at: string }>([{ $match: { to: { $in: own.map((p) => p._id) }, user: others, ...shown, flags: { $ne: me._id } } }, { $group: { _id: "$to", at: { $max: "$at" } } }, { $sort: { at: -1 } }]).toArray();
+  const text = new Map(own.map((p) => [p._id, p.text]));
+  return found.map((r) => ({ post: r._id, text: text.get(r._id)!.replace(/\s+/g, " ").slice(0, 80), at: r.at }));
 }
 
 /** Everything somebody wrote and liked, for an account that ends. */

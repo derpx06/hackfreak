@@ -183,3 +183,6 @@ export type Talk = {
   mine: number;
   comments: { id: string; text: string; at: string; mine: boolean; user: string | null; name: string; picture: string | null }[];
 };
+
+/** A post of your own that others replied to; `at` is the latest reply. */
+export type Answered = { post: string; text: string; at: string };
