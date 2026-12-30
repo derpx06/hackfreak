@@ -2,7 +2,7 @@ import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { collect, loadSource, update } from "../src/run.ts";
 import { readConfig } from "../src/store.ts";
-import { cities, fakeHttp, memoryStore, NOW } from "./helpers.ts";
+import { cities, fakeHttp, listing, memoryStore, NOW } from "./helpers.ts";
 
 const routes: Record<string, [string, string][]> = {
   unstop: [["search-new", "unstop.json"], ["competition/", "unstop-rounds.json"]],
@@ -17,6 +17,12 @@ const routes: Record<string, [string, string][]> = {
   ethglobal: [["ethglobal", "ethglobal.html"]],
   lablab: [["lablab.ai/event", "lablab.html"], ["starfieldlabs", "lablab-event.html"]],
   hackclub: [["hackclub", "hackclub.json"]],
+  dorahacks: [["dorahacks", "dorahacks.xml"]],
+  luma: [["api.lu.ma", "luma.ics"]],
+  knowafest: [["knowafest.com/categories", "knowafest.html"], ["knowafest.com/event", "knowafest-event.html"]],
+  techgig: [["techgig.com/hackathons/", "techgig-event.html"], ["techgig.com/hackathons", "techgig.html"]],
+  devspot: [["devspot", "devspot.html"]],
+  hackindia: [["hackindia", "hackindia.html"]],
 };
 const mlhPage = () => {
   const events = fakeHttp([["", "mlh.json"]]);
@@ -63,7 +69,7 @@ it("marks an online event with an offline final as hybrid", async () => {
   expect(found).toMatchObject({ mode: "hybrid", startsAt: "2027-03-01T03:30:00.000Z" });
 });
 
-it("runs all 12 together: repeatable, unique ids, nothing personal saved", async () => {
+it("runs all of them together: repeatable, unique ids, nothing personal saved", async () => {
   const config = Object.fromEntries(Object.entries(readConfig()).map(([name, c]) => [name, { ...c, enabled: true }]));
   const http = fakeHttp(Object.values(routes).flat().filter(([part]) => part !== "mlh.com"));
   const mlh = mlhPage();
@@ -82,4 +88,44 @@ it("drops an Unstop listing that never calls itself a hackathon", async () => {
   const source = await loadSource("unstop");
   const http = { text: async () => "", json: async () => ({ data: { competition: { details: "Build a robot and race it", rounds: [] } } }) };
   expect(await source.parse({ id: 2, title: "Robo Race", seo_url: "https://unstop.com/hackathons/robo-2", region: "offline" }, { http, now: NOW, previous: new Map() })).toBeNull();
+});
+
+it("reads a DoraHacks place, dates and prize, and leaves out what is not a hackathon", async () => {
+  const { listings } = await run("dorahacks");
+  expect(listings.some((l) => /bounty/i.test(l.title))).toBe(false);
+  expect(listings.find((l) => l.title === "LNMHacks 9.0")).toMatchObject({
+    organiser: "LNMHacks", mode: "in-person", city: "Jaipur", country: "India", prize: "$15,000", startsAt: "2027-01-22T06:30:00.000Z", endsAt: "2027-01-24T06:30:00.000Z", registrationDeadline: null,
+  });
+});
+
+it("keeps a DoraHacks event that slid off the end of the feed", async () => {
+  const old = listing({ source: "dorahacks", url: "https://dorahacks.io/hackathon/1", title: "Older Hackathon", endsAt: "2027-02-01T00:00:00.000Z" });
+  const { listings } = await collect("dorahacks", await loadSource("dorahacks"), fakeHttp(routes.dorahacks!), NOW, cities, [old]);
+  expect(listings.map((l) => l.url)).toContain(old.url);
+});
+
+it("takes only hackathons from a Luma city, and never its host", async () => {
+  const sample = fakeHttp(routes.luma!);
+  const http = { ...sample, text: async (url: string) => (url.endsWith("G0tGUVYwl7T17Sb") ? sample.text(url) : "BEGIN:VCALENDAR\r\nEND:VCALENDAR") };
+  const { listings } = await collect("luma", await loadSource("luma"), http, NOW, cities, []);
+  expect(listings.map((l) => l.title)).toEqual(["Bruno Product Hackathon - 2027"]);
+  expect(listings[0]).toMatchObject({ city: "Bengaluru", country: "India", organiser: null, url: "https://luma.com/6wjswjqu", startsAt: "2027-01-09T04:30:00.000Z" });
+  expect(JSON.stringify(listings)).not.toContain("Test Host");
+});
+
+it("links a KnowAFest event to the college's own form, with its fee", async () => {
+  const { listings } = await run("knowafest");
+  expect(listings[0]).toMatchObject({ url: "https://forms.gle/dKVDWFSR9ik1cJyH7", city: "Salem", isFree: false, organiser: "Knowledge Institute of Technology" });
+});
+
+it("takes the registration end from TechGig, and nobody's name", async () => {
+  const { listings } = await run("techgig");
+  expect(listings[0]).toMatchObject({ url: "https://techgig.com/hackathons/curastack-ai-buildathon", registrationDeadline: "2027-03-31T18:29:00.000Z", prize: null });
+  expect(JSON.stringify(listings)).not.toContain("Test Person");
+});
+
+it("leaves out a HackIndia event whose registration has closed", async () => {
+  const { listings, fetched } = await run("hackindia");
+  expect(fetched).toBe(2);
+  expect(listings.map((l) => l.url)).toEqual(["https://hackindia.xyz/2027/hackindia-originals-finnext-2027"]);
 });

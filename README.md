@@ -1,6 +1,6 @@
 # Hackzy
 
-Open hackathons from 12 platforms, India first. Every register link goes to the original platform.
+Open hackathons from 18 platforms, India first. Every register link goes to the original platform.
 
 ## Run everything with one command
 
@@ -187,14 +187,22 @@ Commit and push; the next update picks it up (or run the workflow by hand). With
 
 ## Go live
 
-1. Create a **public** GitHub repo and push. Its address is the bot's contact URL.
-2. MongoDB Atlas: create a free cluster and a database user with a long random password. Under Network Access allow `0.0.0.0/0` (GitHub's servers have no fixed address).
-3. Redis (optional): any hosted Redis, for example Upstash. Without it the site caches in memory.
-4. In the repo's Settings → Secrets and variables → Actions add `MONGODB_URI` and `REDIS_URL`.
-5. Run the **update** workflow once by hand. From then on it runs itself twice a day. Without the secret, a manual run only rehearses on a throwaway database.
-6. On a Node host: `npm ci && npm run build && npm start`, from the repo root, with `MONGODB_URI`, `REDIS_URL`, `HOST=0.0.0.0`, `PORT`, `SITE_URL` (public address) and `REPO_URL`. To see source health at `/status`, set `STATUS_PASSWORD`. For sign-in, teammates and chat, add the Google and/or GitHub keys (see above).
-7. Visit counts (optional, no cookies): create a Cloudflare Web Analytics site and set `CF_BEACON_TOKEN`.
-8. Check 50 events by hand, then share the address.
+**On a server (VPS), the simplest: everything on one machine.** 2 GB of memory is enough to start; 4 GB is comfortable.
+
+1. Point the domain's A record at the server's address, and open ports 80 and 443.
+2. Install Docker, then `git clone` this repo there and `cp .env.example .env`. In `.env` set `SITE_URL=https://hackzy.in`, the Google and/or GitHub keys (see above), `STATUS_PASSWORD` and `SUPPORT_EMAIL`.
+3. `docker compose --profile app --profile live up -d --build`
+
+That runs the website with HTTPS, the database, the cache, the sync at 8 am and 8 pm India time, and a daily backup in `backups/` (copy those off the server now and then). To update: `git pull` and the same command again. To restore: `docker compose exec -T mongo mongorestore --drop --gzip --archive < backups/hackzy-DATE.gz`.
+
+**On a Node host without Docker:**
+
+1. MongoDB Atlas: create a free cluster and a database user with a long random password. Under Network Access allow `0.0.0.0/0` (GitHub's servers have no fixed address).
+2. Redis (optional): any hosted Redis, for example Upstash. Without it the site caches in memory.
+3. In the repo's Settings → Secrets and variables → Actions add `MONGODB_URI` and `REDIS_URL`, and run the **update** workflow once by hand. From then on it runs itself twice a day, though GitHub may start it hours late. Without the secret, a manual run only rehearses on a throwaway database.
+4. `npm ci && npm run build && npm start`, from the repo root, with `MONGODB_URI`, `REDIS_URL`, `HOST=0.0.0.0`, `PORT`, `SITE_URL` (public address), `REPO_URL` and the sign-in keys.
+
+Either way: visit counts (optional, no cookies) need a Cloudflare Web Analytics site and `CF_BEACON_TOKEN`. Point an uptime monitor at `/health`. Check 50 events by hand, then share the address.
 
 ## Before going public
 
@@ -214,5 +222,15 @@ The rule used: a source is on if its robots.txt allows the page read. **Some ter
 | ETHGlobal | No scraping clause found | |
 | lablab.ai | Not read | |
 | Hack Club | Public API; credit given in the footer | |
+| DoraHacks | Read through its own public feed, which asks for one visit every 6 hours at most. Terms page not found | |
+| Luma | Read through its own city calendar subscriptions. Terms allow use "through our publicly supported interfaces" (30 Dec 2026) | |
+| KnowAFest | Not checked in full | |
+| TechGig | Terms page not found | |
+| DevSpot | Not read | |
+| HackIndia | Not read | |
 
-Left out on purpose: Devpost, Luma, Eventbrite, Meetup, TAIKAI, HackQuest (terms) and DoraHacks (refused the request).
+Left out on purpose:
+
+- **Devpost**: its terms forbid using "scripts, robots" to "scrape, crawl or spider the Site" and it refuses our bot on its hackathon page (403, 30 Dec 2026). A hackathon hosted there can be added by hand in `data/manual.json`, or automatically once Devpost agrees.
+- **Eventbrite, Meetup, TAIKAI, HackQuest**: terms.
+- **Other listing sites** (hackathon.com, hackathons.space, hackathonmap.com): they copy from the platforms above.

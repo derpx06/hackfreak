@@ -1,0 +1,57 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+DTSTART:20261231T143000Z
+DTEND:20261231T203000Z
+DTSTAMP:20261230T053805Z
+ORGANIZER;CN="Test Host":MAILTO:calendar-invite@example.org
+UID:evt-8S9OWAnzNG5kfVV@events.lu.ma
+SUMMARY:SkyHackerHouse NYE Party
+DESCRIPTION:Get up-to-date information at: https://luma.com/5tcr5xy1\n\nAd
+ dress:\nSJR Palazza City\nBengaluru, India\n\nWe're seeing 2026 off from o
+ ur penthouse, which we've wired up ourselves. Come hang around, make some 
+ noise and break something interesting\nHouse rule…\n\nHosted by Test Host
+LOCATION:SJR Palazza City, Sarjapur Main Rd, near Wipro Corporate Office, 
+ Chikkakannalli, Bengaluru, Karnataka 560035, India
+GEO:12.905587899999999;77.69858049999999
+SEQUENCE:220772285
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20270109T043000Z
+DTEND:20270109T143000Z
+DTSTAMP:20261230T053805Z
+ORGANIZER;CN="Test Host":MAILTO:calendar-invite@example.org
+UID:evt-wJPTZ2GOkqb1eez@events.lu.ma
+SUMMARY:Bruno Product Hackathon - 2027
+DESCRIPTION:Get up-to-date information at: https://luma.com/6wjswjqu\n\nAd
+ dress:\nBruno office\nBengaluru, India\n\nBruno Product Hackathon 2027\nTh
+ ink. Build. Innovate.\nJoin us for a one-day hackathon at Bruno's Bengalur
+ u office, where builders come together to solve product challenges around 
+ Bruno and build working prototypes using AI.…\n\nHosted by Test Host
+LOCATION:Bruno office, 1st Floor, 453/17/4B, KAS Officers Colony, Roopena 
+ Agrahara, Begur Hobli, Bengaluru, Karnataka 560068, India
+GEO:12.914121999999999;77.62412440000001
+SEQUENCE:220772285
+STATUS:TENTATIVE
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20270116T043000Z
+DTEND:20270116T073000Z
+DTSTAMP:20261230T053805Z
+ORGANIZER;CN="Test Host":MAILTO:calendar-invite@example.org
+UID:evt-aI3qcDFCCxlN4XK@events.lu.ma
+SUMMARY:Open Terminal Bengaluru: Pre-Hackathon Workshop | Quad AI x ELECCI
+ O
+DESCRIPTION:Get up-to-date information at: https://luma.com/g95x09fh\n\nAd
+ dress:\nQuad AI School of Technology and Business | Bengaluru\nBengaluru, 
+ India\n\nOpen Terminal, India's hackathon tour, comes to Bengaluru on 27 M
+ arch. This workshop is your first step.…\n\nHosted by Test Host
+LOCATION:Quad AI School of Technology and Business | Bengaluru, 27th Main 
+ Rd, beside RBIH, 1st Sector, HSR Layout, Bengaluru, Karnataka 560102, Indi
+ a
+GEO:12.920579199999999;77.6507416
+SEQUENCE:220772285
+STATUS:TENTATIVE
+END:VEVENT
+END:VCALENDAR

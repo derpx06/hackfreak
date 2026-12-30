@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0"><channel><title>DoraHacks Hackathons</title>
+<item>
+            <title><![CDATA[Cybersecurity & AI Global Challenge 2.0 (2027)]]></title>
+            <link>https://dorahacks.io/hackathon/2547</link>
+            <guid>https://dorahacks.io/hackathon/2547</guid>
+            <pubDate>Sat, 26 Dec 2026 09:54:12 GMT</pubDate>
+            
+            <content:encoded><![CDATA[<h2>Details</h2><p>🌟 About Cybersecurity &amp; AI Global Challenge 2.0 (2027)</p>
+<p>Organized by <strong>SS HACKER TEAM</strong> (<code>UDYAM-DL-03-0080656</code>), a student-led youth cybersecurity and AI innovation community based in New Delhi, India, this international online hackathon brings together <strong>2,000+ student builders, ethical hackers, and AI researchers across India and 50+ countries</strong> to engineer defensive solutions against real-world cyber threats.</p>
+<hr>
+<p>🔄 Regi]]></content:encoded>
+            <enclosure url="https://cdn.dorahacks.io/static/files/1a2b5798dc123c0a40a8faf43289cf63.jpg" length="0" type="image/jpg"/>
+        
+            <dh:prize amount="0" token="USD">
+                <dh:award>CRTP Certification Voucher ($249)</dh:award>
+                <dh:award>500 n8n Cloud Pro &amp; 350 .xyz Domains</dh:award>
+                <dh:award>SaaS Licenses, Media &amp; Certificates</dh:award>
+            </dh:prize>
+            <dh:timeline status="Ongoing" start="1798223340" preRegister="1806042600" end="1809923400" extended="false"/>
+            <dh:location form="Virtual"/>
+            <dh:tag>Cybersecurity</dh:tag>
+            <dh:tag>AI</dh:tag>
+            <dh:tag>Machine Learning</dh:tag>
+            <dh:tag>Ethical Hacking</dh:tag>
+            <dh:tag>Phishing Detection</dh:tag>
+            <dh:tag>LLM Security</dh:tag>
+            <dh:tag>FinTech</dh:tag>
+            <dh:tag>Cloud Security</dh:tag>
+            <dh:ecosystem>Python</dh:ecosystem>
+            <dh:ecosystem>OpenAI</dh:ecosystem>
+            <dh:ecosystem>n8n</dh:ecosystem>
+            <dh:ecosystem>Azure</dh:ecosystem>
+            <dh:ecosystem>Linux</dh:ecosystem>
+            <dh:organizer id="16479">M/s SS HACKER TEAM</dh:organizer></item>
+<item>
+            <title><![CDATA[Solieum - Solana Layer2 Testnet Builder Bounty]]></title>
+            <link>https://dorahacks.io/hackathon/2541</link>
+            <guid>https://dorahacks.io/hackathon/2541</guid>
+            <pubDate>Wed, 23 Dec 2026 07:52:46 GMT</pubDate>
+            
+            <content:encoded><![CDATA[<h2>Details</h2><p>Solieum is a layer-2 that settles to Solana. Its public testnet (chain id 6666) commits every block back to Solana, and a transaction that would fail is refused when it's submitted, with the program's own error, so it pays nothing.</p>
+<p>This bounty asks you to build something small against the Solieum public testnet, write a first smart contract with Solve · Cradle, and tell us honestly what got in the way.</p>
+<p>Task 1: Send testnet transfers</p>
+<p>Build a script, CLI or ]]></content:encoded>
+            <enclosure url="https://cdn.dorahacks.io/static/files/1a2a36caf3a83e331b7ff714a3fa106d.png" length="0" type="image/png"/>
+        
+            <dh:prize amount="300" token="USD"/>
+            <dh:timeline status="Ongoing" start="1798039800" preRegister="1799123400" end="1800901740" extended="false"/>
+            <dh:location form="Virtual"/>
+            <dh:tag>Blockchain</dh:tag>
+            <dh:tag>Layer 2</dh:tag>
+            <dh:tag>Developer Tools</dh:tag>
+            <dh:tag>Testnet</dh:tag>
+            <dh:tag>Solana</dh:tag>
+            <dh:ecosystem>Solana</dh:ecosystem>
+            <dh:ecosystem>Solieum</dh:ecosystem>
+            <dh:submission git="true" video="true"/>
+            <dh:organizer id="16466">Solieum</dh:organizer></item>
+<item>
+            <title><![CDATA[VisionPsy Hackathon: Build Agents That See]]></title>
+            <link>https://dorahacks.io/hackathon/2527</link>
+            <guid>https://dorahacks.io/hackathon/2527</guid>
+            <pubDate>Tue, 15 Dec 2026 13:50:45 GMT</pubDate>
+            
+            <content:encoded><![CDATA[<h2>Details</h2><p><strong>11 to 17 January 2027 · Online · Submit on DoraHacks</strong></p>
+<p>You’ve got one week to build something useful with <a href="https://huggingface.co/qvac/VisionPsy2-850M">QVAC VisionPsy2</a>.</p>
+<p>Give it a photo, document or screenshot and ask a question about it. Show us how your project uses the answer and where the model still makes mistakes.</p>
+<p><strong>Can I start early?</strong> Yes. You can form a team, plan your project, test VisionPsy2, prepare datase]]></content:encoded>
+            <enclosure url="https://cdn.dorahacks.io/static/files/1a27e3ec1e93a09fe94a03d4003bacd4.jpg" length="0" type="image/jpg"/>
+        
+            <dh:prize amount="2750" token="USD"/>
+            <dh:timeline status="Ongoing" start="1797587580" preRegister="1799668800" end="1800201600" extended="false"/>
+            <dh:location form="Virtual"/>
+            <dh:tag>AI</dh:tag>
+            <dh:tag>computer vision</dh:tag>
+            <dh:tag>agents</dh:tag>
+            <dh:tag>computer use</dh:tag>
+            <dh:tag>fine-tuning</dh:tag>
+            <dh:tag>LoRA</dh:tag>
+            <dh:ecosystem>QVAC</dh:ecosystem>
+            <dh:ecosystem>VisionPsy2</dh:ecosystem>
+            <dh:submission git="true" video="true"/>
+            <dh:organizer id="14728">Tether</dh:organizer></item>
+<item>
+            <title><![CDATA[LNMHacks 9.0]]></title>
+            <link>https://dorahacks.io/hackathon/2523</link>
+            <guid>https://dorahacks.io/hackathon/2523</guid>
+            <pubDate>Fri, 11 Dec 2026 12:23:00 GMT</pubDate>
+            
+            <content:encoded><![CDATA[<h2>Details</h2><h1><strong>LNMHacks 9.0</strong></h1>
+<p>The flagship annual hackathon of The LNM Institute of Information Technology, Jaipur, and an official Major League Hacking (MLH) Member Event. Whether it's your first line of code or your hundredth, come build, learn and level up.</p>
+<h1>At a Glance</h1>
+<ul>
+<li><strong>Dates:</strong> January 22–24, 2027</li>
+<li><strong>Venue:</strong> LNMIIT, Jaipur (on campus for the full event)</li>
+<li><strong>Hacking window:</strong> 48 hours, Ja]]></content:encoded>
+            <enclosure url="https://cdn.dorahacks.io/static/files/1a265609ffff61c5e637bb74124a886b.jpg" length="0" type="image/jpg"/>
+        
+            <dh:prize amount="15000" token="USD"/>
+            <dh:timeline status="Ongoing" start="1797417000" preRegister="1800599400" end="1800772200" extended="false"/>
+            <dh:location form="IRL" name="The LNM Institute Of Information Technology  " address="LNMIIT, Rupa Ki Nangal, Post-Sumel, Via Jamdoli, Jaipur, Rajasthan, India. PIN-302031"/>
+            <dh:tag>Blockchain</dh:tag>
+            <dh:tag>AI</dh:tag>
+            <dh:tag>AI x Web3</dh:tag>
+            <dh:tag>Voice AI</dh:tag>
+            <dh:tag>Smart Healthcare</dh:tag>
+            <dh:ecosystem>Blockchain</dh:ecosystem>
+            <dh:ecosystem>Artificial Intelligence</dh:ecosystem>
+            <dh:submission git="true" video="true"/>
+            <dh:organizer id="729">LNMHacks</dh:organizer></item>
+<item>
+            <title><![CDATA[HSK Chain Horizon Hackathon · Seoul]]></title>
+            <link>https://dorahacks.io/hackathon/2485</link>
+            <guid>https://dorahacks.io/hackathon/2485</guid>
+            <pubDate>Tue, 17 Nov 2026 05:48:50 GMT</pubDate>
+            
+            <content:encoded><![CDATA[<h2>Details</h2><h1>Overview</h1>
+<p>The Seoul edition starts on November 20, 2026. Developers, engineers, entrepreneurs, university teams and industry practitioners worldwide are invited to build on-chain finance applications that bring AI decision-making to open, inclusive decentralized finance.</p>
+<p><strong>• Timeline</strong> November 20–December 5, 2026</p>
+<p><strong>• Registration and Submission Deadline</strong> December 3, 2026 at 13:00 KST (UTC+9) / 12:00 SGT (UTC+8)</p>
+<p><strong>•]]></content:encoded>
+            <enclosure url="https://cdn.dorahacks.io/static/files/1a1e824b66551cbf75a47ad466994f01.jpeg" length="0" type="image/jpeg"/>
+        
+            <dh:prize amount="12000" token="USD"/>
+            <dh:timeline status="Closed" start="1794884400" preRegister="1795147200" end="1796270400" extended="false"/>
+            <dh:location form="IRL" name="To be announced." address="Only approved attendees receive the address."/>
+            <dh:tag>HSP</dh:tag>
+            <dh:tag>DeFi</dh:tag>
+            <dh:tag>AI</dh:tag>
+            <dh:tag>Horizon Hackathon</dh:tag>
+            <dh:tag>Web3</dh:tag>
+            <dh:tag>HSK Chain</dh:tag>
+            <dh:ecosystem>HSP</dh:ecosystem>
+            <dh:ecosystem>HSK Chain</dh:ecosystem>
+            <dh:organizer id="2904">HSK Chain</dh:organizer></item>
+</channel></rss>

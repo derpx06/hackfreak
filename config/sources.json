@@ -10,5 +10,11 @@
   "mlh": { "enabled": true, "name": "MLH" },
   "ethglobal": { "enabled": true, "name": "ETHGlobal" },
   "lablab": { "enabled": true, "name": "lablab.ai" },
-  "hackclub": { "enabled": true, "name": "Hack Club" }
+  "hackclub": { "enabled": true, "name": "Hack Club" },
+  "dorahacks": { "enabled": true, "name": "DoraHacks" },
+  "luma": { "enabled": true, "name": "Luma" },
+  "knowafest": { "enabled": true, "name": "KnowAFest" },
+  "techgig": { "enabled": true, "name": "TechGig" },
+  "devspot": { "enabled": true, "name": "DevSpot" },
+  "hackindia": { "enabled": true, "name": "HackIndia" }
 }

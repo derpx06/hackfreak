@@ -27,6 +27,27 @@ export function rows(value: unknown, what: string): any[] {
 
 export const bool = (v: unknown) => (typeof v === "boolean" ? v : null);
 
+/** In streamed data "$23" points at another part of the page, which we do not follow, and "$$5" is the text "$5". */
+const plain = (_: string, v: unknown) => (typeof v !== "string" ? v : /^\$(?:[0-9a-f]+|undefined|L[0-9a-f]+)$/.test(v) ? null : v.startsWith("$$") ? v.slice(1) : v);
+
+/** The list or object that follows `marker` inside a Next.js page's streamed data. */
+export function streamed(html: string, marker: string): any {
+  const data = [...html.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)].map((m) => JSON.parse(m[1]!) as string).join("");
+  const at = data.indexOf(marker);
+  if (at < 0) throw new Error(`unexpected response: no ${marker} in the page data`);
+  const from = at + marker.search(/[[{]/);
+  for (let i = from, depth = 0, inString = false; i < data.length; i++) {
+    const c = data[i];
+    if (inString) {
+      if (c === "\\") i++;
+      else if (c === '"') inString = false;
+    } else if (c === '"') inString = true;
+    else if (c === "[" || c === "{") depth++;
+    else if ((c === "]" || c === "}") && --depth === 0) return JSON.parse(data.slice(from, i + 1), plain);
+  }
+  throw new Error(`unexpected response: ${marker} is cut off`);
+}
+
 /** Every object with an @type in the page's JSON-LD. */
 export function jsonLd(html: string): any[] {
   const out: any[] = [];

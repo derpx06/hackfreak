@@ -1,5 +1,6 @@
 # `docker compose up -d` starts the databases for development.
 # `docker compose --profile app up -d --build` runs everything: website and daily sync included.
+# `docker compose --profile app --profile live up -d --build` is for a server with a domain: adds HTTPS and backups.
 x-app: &app
   build: .
   image: hackfreak
@@ -47,6 +48,32 @@ services:
   sync:
     <<: *app
     command: ["node", "src/schedule.ts"]
+  # HTTPS for the address in SITE_URL, with certificates it gets and renews by itself; needs ports 80 and 443
+  https:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    profiles: [live]
+    command: ["caddy", "reverse-proxy", "--from", "${SITE_URL:-http://localhost:4321}", "--to", "web:4321"]
+    ports: ["80:80", "443:443"]
+    volumes: ["certificates:/data"]
+  # one copy of the database a day in ./backups, kept for two weeks
+  backup:
+    image: mongo:8
+    restart: unless-stopped
+    profiles: [live]
+    depends_on:
+      mongo: { condition: service_healthy }
+    volumes: ["./backups:/backups"]
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        umask 077
+        while true; do
+          file=/backups/hackzy-$$(date +%F).gz
+          mongodump --quiet --host mongo --db hackfreak --gzip --archive=$$file.part && mv $$file.part $$file && find /backups -name 'hackzy-*.gz' -mtime +14 -delete
+          sleep 86400
+        done
 
 volumes:
   mongo:
+  certificates:
