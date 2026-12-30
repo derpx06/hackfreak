@@ -3,7 +3,7 @@ import Constants from "expo-constants";
 import { router, type Href } from "expo-router";
 import { useIsFocused } from "expo-router/react-navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Linking, ScrollView, View } from "react-native";
+import { Linking, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { matching, type Rules } from "@/alert-rules";
 import { keepWatch, markSeen, mayRing, rules, tryOut } from "@/alerts";
@@ -34,6 +34,10 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 const Line = () => <View style={{ height: 1, backgroundColor: useColors().line, opacity: 0.6 }} />;
 
 /** A row that leads somewhere. */
+/** These makers stop an app that is closed from waking up, so its alerts wait until it is opened, unless the owner allows it. */
+const maker = String((Platform.constants as { Manufacturer?: string }).Manufacturer ?? "");
+const blocks = /^(xiaomi|redmi|poco|oppo|realme|oneplus|vivo|iqoo|huawei|honor|infinix|tecno|itel)$/i.test(maker);
+
 function Row({ icon, title, note, onPress, role = "button" }: { icon: IconName; title: string; note?: string; onPress: () => void; role?: "button" | "link" }) {
   const c = useColors();
   return (
@@ -159,6 +163,7 @@ export default function Settings() {
               <>
                 <Line />
                 <Row icon="send" title="Send a test notification" onPress={() => ask().then((yes) => (yes ? tryOut(fits) : undefined))} />
+                {blocks && <><Line /><Row icon="phone" title="Get alerts while Hackzy is closed" note="Your phone stops them at first. Tap, then turn on Autostart (or Auto launch)." onPress={() => Linking.openSettings().catch(() => sorry("The phone's settings could not be opened."))} /></>}
               </>
             )}
           </Group>

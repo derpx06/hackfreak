@@ -2,7 +2,7 @@
 import { router, useFocusEffect } from "expo-router";
 import { useScrollToTop } from "expo-router/react-navigation";
 import { useCallback, useRef, useState } from "react";
-import { FlatList, RefreshControl, ScrollView, View } from "react-native";
+import { AppState, FlatList, RefreshControl, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TOPICS, type Post } from "../../../src/shapes.ts";
 import { PAD, useFoot } from "./event-list";
@@ -50,7 +50,7 @@ export function Wall({ event = "", top = 0 }: { event?: string; top?: number }) 
   const inset = useSafeAreaInsets();
   const bar = useFoot();
   const foot = event ? inset.bottom + space.xl : bar;
-  const { me, answers } = useAccount();
+  const { me, answers, reload } = useAccount();
   const [topic, setTopic] = useState("");
   const [by, setBy] = useState("");
   const [wall, setWall] = useState<Page | null>(null);
@@ -74,8 +74,16 @@ export function Wall({ event = "", top = 0 }: { event?: string; top?: number }) 
     }
   }, [ask]);
   useFocusEffect(useCallback(() => {
-    if (signed) load();
+    if (!signed) return;
+    load();
+    // coming back to the app reads the account by itself, but not the posts
+    const back = AppState.addEventListener("change", (s) => s === "active" && load());
+    return () => back.remove();
   }, [load, signed]));
+  // looking at the community also asks whether somebody replied
+  useFocusEffect(useCallback(() => {
+    if (signed) reload();
+  }, [signed, reload]));
   const pick = (what: () => void) => (setWall(null), setProblem(null), what());
   const write = () => router.push({ pathname: "/write", params: { event } });
   const older = async () => {
