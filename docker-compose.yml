@@ -15,8 +15,8 @@ x-app: &app
   environment:
     MONGODB_URI: mongodb://mongo:27017/hackfreak?directConnection=true
     REDIS_URL: redis://redis:6379
-    CONTACT_URL: ${CONTACT_URL:-https://github.com/derpx06/hackfreak}
-    REPO_URL: ${REPO_URL:-https://github.com/derpx06/hackfreak}
+    CONTACT_URL: ${CONTACT_URL:-https://github.com/derpx06/hackzy}
+    REPO_URL: ${REPO_URL:-https://github.com/derpx06/hackzy}
     SITE_URL: ${SITE_URL:-http://localhost:4321}
     SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
     STATUS_PASSWORD: ${STATUS_PASSWORD:-}
