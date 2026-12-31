@@ -22,14 +22,16 @@ body::before { content: ""; position: fixed; z-index: -2; inset: 0; pointer-even
 .views button[aria-pressed="true"] { background: var(--ink); }
 
 /* ---- header: clear at the very top, glass once the page moves under it ---- */
-header.bar { position: sticky; z-index: 9; top: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .75rem; max-width: none; min-height: 4.25rem; padding-inline: max(1rem, (100% - var(--max, 70rem)) / 2 + 1rem); border-bottom: 1px solid var(--edge); background: var(--pane); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); }
+header.bar { position: sticky; z-index: 9; top: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1rem; max-width: none; min-height: 4.25rem; padding-inline: max(var(--gut), (100% - var(--max, 70rem)) / 2 + var(--gut)); border-bottom: 1px solid var(--edge); background: var(--pane); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); }
 @supports (animation-timeline: scroll()) {
   header.bar { animation: dock linear both; }
   /* on its own: joined to the line above, the build folds it into a shorthand that browsers throw away */
   :root header.bar { animation-timeline: scroll(); animation-range: 0 5rem; }
   @keyframes dock { from { border-color: transparent; background-color: transparent; -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); } }
 }
-.brand { display: inline-flex; align-items: center; justify-self: start; gap: .5rem; min-height: 2.75rem; color: var(--ink); font: 800 1.3125rem var(--display); letter-spacing: -.035em; text-decoration: none; white-space: nowrap; }
+/* over the dark foot the header is dark too: light glass there turns to mud */
+.at-foot header.bar { color-scheme: dark; }
+.brand { display: inline-flex; align-items: center; justify-self: start; gap: .5rem; min-height: 2.75rem; color: var(--ink); font: 800 1.3125rem var(--display); letter-spacing: -.025em; text-decoration: none; white-space: nowrap; }
 .brand:hover .mark .a { translate: 0 -2px; }
 .brand:hover .mark .b { translate: -2px 1px; }
 .brand:hover .mark .c { translate: 2px 1px; }
@@ -42,8 +44,7 @@ header.bar { position: sticky; z-index: 9; top: 0; display: grid; grid-template-
 .sections b:not(:empty), .badge:not(:empty) { display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 .3rem; border-radius: 1rem; background: var(--accent); color: var(--accent-ink); font-size: .75rem; font-variant-numeric: tabular-nums; }
 .tools { display: flex; align-items: center; justify-content: flex-end; gap: .375rem; justify-self: end; min-width: 0; }
 .tools .theme { border-radius: 50%; }
-.tools .google, .tools .github, .tools .sign { border-radius: 2rem; }
-.sign { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1.25rem; border-radius: 2rem; background: var(--ink); color: var(--bg); font-weight: 600; text-decoration: none; transition: translate .2s var(--spring), box-shadow .2s; }
+.sign { display: inline-flex; flex: none; align-items: center; white-space: nowrap; min-height: 2.75rem; padding: 0 1.25rem; border-radius: 2rem; background: var(--ink); color: var(--bg); font-weight: 600; text-decoration: none; transition: translate .2s var(--spring), box-shadow .2s; }
 .sign:hover { translate: 0 -1px; box-shadow: var(--lift); }
 .me { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; text-decoration: none; }
 .me span { position: relative; display: grid; place-items: center; width: 2.125rem; height: 2.125rem; overflow: hidden; border-radius: 50%; background: var(--ink); color: var(--bg); font: 700 .875rem var(--display); }
@@ -55,7 +56,7 @@ header.bar { position: sticky; z-index: 9; top: 0; display: grid; grid-template-
 /* ---- the hero: a headline, one big search, and what closes next ---- */
 .intro:not(.compact) { padding-block: 1rem .5rem; }
 .intro:not(.compact) .pitch { justify-items: center; text-align: center; }
-.intro:not(.compact) h1 { max-width: 100%; font-size: clamp(1.875rem, min(4.2vw, 6.2vh), 3.25rem); line-height: 1.08; letter-spacing: -.045em; text-wrap: balance; }
+.intro:not(.compact) h1 { max-width: 100%; font-size: clamp(1.875rem, min(4.2vw, 6.2vh), 3.25rem); line-height: 1.08; letter-spacing: -.028em; text-wrap: balance; }
 /* the three of them finish the headline: there they cannot cover anything */
 .crew.peek { display: inline-block; width: 2.2em; height: auto; margin-left: .15em; vertical-align: -.1em; }
 .intro:not(.compact) .finder { max-width: 42rem; margin-top: 1rem; padding: .3125rem .3125rem .3125rem .625rem; border-color: var(--edge); border-radius: 2rem; background: var(--glass); box-shadow: var(--lift); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); text-align: left; }
@@ -92,14 +93,14 @@ header.bar { position: sticky; z-index: 9; top: 0; display: grid; grid-template-
 .reel .art { position: relative; min-width: 0; min-height: 0; }
 .reel .poster { position: absolute; inset: 0; aspect-ratio: auto; height: 100%; border-radius: 0; }
 /* never cropped: the words on a poster are the point of it, and its own corner colour fills the rest */
-.reel .poster .front { object-fit: contain; transition: scale .6s var(--ease), opacity .35s; }
-.reel .poster:has(.front.wide.ok) img.back-art { display: block; }
+.reel .poster .front, .reel .poster .front.wide:not(.banner) { object-fit: contain; transition: scale .6s var(--ease), opacity .35s; }
+.reel .poster img.back-art { display: block; object-fit: cover; transform-origin: center; scale: 1.25; filter: blur(28px); }
 .reel article:hover .front { scale: 1.04; }
 .reel .poster span { font-size: 4rem; }
 .reel-body { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: .5rem; min-width: 0; padding: 1.25rem 1.5rem; }
 .reel .due { margin: 0; padding: .25rem .75rem; border-radius: 2rem; background: var(--soft); color: var(--ink); font-size: .8125rem; font-weight: 700; }
 .reel .due.urgent { background: #c8324c; color: #fff; }
-.reel h3 { font-size: clamp(1.25rem, 2.3vw, 2rem); line-height: 1.12; letter-spacing: -.03em; }
+.reel h3 { font-size: clamp(1.25rem, 2.3vw, 2rem); line-height: 1.12; letter-spacing: -.018em; }
 .reel h3 a { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding-bottom: .08em; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
 .reel h3 a::after { content: ""; position: absolute; inset: 0; }
 .reel h3 a:focus-visible { outline: 0; }
@@ -181,7 +182,7 @@ html:not(.js) .track { display: none; }
 .foot .wrap a:not(.button, .quiet-button) { color: var(--ink); text-decoration: none; background: linear-gradient(currentColor 0 0) left 100% / 0 1px no-repeat; transition: background-size .28s var(--ease); }
 .foot .wrap a:not(.button, .quiet-button):hover { background-size: 100% 1px; }
 .foot-top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.5rem; padding-block: 3rem 2.25rem; }
-.foot-line { color: var(--ink); font: 800 clamp(2.25rem, 5vw, 3.75rem)/1 var(--display); letter-spacing: -.045em; }
+.foot-line { color: var(--ink); font: 800 clamp(2.25rem, 5vw, 3.75rem)/1.04 var(--display); letter-spacing: -.028em; }
 .foot-go { display: flex; flex-wrap: wrap; gap: .625rem; }
 .foot .button { background: var(--ink); color: var(--foot); }
 .foot .quiet-button { background: rgb(255 255 255 / .08); }
@@ -255,7 +256,9 @@ html:not(.js) .track { display: none; }
   .intro:not(.compact) .searchbox { flex: 1 1 0; padding: 0 .25rem; }
   .intro:not(.compact) .finder button { flex: none; }
   .intro:not(.compact) .finder .go { padding-inline: 1rem; }
-  .count { min-height: 0; }
+  /* the count and the two layouts share one line: there the icons are enough, and the words stay for screen readers */
+  #results > .count { flex: 1 1 0; }
+  .views button { justify-content: center; gap: 0; width: 2.75rem; min-height: 2.5rem; padding: 0; font-size: 0; }
   html:not(.rows) .cover .poster { aspect-ratio: 2 / 1; }
 }
 @media (max-width: 22.99rem) {
@@ -271,7 +274,8 @@ html:not(.js) .track { display: none; }
 }
 /* room for a search box beside the tools on pages other than the list */
 @media (min-width: 72rem) {
-  body:not(:has(#filters)) .seek { display: flex; align-items: center; gap: .5rem; width: 14rem; height: 2.5rem; padding: 0 .875rem; border: 1px solid var(--edge); border-radius: 2rem; background: var(--card); color: var(--muted); }
+  .tools { justify-self: stretch; }
+  body:not(:has(#filters)) .seek { display: flex; align-items: center; gap: .5rem; flex: 0 1 14rem; min-width: 0; height: 2.5rem; padding: 0 .875rem; border: 1px solid var(--edge); border-radius: 2rem; background: var(--card); color: var(--muted); }
   .seek:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--soft); }
   .seek input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--ink); font-size: .875rem; outline: none; }
 }
@@ -303,7 +307,6 @@ html:not(.js) .track { display: none; }
 html:not(.js) .share-main, html:not(.js) .to-copy { display: none; }
 .share-main button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; border: 1px solid var(--edge); border-radius: 2rem; background: var(--card); color: var(--ink); font-weight: 600; transition: translate .2s var(--spring), border-color .2s, background-color .2s; }
 .share-main button:hover { translate: 0 -2px; border-color: var(--accent); }
-.share-main .send { border-color: transparent; background: var(--ink); color: var(--bg); }
 .bookmark .on, .bookmark[aria-pressed="true"] .off { display: none; }
 .bookmark[aria-pressed="true"] .on { display: inline; }
 .share-main .bookmark[aria-pressed="true"] { border-color: var(--accent); background: var(--soft); color: var(--accent); }
@@ -319,10 +322,13 @@ html:not(.js) .share-main, html:not(.js) .to-copy { display: none; }
 .to-x { --brand: #16161a; }
 .to-mail { --brand: #b3295a; }
 .to-copy { --brand: #5746c6; }
-/* on a phone the artwork and the share row come first, then the event, then who runs it */
+/* on a phone: a small picture, the name, the dates and the register button, then sharing, then the rest */
 @media (max-width: 55.99rem) {
-  .event-side { display: contents; }
-  .event-side > :is(.poster, .share) { order: -1; }
+  .event { row-gap: 1.75rem; }
+  .event-side, .event-main { display: contents; }
+  .event-side > .poster { order: -3; justify-self: start; }
+  .event-main > :is(.event-head, .register-card) { order: -2; }
+  .event-side > .share { order: -1; }
   /* everything about the event first; the map last of all */
   .event-side > .host { order: 1; }
   .event-side > .venue { order: 2; }
@@ -350,7 +356,7 @@ html:not(.js) .share-main, html:not(.js) .to-copy { display: none; }
 .intro:not(.compact) + .list { margin-top: .375rem; }
 
 /* artwork that fills its frame needs no backdrop: one enormous layer fewer for the phone to paint */
-.poster:has(.front.wide.ok:not(.banner)) img.back-art, .event-side .poster:has(.front.wide.ok) img.back-art { display: none; }
+.poster:not(.reel *):has(.front.wide.ok:not(.banner)) img.back-art, .event-side .poster:has(.front.wide.ok) img.back-art { display: none; }
 .intro.compact { padding-bottom: 0; }
 .intro.compact + .list, .intro.compact .chips { margin-block: 0; }
 
@@ -361,19 +367,17 @@ html:not(.js) .share-main, html:not(.js) .to-copy { display: none; }
 
 /* ---- phones and tablets ---- */
 @media (max-width: 55.99rem) {
-  .event-side > :is(.share, .venue) { width: 100%; max-width: 28rem; }
-  .event-side > .share { justify-self: center; }
+  .event-side > .venue { width: 100%; max-width: 28rem; }
+  /* a square logo does not need the whole first screen */
+  .event-side > .poster:not(:has(.front.wide.ok)) { max-width: 10rem; }
+  .event-side .poster:not(:has(.front.ok)) span { font-size: 2.25rem; }
 }
-/* a square logo does not need the whole first screen */
-@media (max-width: 39.99rem) { .event-side > .poster:not(:has(.front.wide.ok)) { max-width: 14rem; } }
-/* the facts fill their rows, however many there are */
-.stats { display: flex; flex-wrap: wrap; }
-.stats div { flex: 1 1 9.5rem; }
+@media (max-width: 39.99rem) { .event-side > .poster:not(:has(.front.wide.ok)) { max-width: 7.5rem; border-radius: 1.25rem; } }
 
 /* the teammates sub-menu: the same pill as the header's, with air under it */
 nav.tabs { margin-block: .75rem 1.25rem; padding-inline: 0; border-bottom: 0; }
 nav.tabs a { border-radius: 2rem; }
-@media (max-width: 39.99rem) { nav.tabs { justify-content: space-between; gap: 0; } nav.tabs a { padding-inline: .625rem; } }
+@media (max-width: 39.99rem) { nav.tabs { gap: 0; } nav.tabs a { padding-inline: .625rem; } }
 
 /* ---- near me: always in words and always tinted ---- */
 .intro .near, .near-too { display: inline-flex; align-items: center; justify-content: center; gap: .4375rem; min-height: 2.75rem; padding: 0 1rem; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 2rem; background: var(--soft); color: var(--accent); font-weight: 700; white-space: nowrap; }

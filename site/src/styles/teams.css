@@ -82,7 +82,7 @@ details.start { padding: .5rem 1.125rem 1rem; }
 details.start:not([open]) { padding-bottom: .5rem; }
 .group { margin-top: 2.25rem; }
 .group > h2 { font-size: 1.375rem; }
-.group > p { margin-top: .625rem; padding: 1.25rem; border: 1px dashed var(--line); border-radius: 1.125rem; color: var(--muted); }
+.group > p { margin-top: .625rem; padding: 1.25rem; border: 1px solid var(--line); border-radius: 1.125rem; color: var(--muted); }
 .signout { margin: 1.25rem 0; }
 .danger p { margin: 0; color: var(--muted); }
 
@@ -102,7 +102,7 @@ main:has(> .signout, > .danger) { max-width: 40rem; }
 .providers { display: flex; flex-wrap: wrap; justify-content: center; gap: .625rem; margin-bottom: 1rem; }
 .signin-card { max-width: 32rem; margin: 2.5rem auto 0; }
 .quiet .providers .long, .signin-card .providers .long, .account .long { position: static; }
-.quiet p.small { font-size: .8125rem; }
+.quiet p.small { max-width: 46ch; font-size: .8125rem; text-wrap: pretty; }
 
 /* people: a row each */
 .folk { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: .625rem; margin-top: .75rem; }

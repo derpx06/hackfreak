@@ -446,7 +446,11 @@ test("an event can be sent round, and one held in person shows where", async ({ 
   // the preview comes after the artwork and the share buttons, and on a phone after the whole event
   const top = async (selector: string) => (await page.locator(selector).first().boundingBox())!.y;
   expect(await top(".venue")).toBeGreaterThan(await top(".share"));
-  if (page.viewportSize()!.width < 640) expect(await top(".venue")).toBeGreaterThan(await top(".event-main"));
+  // on a phone the name and the register button come before sharing, and the map after all of them
+  if (page.viewportSize()!.width < 640) {
+    expect(await top(".register-card")).toBeGreaterThan(await top("h1"));
+    expect(await top(".share")).toBeGreaterThan(await top(".register-card"));
+  }
   await noSideScroll(page);
 
   await page.goto("/?q=orbit");

@@ -237,3 +237,7 @@ addEventListener("pageshow", () => {
   done(true);
   paintSaved();
 });
+
+// the header turns dark with the foot it lies over
+const foot = document.querySelector(".foot");
+if (foot) new IntersectionObserver((seen) => document.documentElement.classList.toggle("at-foot", seen.at(-1)!.isIntersecting), { rootMargin: "0px 0px -95% 0px" }).observe(foot);
