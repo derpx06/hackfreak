@@ -26,3 +26,24 @@ jobs:
       - run: npm ci && npx tsc --noEmit
         working-directory: app
       - run: docker build -t hackfreak .
+  # only once the repo has the variable SERVER (its address) and the secrets SERVER_KEY and SERVER_HOST (its own key, from ssh-keyscan)
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.SERVER != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: deploy
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t hackzy:new .
+      - name: Send it to the server and start it
+        env:
+          SERVER: ${{ vars.SERVER }}
+          SERVER_KEY: ${{ secrets.SERVER_KEY }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+        run: |
+          set -eo pipefail
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$SERVER_KEY" > ~/.ssh/server; printf '%s\n' "$SERVER_HOST" > ~/.ssh/known_hosts)
+          scp -i ~/.ssh/server deploy/compose.yml deploy/Caddyfile deploy/up.sh "ubuntu@$SERVER:/opt/hackzy/"
+          docker save hackzy:new | gzip | ssh -i ~/.ssh/server "ubuntu@$SERVER" 'gunzip | docker load && sh /opt/hackzy/up.sh'

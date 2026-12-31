@@ -1,0 +1,37 @@
+# What runs on the server, in /opt/hackzy: the site, its cache and HTTPS. The database is on Atlas; GitHub builds the image and fetches the hackathons.
+# Each has a memory limit, so that nothing can take the machine down, or another service on it.
+x-logging: &logging { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+name: hackzy
+services:
+  web:
+    image: hackzy:current
+    pull_policy: never
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 450m
+    env_file: .env
+    environment: { REDIS_URL: "redis://redis:6379", NODE_OPTIONS: "--max-old-space-size=320" }
+    depends_on: [redis]
+    healthcheck:
+      # 503 only means that the list is old, which a restart or an older version would not cure
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4321/health').then((r) => process.exit([200, 503].includes(r.status) ? 0 : 1), () => process.exit(1))"]
+      interval: 15s
+      timeout: 10s
+      start_period: 20s
+      retries: 3
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 96m
+    command: ["redis-server", "--save", "", "--maxmemory", "48mb", "--maxmemory-policy", "allkeys-lru"]
+  https:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 128m
+    environment: { DOMAIN: "${DOMAIN:-hackzy.in}" }
+    ports: ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443", "${HTTPS_PORT:-443}:443/udp"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "certificates:/data"]
+volumes:
+  certificates:

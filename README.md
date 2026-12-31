@@ -192,6 +192,15 @@ The website and the back end are one program, so there is one thing to deploy an
 4. **Vercel**: Add New → Project → this repo. Leave the root directory and build settings alone (`vercel.json` has them). Under Environment Variables, for Production only, set `MONGODB_URI`, `REDIS_URL`, `SITE_URL=https://hackzy.in`, the sign-in keys, `SUPPORT_EMAIL`, `STATUS_PASSWORD` and `REPO_URL`. Deploy, then Settings → Domains → add the address and copy the record it shows to where you bought the domain.
 5. **Backups**: free Atlas has none to rely on. In `.env` on your own computer put `LIVE_MONGODB_URI` (the Atlas address) and `BACKUP_PASSWORD` (long, and written down somewhere else too). With Docker running, `npm run backup` then writes a locked copy to `backups/`; run it often, at least weekly. To put one back: `npm run backup -- restore backups/FILE`.
 
+**On a small server, with the database on Atlas and the work done by GitHub.** 1 GB of memory is enough; 2 GB leaves room for another service. Do steps 1 and 3 above first.
+
+1. Ubuntu 24.04, ports 22, 80 and 443 open, a fixed address, and a key of its own for signing in as `ubuntu`. Copy `deploy/setup.sh` there and run `sudo sh setup.sh` once.
+2. Put `/opt/hackzy/.env` on it: `MONGODB_URI`, `SITE_URL=https://hackzy.in`, `DOMAIN=hackzy.in`, the sign-in keys, `SUPPORT_EMAIL`, `STATUS_PASSWORD` and `REPO_URL`.
+3. Point A records for the address and its `www` at the server.
+4. On GitHub add the variable `SERVER` (the server's address) and the secrets `SERVER_KEY` (the private key) and `SERVER_HOST` (the output of `ssh-keyscan -t ed25519 ADDRESS`). From then on every push that passes the tests goes live by itself, and one that does not start is replaced by the version before it.
+
+After changing `.env`: `cd /opt/hackzy && docker compose up -d`. To see what it says: `docker compose logs -f web`.
+
 **On a server (VPS): everything on one machine.** 2 GB of memory is enough to start; 4 GB is comfortable. Remove the `MONGODB_URI` secret from GitHub, so that only the server syncs.
 
 1. Point the domain's A record at the server's address, and open ports 80 and 443.
