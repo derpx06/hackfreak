@@ -1,6 +1,5 @@
-/** A hackathon as an event pass: the artwork, a tear line, then the stub with how many days are left. */
+/** A hackathon as one card: the artwork, then how many days are left, the name and the place. */
 import { View } from "react-native";
-import Svg, { Line } from "react-native-svg";
 import { daysLeft, lastMinute, place, runs } from "@web/view.ts";
 import type { Hackathon } from "../../../src/schema.ts";
 import { Poster } from "./poster";
@@ -33,7 +32,7 @@ export function Days({ e, size = 76, over }: { e: Hackathon; size?: number; over
   return (
     <View style={{ width: size, height: size, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: fill }}>
       <T v="display" maxFontSizeMultiplier={1.1} style={{ color: ink, fontSize: size * 0.43, lineHeight: size * 0.48 }}>{big}</T>
-      <T v="tiny" maxFontSizeMultiplier={1.1} style={{ color: ink, fontSize: size * 0.13 }}>{small}</T>
+      <T v="tiny" maxFontSizeMultiplier={1.1} style={{ color: ink, fontSize: Math.max(10.5, size * 0.14) }}>{small}</T>
     </View>
   );
 }
@@ -61,22 +60,12 @@ export function Opinion({ id }: { id: string }) {
   );
 }
 
-/** How round the corners are where a pass tears: two meeting make a notch. */
-const NOTCH = 14;
-
 export function Pass({ e, away, fresh, ratio = 1.85 }: { e: Hackathon; away?: number | undefined; fresh?: boolean | undefined; ratio?: number }) {
   const c = useColors();
   return (
-    <View style={{ borderRadius: radius.lg, boxShadow: c.low }}>
-      <View style={{ borderRadius: radius.lg, borderBottomLeftRadius: NOTCH, borderBottomRightRadius: NOTCH, overflow: "hidden", backgroundColor: c.card }}>
-        <Poster src={e.poster} title={e.title} big style={{ aspectRatio: ratio }} />
-      </View>
-      <View style={{ flexDirection: "row", gap: space.md, padding: space.md, alignItems: "center", backgroundColor: c.card, borderRadius: radius.lg, borderTopLeftRadius: NOTCH, borderTopRightRadius: NOTCH }}>
-        <View style={{ position: "absolute", top: -1, left: NOTCH, right: NOTCH }}>
-          <Svg width="100%" height={2}>
-            <Line x1="0" y1="1" x2="100%" y2="1" stroke={c.muted} strokeOpacity={0.45} strokeWidth={2} strokeDasharray="6 7" />
-          </Svg>
-        </View>
+    <View style={{ borderRadius: radius.lg, backgroundColor: c.card, boxShadow: c.low }}>
+      <Poster src={e.poster} title={e.title} big style={{ aspectRatio: ratio, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, overflow: "hidden" }} />
+      <View style={{ flexDirection: "row", gap: space.md, padding: space.md, alignItems: "center" }}>
         <Days e={e} />
         <View style={{ flex: 1, height: 82, justifyContent: "center" }}>
           <T v="title" numberOfLines={2}>{e.title}</T>

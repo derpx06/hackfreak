@@ -174,7 +174,8 @@ function Event({ e, all, platforms, saved, onSave }: { e: Hackathon; all: Hackat
   const intro = (
     <Enter order={2} style={{ gap: space.lg }}>
       <View style={{ gap: space.md }}>
-        <T v="display" accessibilityRole="header" selectable>{e.title}</T>
+        {/* a very long name would push the dates and the countdown off a phone's first screen */}
+        <T v={e.title.length > 60 ? "headline" : "display"} accessibilityRole="header" selectable>{e.title}</T>
         {(e.mode || !!told?.themes.length) && (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
             {e.mode && <Tag title={MODE_NAMES[e.mode]} tone="accent" />}
