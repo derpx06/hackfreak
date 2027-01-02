@@ -28,8 +28,24 @@ export default function Write() {
   const [busy, setBusy] = useState(false);
   const field = useRef<ComponentRef<typeof TextInput>>(null);
   const at = useRef({ start: text.length, end: text.length });
-  // where the cursor is put after a button changed the text; the field leads again as soon as it has gone there
-  const [put, setPut] = useState<{ start: number; end: number } | undefined>();
+  // where the cursor goes after a button changed the text. Android moves it to the end while it draws the new text,
+  // so it is put there once that is drawn, and where the field says it is does not count until then
+  const [put, setPut] = useState<{ start: number; end: number } | null>(null);
+  const moving = useRef<typeof put>(null);
+  useEffect(() => {
+    if (!put) return;
+    const go = () => {
+      if (moving.current !== put) return;
+      if (web) (field.current as unknown as HTMLTextAreaElement | null)?.setSelectionRange(put.start, put.end);
+      else field.current?.setSelection(put.start, put.end);
+    };
+    const frame = requestAnimationFrame(go);
+    const timer = setTimeout(() => {
+      go();
+      if (moving.current === put) moving.current = null;
+    }, 80);
+    return () => (cancelAnimationFrame(frame), clearTimeout(timer));
+  }, [put]);
   useEffect(() => write(draft, text), [draft, text]);
   if (!me) return <ScrollView style={{ backgroundColor: c.bg }}><SignIn /></ScrollView>;
 
@@ -38,7 +54,7 @@ export default function Write() {
     if (next.text.length > MAX) return;
     setText(next.text);
     at.current = { start: next.start, end: next.end };
-    setPut(at.current);
+    setPut((moving.current = at.current));
     field.current?.focus();
   };
   const send = async () => {
@@ -72,14 +88,13 @@ export default function Write() {
           maxLength={MAX}
           {...(web && { value: text })}
           onChangeText={(next) => {
+            moving.current = null;
             const more = carryOn(text, next);
             if (more) edit(more);
             else setText(next);
           }}
-          {...(put && { selection: put })}
           onSelectionChange={({ nativeEvent: { selection } }) => {
-            at.current = selection;
-            if (put) setPut(undefined);
+            if (!moving.current) at.current = selection;
           }}
           placeholder="Ask or share anything"
           placeholderTextColor={c.muted}
