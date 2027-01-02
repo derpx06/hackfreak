@@ -304,7 +304,7 @@ function Event({ e, all, platforms, saved, onSave }: { e: Hackathon; all: Hackat
 
       <View style={{ gap: space.xs }}>
         {e.organiser && <T v="small" tone="muted">Hosted by <T v="small">{e.organiser}</T></T>}
-        <T v="small" tone="muted">Listed on {listedOn}. Last checked {moment(e.lastSeenAt)}.</T>
+        <T v="small" tone="muted">Listed on {listedOn}. Last checked {day(e.lastSeenAt)}.</T>
       </View>
 
       {next.events.length > 0 && (
