@@ -98,7 +98,7 @@ export function FindPeople({ event = "", lead, team, invited }: { event?: string
       : { title: "Say hi", label: `Say hi to ${p.name}`, press: () => setGreet(p) };
   };
 
-  const columns = inner >= 920 ? 3 : inner >= 560 ? 2 : 1;
+  const columns = inner >= 1100 ? 3 : inner >= 720 ? 2 : 1;
   return (
     <View style={{ flex: 1 }} onLayout={onLayout}>
       <FlatList

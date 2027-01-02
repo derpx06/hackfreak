@@ -27,6 +27,9 @@ it("makes what is selected bold, and plain again", () => {
   expect(on).toEqual({ text: "a *big* day", start: 3, end: 6 });
   expect(wrap(on, "*")).toEqual({ text: "a big day", start: 2, end: 5 });
   expect(wrap({ text: "", start: 0, end: 0 }, "_")).toEqual({ text: "__", start: 1, end: 1 });
+  expect(wrap({ text: "*bus*", start: 4, end: 4 }, "*")).toEqual({ text: "*bus*", start: 5, end: 5 });
+  expect(wrap({ text: "*bus *", start: 5, end: 5 }, "*")).toEqual({ text: "*bus* ", start: 6, end: 6 });
+  expect(wrap({ text: "a *b*", start: 2, end: 2 }, "*").text).toBe("a ***b*"); // in front of bold words is not inside them
   expect(wrap({ text: "- one\n\n- two", start: 0, end: 12 }, "*").text).toBe("- *one*\n\n- *two*");
 });
 

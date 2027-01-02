@@ -49,6 +49,12 @@ export function wrap({ text, start, end }: Edit, mark: "*" | "_"): Edit {
   while (start < end && /\s/.test(text[start]!)) start++;
   while (end > start && /\s/.test(text[end - 1]!)) end--;
   const put = (from: number, to: number, middle: string, at: number, to2: number): Edit => ({ text: text.slice(0, from) + middle + text.slice(to), start: at, end: to2 });
+  // writing inside the marks: pressed again, the cursor steps out, and a space just typed goes with it
+  const before = text.slice(text.lastIndexOf("\n", start - 1) + 1, start);
+  if (start === end && text[end] === mark && text[start - 1] !== mark && before.split(mark).length % 2 === 0) {
+    const gap = before.length - before.trimEnd().length;
+    return put(start - gap, end + 1, mark + " ".repeat(gap), start + 1, start + 1);
+  }
   const picked = text.slice(start, end);
   if (text[start - 1] === mark && text[end] === mark) return put(start - 1, end + 1, picked, start - 1, end - 1);
   if (picked.length > 2 && picked.startsWith(mark) && picked.endsWith(mark)) return put(start, end, picked.slice(1, -1), start, end - 2);
