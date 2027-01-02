@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { accessible, noSideScroll, signedIn } from "./helpers.ts";
 
 const save = async (page: Page, college: string) => {
-  await page.getByRole("switch", { name: "Show me to people looking for teammates" }).check();
+  await page.getByRole("switch", { name: "Let people find me" }).check();
   await page.getByLabel("College").fill(college);
   await page.getByLabel("I am 18 or older").check();
   await page.getByRole("button", { name: "Save profile" }).click();
@@ -27,6 +27,8 @@ test("two students find each other, chat only after a yes, team up, and can bloc
   await expect(a.locator("body")).toContainText(`@${dev}`);
   await a.getByLabel("TypeScript").check();
   await a.getByLabel("Backend").check();
+  await a.locator("summary", { hasText: "Links" }).click();
+  await a.getByLabel("College").fill(college);
   await a.getByLabel("LinkedIn profile").fill("https://evil.example/in/me");
   await a.getByRole("switch").check();
   await a.getByLabel("I am 18 or older").check();
@@ -39,6 +41,7 @@ test("two students find each other, chat only after a yes, team up, and can bloc
   // the other signs in with Google, and does without JavaScript until the chat
   const b = await signedIn(browser, des, "Google", false);
   await b.getByLabel("Design").check();
+  await b.getByLabel("Skills, separated by commas").fill("Figma");
   await save(b, college);
 
   await find(b, college, dev);

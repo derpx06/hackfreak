@@ -1,3 +1,4 @@
+import { View } from "react-native";
 import { BricolageGrotesque_700Bold, BricolageGrotesque_800ExtraBold } from "@expo-google-fonts/bricolage-grotesque";
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from "@expo-google-fonts/inter";
 import { useFonts } from "expo-font";
@@ -31,6 +32,8 @@ export const unstable_settings = { anchor: "(tabs)" };
 /** Every page. Those behind the front door open only to somebody who has signed in. */
 function Pages() {
   const c = useColors();
+  // the pages that are one white sheet, up to the top
+  const sheet = () => <View style={{ flex: 1, backgroundColor: c.card }} />;
   const calm = useStill();
   const { inside } = useAccount();
   const tapped = Notifications.useLastNotificationResponse();
@@ -56,9 +59,8 @@ function Pages() {
         <Stack.Screen name="profile" options={{ title: "Your profile" }} />
         <Stack.Screen name="alerts" options={{ title: "New hackathons" }} />
         <Stack.Screen name="looking" options={{ title: "Find a team" }} />
-        <Stack.Screen name="room" options={{ title: "Discussion" }} />
-        <Stack.Screen name="write" options={{ title: "New post" }} />
-        <Stack.Screen name="post/[id]" options={{ title: "Post" }} />
+        <Stack.Screen name="post/[id]" options={{ title: "Post", headerBackground: sheet }} />
+        <Stack.Screen name="write" options={{ title: "New post", headerBackground: sheet }} />
         <Stack.Screen name="start-team" options={{ title: "Start a team" }} />
       </Stack.Protected>
       <Stack.Screen name="signin" options={{ headerShown: false, animation: "fade" }} />

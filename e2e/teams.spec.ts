@@ -6,6 +6,8 @@ async function student(browser: Browser, who: string, javaScriptEnabled = true) 
   const page = await signedIn(browser, who, "Google", javaScriptEnabled);
   await page.getByLabel("College").fill("PICT");
   await page.getByLabel("Skills, separated by commas").fill("React, ML");
+  await page.getByLabel("Backend").check();
+  await page.locator("summary", { hasText: "Links" }).click();
   await page.getByLabel(/Contact link for teammates/).fill(`https://github.com/${who}`);
   await page.getByLabel("I am 18 or older").check();
   await page.getByRole("button", { name: "Save profile" }).click();

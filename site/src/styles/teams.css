@@ -62,16 +62,9 @@
 .anyone svg { flex: none; color: var(--muted); }
 .anyone input { flex: 1; width: 100%; min-width: 0; min-height: 2.75rem; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--ink); font-size: 1rem; outline: 0; }
 /* who comes first: one tap, and the chosen one is filled */
-.first { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.25rem; }
-.first a { display: inline-flex; align-items: center; gap: .4375rem; min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--edge); border-radius: 2rem; background: var(--glass); box-shadow: var(--shadow); color: var(--ink); font-weight: 600; text-decoration: none; transition: border-color .2s, background-color .2s, color .2s, scale .12s; }
-.first a:hover { border-color: var(--accent); }
-.first a:active { scale: .96; }
-.first a[aria-current] { border-color: var(--ink); background: var(--ink); color: var(--bg); }
 @media (max-width: 39.99rem) {
   .finding { display: grid; grid-template-columns: 1fr 1fr; }
   .finding .button { grid-column: 1 / -1; }
-  .first { gap: .375rem; }
-  .first a { flex: 1 0 auto; justify-content: center; gap: .3125rem; padding-inline: .625rem; font-size: .8125rem; }
 }
 .told { display: flex; align-items: center; gap: .75rem; padding: .5rem 1.125rem .5rem .5rem !important; border: 1px solid var(--edge); border-radius: 2rem !important; box-shadow: var(--lift); width: fit-content; max-width: 100%; }
 .talk .told { width: auto; }
@@ -105,7 +98,7 @@ main:has(> .signout, > .danger) { max-width: 40rem; }
 .quiet p.small { max-width: 46ch; font-size: .8125rem; text-wrap: pretty; }
 
 /* people: a row each */
-.folk { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: .625rem; margin-top: .75rem; }
+.folk { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: .625rem; margin-top: .75rem; }
 .who { position: relative; display: flex; align-items: center; gap: .75rem; min-width: 0; padding: .75rem .875rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--card); box-shadow: var(--shadow); transition: border-color .2s, box-shadow .28s; }
 .who:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); box-shadow: var(--lift); }
 .who:has(a:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -127,7 +120,7 @@ main:has(> .signout, > .danger) { max-width: 40rem; }
 .narrow-down summary::-webkit-details-marker { display: none; }
 .narrow-down summary:hover { color: var(--accent); }
 .narrow-down .finding { margin-top: .25rem; }
-.counted { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: .5rem; color: var(--muted); }
+.counted { display: flex; flex-wrap: wrap; gap: .25rem .375rem; margin-top: .5rem; color: var(--muted); }
 .counted b { color: var(--ink); }
 .off { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
 .anyoneing { margin-top: 1.25rem; }
@@ -256,3 +249,35 @@ body:has(.talking) :is(.foot, .foot-crew) { display: none; }
 @media (max-width: 55.99rem) {
   .talking .inbox { display: none; }
 }
+
+/* before finding teammates */
+.begin { width: 100%; max-width: 21rem; margin: 0 auto; text-align: left; }
+.begin .check { min-height: 2.75rem; }
+.begin .small { color: var(--muted); }
+.begin button { width: 100%; }
+.quiet .begin p { max-width: none; margin: 0; }
+#teams > .start + .small { margin-top: 1.25rem; }
+#teams > .begin { margin: 1rem 0 0; }
+
+/* the profile: what is needed first, the rest folded away */
+.form .need { width: 100%; display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+.form .need::after { content: "Required"; color: var(--muted); font-size: .8125rem; font-weight: 500; }
+.form .more-sites { padding-top: .25rem; border-top: 1px solid var(--line); }
+.more-sites summary { gap: .75rem; list-style: none; }
+.more-sites summary::-webkit-details-marker { display: none; }
+.more-sites summary small { flex: 1; overflow: hidden; color: var(--muted); font-size: .8125rem; font-weight: 400; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.more-sites summary .icon { flex: none; width: 1.125rem; height: 1.125rem; color: var(--muted); transition: rotate .25s var(--ease); }
+.more-sites[open] summary .icon { rotate: 45deg; }
+.form .save-bar { position: sticky; z-index: 2; bottom: 0; margin: 0 -1.25rem -1.25rem; padding: .875rem 1.25rem; border-top: 1px solid var(--line); border-radius: 0 0 1.125rem 1.125rem; background: var(--card); }
+.save-bar .button { width: 100%; }
+.meter { height: .375rem; margin-top: .375rem; overflow: hidden; border-radius: 1rem; background: var(--soft); }
+.meter i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.person > .far { flex: 1; min-width: 0; }
+.person .far > span { display: block; color: var(--muted); font-size: .875rem; }
+.counted a { margin-left: .625rem; }
+.team summary::after { content: ""; width: .4375rem; height: .4375rem; margin: -.25rem .25rem 0; border: solid var(--muted); border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate .2s var(--ease); }
+.team details[open] > summary::after { margin-top: .25rem; rotate: 225deg; }
+.tabs:not(:has(a:first-child[aria-current="page"])) { margin-left: -.875rem; }
+@media (max-width: 39.99rem) { .tabs:not(:has(a:first-child[aria-current="page"])) { margin-left: -.625rem; } }
+.page-head + .panel-card { margin-top: 1rem; }
+.begin { gap: .625rem; }

@@ -24,6 +24,6 @@ const { status } = await readSite();
       {(!auth || auth.google) && <GoogleButton next={auth ? next : undefined} />}
       {(!auth || auth.github) && <GitHubButton next={auth ? next : undefined} />}
     </div>
-    <p class="small">We read your public name and picture. From GitHub also your public repositories. Never your email, and nothing is posted for you. Already have an account? Use the same button as before. By signing in you accept the <a href="/terms">terms</a> and <a href="/privacy">privacy policy</a>.</p>
+    <p class="small">We read your name and picture{(!auth || auth.github) && ", and from GitHub your public repositories"}. Never your email, and nothing is posted for you. By signing in you accept the <a href="/terms">terms</a> and <a href="/privacy">privacy policy</a>.</p>
   </div>
 </Layout>

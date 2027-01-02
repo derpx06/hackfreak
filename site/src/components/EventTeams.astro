@@ -3,6 +3,7 @@
 import PersonCard from "./PersonCard.astro";
 import Said from "./Said.astro";
 import SignIn from "./SignIn.astro";
+import Start from "./Start.astro";
 import TeamCard from "./TeamCard.astro";
 import { safePath } from "../../../src/auth.ts";
 import { people, type Found } from "../../../src/people.ts";
@@ -46,7 +47,7 @@ const here = !!user?.lookingFor?.includes(event.id);
       (!user ? (
         <p class="start"><SignIn next={back} then="to start a team" /></p>
       ) : !user.adultAt ? (
-        <p class="start"><a class="button" href={`/profile?next=${encodeURIComponent(back)}`}>Finish your profile to start a team</a></p>
+        <Start next={back} />
       ) : (
         <details class="start card">
           <summary>Start a team</summary>
@@ -54,7 +55,7 @@ const here = !!user?.lookingFor?.includes(event.id);
             <input type="hidden" name="do" value="create" />
             <input type="hidden" name="event" value={event.id} />
             <input type="hidden" name="back" value={back} />
-            <label>What you are building<textarea name="building" required minlength="10" maxlength="300" rows="3"></textarea></label>
+            <label>What you are building (optional)<textarea name="building" maxlength="300" rows="3"></textarea></label>
             <label>Skills wanted, separated by commas<input class="narrow" name="wanted" maxlength="200" placeholder="React, design, ML" /></label>
             <label>Spots open
               <select name="spots">{Array.from({ length: spots }, (_, i) => <option value={i + 1}>{i + 1}</option>)}</select>

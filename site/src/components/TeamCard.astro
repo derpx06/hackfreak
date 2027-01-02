@@ -1,5 +1,6 @@
 ---
 import SignIn from "./SignIn.astro";
+import Start from "./Start.astro";
 import Act from "./Act.astro";
 import Person from "./Person.astro";
 import { readSiteConfig } from "../../../src/store.ts";
@@ -21,7 +22,6 @@ const repo = process.env.REPO_URL || readSiteConfig().repoUrl;
 const page = new URL(`/event/${encodeURIComponent(t.event)}#team-${t.id}`, process.env.SITE_URL ?? Astro.url.origin).href;
 const seats = !t.live ? "This event has closed" : t.spots < 1 ? "Team is full" : !t.open ? "Not taking requests" : `${t.spots} ${t.spots === 1 ? "spot" : "spots"} open`;
 const joinable = t.live && t.open && t.spots > 0 && !taken && !t.you;
-const next = encodeURIComponent(back);
 // a name leads to a profile only where the viewer may open it
 const reachable = t.you === "owner" || t.you === "member" || t.you === "invited" || (t.live && t.open && t.spots > 0);
 ---
@@ -127,7 +127,7 @@ const reachable = t.you === "owner" || t.you === "member" || t.you === "invited"
     (!user ? (
       <p><SignIn next={back} then="to ask to join" /></p>
     ) : !user.adultAt ? (
-      <p><a class="button" href={`/profile?next=${next}`}>Finish your profile to ask to join</a></p>
+      <details><summary>Ask to join</summary><Start next={back} /></details>
     ) : (
       <details>
         <summary>Ask to join</summary>

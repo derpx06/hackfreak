@@ -79,8 +79,9 @@ const spot = browsing ? spotlight(result.scope) : [];
 const sortLabel = { deadline: "", starts: ", by start date", new: ", newest first", near: ", nearest first" }[query.sort as "deadline"]; // the usual order goes without saying
 const picked = [query.mode, query.city, query.state, query.source, query.topic].reduce((n, l) => n + l.length, 0) + [query.team, query.fee, query.prize, query.closes, query.starts, query.fresh, query.open, query.near, query.world].filter(Boolean).length;
 
+const USUAL = " open in India or online"; // goes without saying on a phone
 const heading = query.saved ? "Your saved hackathons" : result.total === 1 ? "hackathon" : "hackathons";
-const scope = query.saved ? "" : result.located ? ` within ${query.within} km` : query.world ? " open worldwide" : " open in India or online";
+const scope = query.saved ? "" : result.located ? ` within ${query.within} km` : query.world ? " open worldwide" : USUAL;
 ---
 <Layout status={status}>
   <div class:list={["intro", (narrowed || query.world) && "compact"]}>
@@ -89,7 +90,7 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
       <div class="finder">
         <label class="searchbox">
           <Icon name="search" />
-          <input type="search" id="q" name="q" form="filters" value={query.q} placeholder="Name, city or organiser" aria-label="Search by name, city or organiser" autocomplete="off" />
+          <input type="search" id="q" name="q" form="filters" value={query.q} placeholder="Name or city" enterkeyhint="search" aria-label="Search by name, city or organiser" autocomplete="off" />
           <kbd aria-hidden="true">/</kbd>
         </label>
         <button type="button" class="near" data-near-me><Icon name="locate" /><span>Near me</span></button>
@@ -101,7 +102,7 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
       </ul>
     </div>
     <div id="spotlight">
-      {spot.length >= 3 && <Spotlight events={spot} config={config} open={result.open.length} week={closing} />}
+      {spot.length >= 3 && <Spotlight events={spot} config={config} open={result.total} week={closing} />}
     </div>
   </div>
 
@@ -174,7 +175,7 @@ const scope = query.saved ? "" : result.located ? ` within ${query.within} km` :
   <p id="announce" class="skip" role="status"></p>
   <div id="results" data-closed={query.saved && result.open.length ? query.saved.filter((id) => !result.open.some((e) => e.id === id)).join(",") : undefined}>
     <p class="count">
-      <span><b>{result.total}</b> {query.saved ? (result.total === 1 ? "saved hackathon" : "saved hackathons") : `${heading}${scope}`}{sortLabel}</span>
+      <span><b>{result.total}</b> {query.saved ? (result.total === 1 ? "saved hackathon" : "saved hackathons") : heading}{!query.saved && <span class={scope === USUAL ? "usual" : undefined}>{scope}</span>}{sortLabel}</span>
       {narrowed || query.world ? <a href="/">{query.saved ? "See all hackathons" : "Clear all filters"}</a> : null}
     </p>
     {result.total > 0 && (

@@ -151,7 +151,6 @@ export function lacks(u: Pick<User, "skills" | "college"> & Partial<Pick<User, "
   ];
   return has.filter(([there]) => !there).map(([, name]) => name);
 }
-export const PROFILE_PARTS = 11;
 
 /** Kilometres between two points. */
 export function km([lat1, lng1]: readonly [number, number], [lat2, lng2]: readonly [number, number]): number {
@@ -160,43 +159,7 @@ export function km([lat1, lng1]: readonly [number, number], [lat2, lng2]: readon
   return 12_742 * Math.asin(Math.sqrt(a));
 }
 
-/** What a community post is about. The first is what a post without one becomes. */
-export const TOPICS = ["Question", "Idea", "Travel", "Project", "Win", "Review", "Tip"] as const;
-export type Topic = (typeof TOPICS)[number];
-/** What people score a hackathon on once they have been there, 1 to 5. */
-export const SCORES = { run: "Organisation", mentors: "Mentors", judging: "Fair judging", food: "Food and stay" } as const;
-export type Scores = Partial<Record<keyof typeof SCORES, number>>;
-/** As much of a hackathon as its room needs, also long after it has left the list. */
-export type HackBrief = { id: string; title: string; poster: string | null; city: string | null; mode: string | null; startsAt: string | null; endsAt: string | null; registrationDeadline: string | null };
-export type RoomCard = { event: HackBrief; posts: number; going: number; you: boolean };
-/** `scores` are averages over `reviews` people. */
-export type RoomInfo = RoomCard & { reviews: number; scores: Scores };
-/** Where a hackathon is: taking registrations, waiting to start, running, or over. */
-export type Stage = "open" | "soon" | "on" | "over";
-export function stage(e: Pick<HackBrief, "startsAt" | "endsAt" | "registrationDeadline">, now = new Date()): Stage {
-  const at = (iso: string | null) => (iso ? Date.parse(iso) : null);
-  const [start, end, last] = [at(e.startsAt), at(e.endsAt), at(e.registrationDeadline)];
-  const t = now.getTime();
-  // with no end given, a hackathon is taken to last two days
-  const until = end ?? (start === null ? null : start + 2 * 86_400_000);
-  if (until !== null && t > until) return "over";
-  if (last !== null && t <= last) return "open";
-  if (start !== null && t >= start) return "on";
-  return last === null ? "open" : "soon";
-}
-/** Where a project may be shown: places for code and demos, so a post cannot send people just anywhere. */
-export const SHOWCASE = ["github.com", "gitlab.com", "devfolio.co", "devpost.com", "youtube.com", "youtu.be", "figma.com", "huggingface.co", "kaggle.com", "play.google.com", "github.io", "vercel.app", "netlify.app", "streamlit.app", "web.app"] as const;
-/** The address of a project there, or null. */
-export function projectUrl(typed: string): string | null {
-  const address = /^https?:/i.test(typed.trim()) ? typed.trim() : `https://${typed.trim()}`;
-  if (address.length > 200 || !URL.canParse(address)) return null;
-  const url = new URL(address);
-  const ours = SHOWCASE.some((h) => url.hostname === h || url.hostname.endsWith(`.${h}`));
-  // a site's front page is nobody's project; one hosted under it is
-  if (!ours || url.username || url.password || url.port || (url.pathname === "/" && SHOWCASE.some((h) => url.hostname.replace(/^www\./, "") === h))) return null;
-  return `https://${url.host}${url.pathname}${/^(www\.)?youtube\.com$|^play\.google\.com$/.test(url.hostname) ? url.search : ""}`;
-}
-export type Post = { id: string; topic: string; text: string; at: string; mine: boolean; name: string; picture: string | null; from: string | null; user: string | null; event: { id: string; title: string } | null; tech: string[]; link: string | null; best: string | null; scores: Scores | null; likes: number; liked: boolean; replies: number };
+export type Post = { id: string; text: string; at: string; mine: boolean; name: string; picture: string | null; user: string | null; event: { id: string; title: string } | null; likes: number; liked: boolean; replies: number };
 
 export type Talk = {
   up: number;

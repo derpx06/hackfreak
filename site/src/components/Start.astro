@@ -1,0 +1,12 @@
+---
+/** Before finding teammates: one tick and one tap. Nothing to fill in. */
+interface Props { next: string }
+const { next } = Astro.props;
+---
+<form class="form begin" method="post" action={`/profile?next=${encodeURIComponent(next)}`}>
+  <input type="hidden" name="do" value="start" />
+  <label class="check"><input type="checkbox" name="adult" required />I am 18 or older</label>
+  <label class="check switch"><input type="checkbox" name="open" role="switch" checked />Let people find me</label>
+  <p class="small">Signed-in students can then see your name and picture. You can add your skills later.</p>
+  <button class="button">Start</button>
+</form>

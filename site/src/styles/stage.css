@@ -22,7 +22,7 @@ body::before { content: ""; position: fixed; z-index: -2; inset: 0; pointer-even
 .views button[aria-pressed="true"] { background: var(--ink); }
 
 /* ---- header: clear at the very top, glass once the page moves under it ---- */
-header.bar { position: sticky; z-index: 9; top: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1rem; max-width: none; min-height: 4.25rem; padding-inline: max(var(--gut), (100% - var(--max, 70rem)) / 2 + var(--gut)); border-bottom: 1px solid var(--edge); background: var(--pane); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); }
+header.bar { position: sticky; z-index: 9; top: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1rem; max-width: none; min-height: 4.25rem; padding-inline: max(var(--gut), (100% - 84rem) / 2 + var(--gut)); border-bottom: 1px solid var(--edge); background: var(--pane); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); }
 @supports (animation-timeline: scroll()) {
   header.bar { animation: dock linear both; }
   /* on its own: joined to the line above, the build folds it into a shorthand that browsers throw away */
@@ -148,7 +148,8 @@ html:not(.js) .track { display: none; }
   .reel h3 a { -webkit-line-clamp: 1; }
   .reel .due { position: absolute; top: .75rem; right: .75rem; }
   .reel .facts { flex-wrap: nowrap; font-size: .8125rem; }
-  .reel .by, .reel .people, .reel .marks, .reel .go { display: none; }
+  .reel .facts { gap: .25rem .875rem; }
+  .reel .by, .reel .facts .people, .reel .marks, .reel .go { display: none; }
 }
 .intro.compact .spot { display: none; }
 
@@ -384,7 +385,9 @@ nav.tabs a { border-radius: 2rem; }
 .intro .near:hover, .near-too:hover { border-color: var(--accent); background: var(--soft); }
 #near-note { scroll-margin-top: 10rem; }
 @media (max-width: 39.99rem) {
-  .intro .pitch .finder { flex-wrap: wrap; border-radius: 1.5rem; }
-  .intro .pitch .finder .searchbox { flex: 1 1 0; }
-  .intro .pitch .finder .near { order: 1; flex: 1 0 100%; }
+  /* one line: the keyboard's own search key does what the button would */
+  .intro .pitch .finder .go { display: none; }
+  .intro .pitch .finder .near { padding-inline: .875rem; }
+  .count .usual { display: none; }
+  .count a { min-height: 2.25rem; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: .2em; }
 }

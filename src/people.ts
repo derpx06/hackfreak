@@ -128,8 +128,8 @@ export async function thread(db: Db, me: User, id: string) {
   return { them, messages: found };
 }
 
-/** `q` is one box for everything: a name, a skill, a role, a college or a city. `by`: "near" puts the closest city first, "gaps" those who do what you do not. */
-export type Filter = { event?: string; role?: string; skill?: string; place?: string; q?: string; by?: string };
+/** `q` is one box for everything: a name, a skill, a role, a college or a city. */
+export type Filter = { event?: string; role?: string; skill?: string; place?: string; q?: string };
 /** Where the two of you stand. "asked": your hello waits for them; "asks": theirs waits for you; "declined": they said no to yours. */
 export type Hello = "chat" | "asked" | "asks" | "declined" | null;
 export type Found = { user: User; reasons: string[]; events: string[]; km: number | null; hello: Hello };
@@ -171,8 +171,6 @@ export async function people(db: Db, me: User, events: Hackathon[], filter: Filt
     })
     .map((user) => {
       const far = me.at && user.at ? Math.round(km(me.at, user.at)) : null;
-      const have = new Set(me.skills.map((s) => s.toLowerCase()));
-      const fresh = user.skills.filter((s) => !have.has(s.toLowerCase()));
       const chosen = (user.lookingFor ?? []).filter((id) => live.has(id));
       const shared = chosen.filter((id) => mine.has(id));
       const brings = me.roles?.length ? (user.roles ?? []).filter((r) => !me.roles!.includes(r)) : [];
@@ -188,11 +186,10 @@ export async function people(db: Db, me: User, events: Hackathon[], filter: Filt
       if (same(me.college, user.college)) reasons.push([2, "Same college"]);
       if (same(me.city, user.city)) reasons.push([1, "Same city"]);
       else if (far !== null && far <= 100) reasons.push([0.5, `About ${Math.max(1, far)} km away`]);
-      return { user, hello: hello(user._id), reasons: reasons.map((r) => r[1]), events: chosen.map((id) => title.get(id)!), km: far, gap: brings.length * 3 + Math.min(fresh.length, 5) / 2, score: reasons.reduce((n, r) => n + r[0], 0) - lacks(user).length / 20 };
+      return { user, hello: hello(user._id), reasons: reasons.map((r) => r[1]), events: chosen.map((id) => title.get(id)!), km: far, score: reasons.reduce((n, r) => n + r[0], 0) - lacks(user).length / 20 };
     })
-    .filter((p) => (filter.by === "near" ? p.km !== null : filter.by === "gaps" ? p.gap >= 1 : true))
-    .sort((a, b) => (filter.by === "near" ? a.km! - b.km! : filter.by === "gaps" ? b.gap - a.gap : 0) || b.score - a.score)
-    .map(({ score, gap, ...rest }) => rest);
+    .sort((a, b) => b.score - a.score)
+    .map(({ score, ...rest }) => rest);
 }
 
 /** Blocking ends everything between two people: the hello, open requests and invites, and a shared team of your own. */

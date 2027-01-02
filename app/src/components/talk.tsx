@@ -13,7 +13,7 @@ import { useAccount } from "@/account";
 import { get } from "@/api";
 import { useTally } from "@/data";
 import { Pop } from "@/motion";
-import { stamp } from "@web/chat.ts";
+import { ago } from "@web/chat.ts";
 import { tick } from "@/touch";
 import { radius, space, useColors } from "@/theme";
 
@@ -103,7 +103,7 @@ export function Comments({ talk: { said, failed, load, doing, known } }: { talk:
     <View style={{ gap: space.lg }}>
       {me ? (
         <View style={{ gap: space.md }}>
-          <Field label="Add a comment" value={text} onChangeText={setText} multiline maxLength={500} placeholder="Been before? Know the organisers? Tell the others." note={`${me.ready ? "Your name is shown to people with a profile." : "You are shown as “A student”. With a profile, your name is shown instead."} Be kind, and leave out phone numbers, emails and links.`} />
+          <Field label="Add a comment" value={text} onChangeText={setText} multiline maxLength={500} placeholder="Been before? Know the organisers? Tell the others." note={me.ready ? `Posting as ${me.name}.` : "Posting as “A student”. Your name is not shown."} />
           {text.trim() !== "" && <Button title={busy ? "Posting" : "Post"} onPress={post} />}
         </View>
       ) : (
@@ -122,7 +122,7 @@ export function Comments({ talk: { said, failed, load, doing, known } }: { talk:
           <View style={{ flex: 1, gap: 4 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
               <T v="label" numberOfLines={1} style={{ flexShrink: 1 }}>{m.mine ? "You" : m.name}</T>
-              <T v="tiny" tone="muted">{stamp(m.at)}</T>
+              <T v="tiny" tone="muted">{ago(m.at)}</T>
             </View>
             <T selectable>{m.text}</T>
             {me && (open === m.id ? (
@@ -140,21 +140,6 @@ export function Comments({ talk: { said, failed, load, doing, known } }: { talk:
       ))}
       {!all && list.length > FIRST && <Button quiet title={`Show all ${list.length}`} onPress={() => setAll(true)} />}
     </View>
-  );
-}
-
-/** The way into this hackathon's room in the community. */
-export function RoomLink({ id }: { id: string }) {
-  const c = useColors();
-  return (
-    <Tap role="link" onPress={() => router.push({ pathname: "/room", params: { event: id } })} label="Discussion. See who is going, ask, plan travel, share ideas" style={{ minHeight: 60, flexDirection: "row", gap: space.md, alignItems: "center", paddingHorizontal: space.lg, paddingVertical: space.sm, borderRadius: radius.md, backgroundColor: c.card, boxShadow: c.low }}>
-      <Icon name="community" color={c.ink} />
-      <View style={{ flex: 1 }}>
-        <T v="label">Discussion</T>
-        <T v="small" tone="muted" numberOfLines={1}>Ask, plan travel, see who is going</T>
-      </View>
-      <Icon name="arrow" size={18} color={c.muted} />
-    </Tap>
   );
 }
 

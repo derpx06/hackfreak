@@ -46,10 +46,10 @@ export default function Alerts() {
   const near = async () => {
     if (r.near) return change({ near: "" });
     setFinding(true);
-    const at = await locate();
+    const place = await locate();
     setFinding(false);
-    if (at) change({ near: at, city: [] });
-    else sorry("Your location is not available. Pick a city instead.");
+    if ("why" in place) sorry(place.why);
+    else change({ near: place.at, city: [] });
   };
   const toggle = (key: "city" | "topic", value: string) => change({ [key]: r[key].includes(value) ? r[key].filter((v) => v !== value) : [...r[key], value], ...(key === "city" && { near: "" }) });
 

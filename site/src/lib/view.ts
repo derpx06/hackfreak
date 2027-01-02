@@ -2,7 +2,7 @@
 import { km } from "../../../src/shapes.ts";
 export { km };
 import MiniSearch from "minisearch";
-export { countdown } from "./countdown.ts";
+export { countdown, countdownParts } from "./countdown.ts";
 import { isLive } from "../../../src/lib/live.ts";
 import type { Details, Hackathon, SourceConfig } from "../../../src/schema.ts";
 

@@ -10,7 +10,7 @@ import { isLive } from "../../../../src/pipeline/normalise.ts";
 import { authConfig } from "../../../../src/auth.ts";
 import { readConfig, readDetails, readSite } from "../../../../src/store.ts";
 import { room } from "../../../../src/teams.ts";
-import { alike, closes, countdown, day, daysLeft, lastMinute, moment, MODE_NAMES, NONE, place, platformName, runs, story, teamSize } from "../../lib/view.ts";
+import { alike, closes, countdownParts, day, daysLeft, lastMinute, moment, MODE_NAMES, NONE, place, platformName, runs, story, teamSize } from "../../lib/view.ts";
 
 const { events, status } = await readSite();
 const config = readConfig();
@@ -124,7 +124,7 @@ const checked = e?.links.map((l) => status?.sources[l.source]?.lastOk ?? "").sor
         <section class="register-card" aria-label="Registration">
           <p class="register-head">{deadline ? "Time left to register" : "Registration"}</p>
           <div class="register-body">
-            {deadline ? <p class:list={["countdown", left !== null && left <= 3 && "urgent"]} data-countdown={deadline}>{countdown(deadline, now).split(" ").map((x) => <span><b>{x.replace(/\D+$/, "")}</b>{x.replace(/^\d+/, "")} </span>)}</p> : <p class="closes-at">Deadline not announced. Check the official page.</p>}
+            {deadline ? <p class:list={["countdown", left !== null && left <= 3 && "urgent"]} data-countdown={deadline}>{countdownParts(deadline, now).map(([n, word]) => <span><b>{n}</b>{word} </span>)}</p> : <p class="closes-at">Deadline not announced. Check the official page.</p>}
             <p class="register">
               {e.links.map((l, i) => (
                 <a class:list={["button", i > 0 && "secondary"]} href={l.url} target="_blank" rel="noopener noreferrer">Register on {platformName(l.source, config)}</a>

@@ -5,12 +5,13 @@ import { useAccount } from "@/account";
 import { Aurora } from "@/components/aurora";
 import { PAD, PAGE } from "@/components/event-list";
 import { FindPeople } from "@/components/find-people";
+import { FirstTime } from "@/components/first-time";
 import { Quiet } from "@/components/quiet";
 import { SignIn } from "@/components/sign-in";
 import { inside, startTeam, TeamList, useTeams } from "@/components/teams";
 import { Button, Segments, T } from "@/components/ui";
 import { useData } from "@/data";
-import { radius, space, useColors } from "@/theme";
+import { space, useColors } from "@/theme";
 
 export default function Looking() {
   const c = useColors();
@@ -29,15 +30,14 @@ export default function Looking() {
     await reload();
   };
   const lead = own ? <T v="small" tone="muted">{mine ? `${mine.spots} ${mine.spots === 1 ? "spot" : "spots"} left on your team. Invite someone.` : "You have a team here."}</T> : undefined;
-  // the two ways in, side by side, until one of them is taken
+  // the two ways in, until one of them is taken
   const ways = !own && found && (
-    <View style={{ gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: c.card, boxShadow: c.low }}>
-      <T v="title">{listed ? "You are on the list" : "How do you want to start?"}</T>
-      <T v="small" tone="muted">{listed ? "Teams can find you here and invite you. You can say hi to people too." : "Join one and teams can invite you, or start your own and pick who joins."}</T>
+    <View style={{ gap: space.sm }}>
       <View style={{ flexDirection: "row", gap: space.sm }}>
-        <Button small quiet={listed} title={listed ? "Take me off" : "Join a team"} style={{ flex: 1 }} onPress={publish} />
-        <Button small quiet title="Start a team" style={{ flex: 1 }} onPress={() => startTeam(event)} />
+        <Button small quiet={listed} icon={listed ? "check" : "team"} title={listed ? "You are listed" : "I want a team"} label={listed ? "You are listed. Take me off" : "I want a team"} style={{ flex: 1 }} onPress={publish} />
+        <Button small quiet icon="plus" title="Start a team" style={{ flex: 1 }} onPress={() => startTeam(event)} />
       </View>
+      {listed && <T v="small" tone="muted" style={{ textAlign: "center" }}>Teams can invite you now. Say hi to people too.</T>}
     </View>
   );
 
@@ -46,7 +46,7 @@ export default function Looking() {
       <Stack.Screen options={{ title: title ?? "Find a team" }} />
       <Aurora />
       {!me ? <ScrollView><SignIn /></ScrollView>
-      : !me.ready ? <Quiet mood="wave" title="First, say what you do" text="Tap a few skills, and teams know what you bring. It takes under a minute." action="Start" onPress={() => router.push("/profile")} />
+      : !me.ready ? <FirstTime />
       : ready && !title && !own ? <Quiet mood="lost" title="This hackathon has closed" text="Its registration has ended. Teams you are on are under People." action="See your teams" onPress={() => router.dismissTo({ pathname: "/people", params: { tab: "teams" } })} />
       : (
         <>
@@ -54,7 +54,7 @@ export default function Looking() {
             {ways}
             <Segments at={tab} onPick={(key) => router.setParams({ tab: key })} of={[["", "People"], ["teams", open ? `Teams (${open})` : "Teams"]]} />
           </View>
-          {tab === "teams" ? <TeamList event={event} changed={load} /> : <FindPeople event={event} {...(lead && { lead })} quiet {...(mine && { team: mine, invited: load })} />}
+          {tab === "teams" ? <TeamList event={event} changed={load} /> : <FindPeople event={event} {...(lead && { lead })} {...(mine && { team: mine, invited: load })} />}
         </>
       )}
     </View>

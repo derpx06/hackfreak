@@ -156,7 +156,7 @@ export function normalise(found: Found, source: string, cities: Cities, now: Dat
   return Listing.parse({
     source,
     url: cleanUrl(found.url),
-    title: clean(found.title, 200) ?? "",
+    title: clean(found.title, 200)?.replace(/ -(?=\p{L})/gu, " - ").slice(0, 200) ?? "", // "Coders -Hackathon", as some platforms give it
     organiser: clean(found.organiser),
     poster: cleanUrl(found.poster),
     mode,

@@ -2,13 +2,14 @@
 import Avatar from "../components/Avatar.astro";
 import GitHubButton from "../components/GitHubButton.astro";
 import GoogleButton from "../components/GoogleButton.astro";
+import Icon from "../components/Icon.astro";
 import Said from "../components/Said.astro";
 import Tabs from "../components/Tabs.astro";
 import Layout from "../layouts/Layout.astro";
 import { authConfig, hasGoogle, safePath, unlinkGitHub } from "../../../src/auth.ts";
 import { isLive } from "../../../src/pipeline/normalise.ts";
 import { database, readSite } from "../../../src/store.ts";
-import { GOALS, HACKS, INTERESTS, LINES, PAGES, ROLES, TIMES, YEARS } from "../../../src/shapes.ts";
+import { GOALS, HACKS, INTERESTS, lacks, LINES, PAGES, ROLES, TIMES, YEARS } from "../../../src/shapes.ts";
 import { blocks, saveProfile, users } from "../../../src/teams.ts";
 import { day } from "../lib/view.ts";
 
@@ -27,11 +28,18 @@ if (posted) {
   const form = await Astro.request.formData();
   if (form.get("do") === "unlink") {
     return Astro.redirect(`/profile?said=${await unlinkGitHub(db, user)}`, 303);
+  } else if (form.get("do") === "start" && !user.adultAt) {
+    // the quick way in from the teammates pages: nothing but the two answers
+    errors = await saveProfile(db, user._id, { adult: form.get("adult") ?? "", ...(form.get("open") && { open: "on" }), lookingFor: user.lookingFor ?? [] });
+    if (!errors.length) return Astro.redirect(next || "/people", 303);
   } else {
-    errors = await saveProfile(db, user._id, {
+    const skills = [form.get("skills"), ...form.getAll("add")].filter(Boolean).join(", ");
+    if (!form.has("roles")) errors.push("What you do: pick at least one.");
+    if (!skills.trim()) errors.push("Skills: add at least one.");
+    if (!String(form.get("college") ?? "").trim()) errors.push("College: please add yours.");
+    if (!errors.length) errors = await saveProfile(db, user._id, {
       ...Object.fromEntries(form),
-      // the ticked GitHub languages join what was typed
-      skills: [form.get("skills"), ...form.getAll("add")].filter(Boolean).join(", "),
+      skills, // the ticked GitHub languages have joined what was typed
       roles: form.getAll("roles"),
       lookingFor: form.getAll("for"),
       interests: form.getAll("interests"),
@@ -39,20 +47,21 @@ if (posted) {
     });
     if (!errors.length) return Astro.redirect(next || "/profile?said=saved", 303);
     typed = form;
+    typed.set("skills", skills);
   }
   if (errors.length) Astro.response.status = 422;
 }
 const value = (name: "college" | "city" | "contact" | "about" | "linkedin" | "site" | "year" | "hacks" | "goal" | "time" | "headline" | "course") => String(typed?.get(name) ?? user[name] ?? "");
 const interests = typed ? typed.getAll("interests").map(String) : (user.interests ?? []);
 const pages = PAGES.filter((p) => !(p.key === "github" && user.github)).map((p) => ({ ...p, typed: String(typed?.get(`page_${p.key}`) ?? user.pages?.[p.key]?.replace("https://", "") ?? "") }));
-const [often, rest] = [pages.filter((p) => p.key === "github" || p.key === "x"), pages.filter((p) => p.key !== "github" && p.key !== "x")];
 const lists = [["year", "Year", YEARS], ["hacks", "Hackathons so far", HACKS], ["goal", "Why you go to hackathons", GOALS], ["time", "Time you can give", TIMES]] as const;
 const roles = typed ? typed.getAll("roles").map(String) : (user.roles ?? []);
 const skills = String(typed?.get("skills") ?? user.skills.join(", "));
 const gh = user.github;
 const known = new Set(skills.toLowerCase().split(",").map((s) => s.trim()));
 const offer = (gh?.languages ?? []).filter((l) => !known.has(l.toLowerCase()));
-const open = typed ? typed.get("open") === "on" : !!user.open;
+const open = typed ? typed.get("open") === "on" : !!user.open || !user.adultAt;
+const left = lacks(user);
 const { events, status } = await readSite();
 const now = new Date();
 const wanted = (user.lookingFor ?? []).flatMap((id) => events.find((e) => e.id === id && isLive(e, now)) ?? []);
@@ -64,7 +73,7 @@ const called = (b: { name: string; adultAt: string | null }) => (user.adultAt &&
 <Layout status={status} title="Your profile">
   <div class="page-head">
     <h1>Your profile</h1>
-    <p>What other students see when you are looking for a team.</p>
+    <p>Three things are needed. The rest helps teams pick you.</p>
   </div>
   <Tabs />
   <Said />
@@ -73,61 +82,66 @@ const called = (b: { name: string; adultAt: string | null }) => (user.adultAt &&
   <section class="card panel-card">
     <div class="person">
       <Avatar name={user.name} src={user.picture ?? gh?.avatar ?? null} />
-      <p><b>{user.name}</b><span><a href={`/people/${encodeURIComponent(user._id)}`}>See your profile as others do</a></span></p>
+      <div class="far">
+        <b>{user.name}</b>
+        <span>{left.length ? `Next, add ${left[0]}.` : "Your profile is complete."} {user.adultAt && <a href={`/people/${encodeURIComponent(user._id)}`}>Preview</a>}</span>
+        <div class="meter" role="img" aria-label={`${11 - left.length} of 11 parts filled`}><i style={`width: ${Math.round((100 * (11 - left.length)) / 11)}%`}></i></div>
+      </div>
     </div>
     <form class="form" method="post">
-      <fieldset id="looking">
-        <legend>Looking for a team</legend>
-        <label class="check switch"><input type="checkbox" name="open" role="switch" checked={open} />Show me to people looking for teammates</label>
-        {wanted.length > 0 && <p class="small">Also listed for these. Untick to remove.</p>}
-        {wanted.map((e) => <label class="check"><input type="checkbox" name="for" value={e.id} checked />{e.title}</label>)}
-        <p class="small">To be listed for one hackathon only, leave the switch off and press "I'm looking for a team here" on its page.</p>
-      </fieldset>
       <fieldset>
-        <legend>What you do</legend>
+        <legend class="need">What you do</legend>
         <div class="choices">
           {ROLES.map((r) => <label><input type="checkbox" name="roles" value={r} checked={roles.includes(r)} />{r}</label>)}
         </div>
       </fieldset>
-      <label>About you, in a line or two<textarea name="about" rows="3" maxlength="300" placeholder="What you like building, and what you want from a team">{value("about")}</textarea></label>
-      <label>Skills, separated by commas<input class="narrow" name="skills" maxlength="200" value={skills} placeholder="React, Figma, PyTorch" /></label>
+      <label><span class="need">Skills, separated by commas</span><input class="narrow" name="skills" maxlength="200" value={skills} placeholder="React, Figma, PyTorch" /></label>
       {offer.length > 0 && (
         <fieldset>
           <legend>Add from your GitHub</legend>
           <div class="choices">{offer.map((l) => <label><input type="checkbox" name="add" value={l} />{l}</label>)}</div>
         </fieldset>
       )}
-      <label>College<input class="narrow" name="college" maxlength="80" value={value("college")} autocomplete="organization" /></label>
-      <label>Course<input class="narrow" name="course" maxlength="80" value={value("course")} placeholder="B.Tech, Computer Engineering" /></label>
+      <label><span class="need">College</span><input class="narrow" name="college" required maxlength="80" value={value("college")} autocomplete="organization" /></label>
+      <label>About you, in a line or two<textarea name="about" rows="3" maxlength="300" placeholder="What you like building, and what you want from a team">{value("about")}</textarea></label>
       <label>City<input class="narrow" name="city" maxlength="60" value={value("city")} autocomplete="address-level2" /></label>
-      <h2>More about you</h2>
-      <p class="small">All optional. It is what others go by when they choose a teammate.</p>
-      <label>Headline<input class="narrow" name="headline" maxlength="100" value={value("headline")} placeholder="Backend developer who likes maps and buses" /></label>
-      <fieldset>
-        <legend>What you like to work on</legend>
-        <div class="choices">{INTERESTS.map((i) => <label><input type="checkbox" name="interests" value={i} checked={interests.includes(i)} />{i}</label>)}</div>
+      <fieldset id="looking">
+        <label class="check switch"><input type="checkbox" name="open" role="switch" checked={open} />Let people find me</label>
+        {wanted.length > 0 && <p class="small">Also listed for these. Untick to remove.</p>}
+        {wanted.map((e) => <label class="check"><input type="checkbox" name="for" value={e.id} checked />{e.title}</label>)}
       </fieldset>
-      <label>Languages you speak<input class="narrow" name="languages" maxlength="200" value={String(typed?.get("languages") ?? (user.languages ?? []).join(", "))} placeholder="Marathi, Hindi, English" /></label>
-      {lists.map(([name, label, from]) => (
-        <label>{label}
-          <select name={name}><option value="">Not said</option>{from.map((o) => <option selected={value(name) === o}>{o}</option>)}</select>
-        </label>
-      ))}
-      {LINES.map((l) => <label>{l.name}, one to a line<textarea name={l.key} rows="3" maxlength={l.max * 160} placeholder={l.hint}>{String(typed?.get(l.key) ?? (user[l.key] ?? []).join("\n"))}</textarea></label>)}
-      <label>LinkedIn profile<input class="narrow" name="linkedin" maxlength="200" value={value("linkedin")} placeholder="linkedin.com/in/your-name" inputmode="url" /></label>
-      {often.map((p) => <label>{p.name}<input class="narrow" name={`page_${p.key}`} maxlength="200" value={p.typed} placeholder={`${p.at}your-name`} autocapitalize="none" spellcheck="false" /></label>)}
-      <label>Portfolio or website<input class="narrow" name="site" maxlength="200" value={value("site")} placeholder="your-name.dev" inputmode="url" /></label>
-      <details class="more-sites" open={rest.some((p) => p.typed)}>
-        <summary>More places: LeetCode, Kaggle, Devfolio and others</summary>
-        {rest.map((p) => <label>{p.name}<input class="narrow" name={`page_${p.key}`} maxlength="200" value={p.typed} placeholder={`${p.at}your-name`} autocapitalize="none" spellcheck="false" /></label>)}
-      </details>
-      <p class="small">All of the above, with your name, picture and GitHub, is shown to signed-in adults.</p>
-      <label>Contact link for teammates (optional)
-        <input class="narrow" type="url" name="contact" maxlength="200" pattern="https://.*" value={value("contact")} placeholder="https://t.me/you" />
-      </label>
-      <p class="small">WhatsApp, Telegram, Discord and so on. Only people on the same team as you see this one.</p>
       <label class="check"><input type="checkbox" name="adult" required checked={!!user.adultAt} />I am 18 or older</label>
-      <button class="button">Save profile</button>
+
+      <details class="more-sites" open={errors.length > 0}>
+        <summary>More about you<small>Course, year, interests</small><Icon name="plus" /></summary>
+        <label>Course<input class="narrow" name="course" maxlength="80" value={value("course")} placeholder="B.Tech, Computer Engineering" /></label>
+        {lists.map(([name, label, from]) => (
+          <label>{label}
+            <select name={name}><option value="">Not said</option>{from.map((o) => <option selected={value(name) === o}>{o}</option>)}</select>
+          </label>
+        ))}
+        <label>Headline<input class="narrow" name="headline" maxlength="100" value={value("headline")} placeholder="Backend developer who likes maps" /></label>
+        <fieldset>
+          <legend>What you like to work on</legend>
+          <div class="choices">{INTERESTS.map((i) => <label><input type="checkbox" name="interests" value={i} checked={interests.includes(i)} />{i}</label>)}</div>
+        </fieldset>
+        <label>Languages you speak<input class="narrow" name="languages" maxlength="200" value={String(typed?.get("languages") ?? (user.languages ?? []).join(", "))} placeholder="Marathi, Hindi, English" /></label>
+      </details>
+      <details class="more-sites" open={errors.length > 0}>
+        <summary>Your work<small>Projects, achievements</small><Icon name="plus" /></summary>
+        {LINES.map((l) => <label>{l.name}, one to a line<textarea name={l.key} rows="3" maxlength={l.max * 160} placeholder={l.hint}>{String(typed?.get(l.key) ?? (user[l.key] ?? []).join("\n"))}</textarea></label>)}
+      </details>
+      <details class="more-sites" open={errors.length > 0}>
+        <summary>Links<small>LinkedIn, GitHub, portfolio</small><Icon name="plus" /></summary>
+        <label>LinkedIn profile<input class="narrow" name="linkedin" maxlength="200" value={value("linkedin")} placeholder="linkedin.com/in/your-name" inputmode="url" /></label>
+        {pages.map((p) => <label>{p.name}<input class="narrow" name={`page_${p.key}`} maxlength="200" value={p.typed} placeholder={`${p.at}your-name`} autocapitalize="none" spellcheck="false" /></label>)}
+        <label>Portfolio or website<input class="narrow" name="site" maxlength="200" value={value("site")} placeholder="your-name.dev" inputmode="url" /></label>
+        <label>Contact link for teammates (optional)
+          <input class="narrow" type="url" name="contact" maxlength="200" pattern="https://.*" value={value("contact")} placeholder="https://t.me/you" />
+        </label>
+        <p class="small">WhatsApp, Telegram, Discord and so on. Only people on the same team as you see this one. The rest is shown to signed-in adults.</p>
+      </details>
+      <div class="save-bar"><button class="button">Save profile</button></div>
     </form>
   </section>
 

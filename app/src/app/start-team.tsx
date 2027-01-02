@@ -7,6 +7,7 @@ import { ROLES } from "../../../src/shapes.ts";
 import { useAccount } from "@/account";
 import { Aurora } from "@/components/aurora";
 import { Field } from "@/components/form";
+import { FirstTime } from "@/components/first-time";
 import { PickEvent, type Picked } from "@/components/pick-event";
 import { Quiet } from "@/components/quiet";
 import { SignIn } from "@/components/sign-in";
@@ -14,8 +15,6 @@ import { Button, Chip, T } from "@/components/ui";
 import { useData } from "@/data";
 import { useLeave } from "@/leave";
 import { space, useColors } from "@/theme";
-
-const UNSURE = "No idea yet. Let us find one together.";
 
 export default function StartTeam() {
   const c = useColors();
@@ -34,7 +33,7 @@ export default function StartTeam() {
   const [chosen, setSpots] = useState(3);
   const spots = Math.min(most, chosen);
   // what still stands between this and starting it, on the button itself
-  const missing = !event ? "Pick the hackathon first" : building.trim().length < 10 ? "Say what you want to build" : "";
+  const missing = !event ? "Pick the hackathon first" : building.trim() && building.trim().length < 10 ? "Say a little more about the idea" : "";
   const leave = useLeave(!!building.trim(), "Leave this team?");
   const send = async () => {
     if (busy || missing) return;
@@ -46,7 +45,7 @@ export default function StartTeam() {
   };
   // opened from a link, or while the hackathon closed: say so before anything is typed
   if (!me) return <ScrollView style={{ backgroundColor: c.bg }}><SignIn /></ScrollView>;
-  if (!me.ready) return <Quiet mood="wave" title="First, say what you do" text="Tap a few skills, and people know who they are joining. It takes under a minute." action="Start" onPress={() => router.replace("/profile")} />;
+  if (!me.ready) return <View style={{ flex: 1, backgroundColor: c.bg }}><Aurora /><FirstTime /></View>;
   if (!ready) return <Quiet mood="find" title="Finding this hackathon" />;
   if ((from && !e) || most < 1) return <Quiet mood="lost" title={e ? "This one is for solo participants" : "This hackathon has closed"} text={e ? "Everyone enters it on their own." : "Its registration has ended, so no new team can start."} action="See open hackathons" onPress={() => router.dismissTo("/")} />;
   return (
@@ -54,10 +53,9 @@ export default function StartTeam() {
       <Aurora />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: "100%", maxWidth: 640, alignSelf: "center", padding: space.lg, gap: space.xl }}>
         {from ? <T tone="muted">For {e!.title}</T> : <PickEvent label="Which hackathon?" picked={picked} onPick={setPicked} fits={(x) => x.teamMax !== 1} />}
-        <Field label="What do you want to build?" value={building} onChangeText={setBuilding} multiline maxLength={300} placeholder="A bus tracker for our campus, with live crowding" />
-        {!building.trim() && <View style={{ flexDirection: "row", marginTop: -space.md }}><Chip icon="spark" title="No idea yet" onPress={() => setBuilding(UNSURE)} /></View>}
+        <Field label="Your idea (optional)" value={building} onChangeText={setBuilding} multiline maxLength={300} placeholder="A bus tracker for our campus, with live crowding" />
         <View style={{ gap: space.md }}>
-          <T v="label">Who do you need?</T>
+          <T v="label">Who do you need? (optional)</T>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>{ROLES.map((r) => <Chip key={r} title={r} on={wanted.includes(r)} onPress={() => setWanted(wanted.includes(r) ? wanted.filter((x) => x !== r) : [...wanted, r])} />)}</View>
         </View>
         <View style={{ gap: space.md }}>

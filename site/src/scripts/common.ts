@@ -1,5 +1,5 @@
 /** Saving, sharing, the countdown and the search shortcut. Saved events stay in this browser only. */
-import { countdown } from "../lib/countdown.ts";
+import { countdownParts } from "../lib/countdown.ts";
 import { busy, done } from "./loader.ts";
 
 const KEY = "hackzy:saved";
@@ -98,13 +98,11 @@ if (timers.length)
   setInterval(() => {
     for (const el of timers)
       el.replaceChildren(
-        ...countdown(el.dataset.countdown!)
-          .split(" ")
-          .map((part) => {
+        ...countdownParts(el.dataset.countdown!).map(([n, word]) => {
             const box = document.createElement("span");
             const number = document.createElement("b");
-            number.textContent = part.replace(/\D+$/, "");
-            box.append(number, `${part.replace(/^\d+/, "")} `);
+            number.textContent = n;
+            box.append(number, `${word} `);
             return box;
           }),
       );
@@ -241,3 +239,6 @@ addEventListener("pageshow", () => {
 // the header turns dark with the foot it lies over
 const foot = document.querySelector(".foot");
 if (foot) new IntersectionObserver((seen) => document.documentElement.classList.toggle("at-foot", seen.at(-1)!.isIntersecting), { rootMargin: "0px 0px -95% 0px" }).observe(foot);
+
+// a field that needs fixing inside a folded part: unfold it, or the browser has nowhere to point
+document.addEventListener("invalid", (event) => (event.target as HTMLElement).closest("details")?.setAttribute("open", ""), true);

@@ -141,13 +141,13 @@ export default function People() {
           <>
             <View style={{ paddingTop: inset.top + space.lg, paddingBottom: space.md, paddingHorizontal: PAD, width: "100%", maxWidth: PAGE, alignSelf: "center", gap: space.md }}>
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <T v="display" style={{ flex: 1 }} accessibilityRole="header">{talk ? "Messages" : tab === "teams" ? "Teams" : "Find teammates"}</T>
+                <T v="display" style={{ flex: 1 }} accessibilityRole="header">Find teammates</T>
                 <Tap onPress={() => router.push("/profile")} label="Your profile" style={{ width: 48, height: 48, alignItems: "center", justifyContent: "center", borderRadius: radius.full }}>
                   <Avatar name={me.name} src={me.picture} size={40} />
                 </Tap>
               </View>
               {me.ready && (
-                <Segments at={tab} onPick={(key) => router.setParams({ tab: key })} of={[["", "Find people"], ["teams", "Teams"], ["messages", inbox ? `Messages (${inbox})` : "Messages"]]} />
+                <Segments at={tab} onPick={(key) => router.setParams({ tab: key })} of={[["", "People"], ["teams", "Teams"], ["messages", inbox ? `Chats (${inbox})` : "Chats"]]} />
               )}
             </View>
             {!me.ready ? (

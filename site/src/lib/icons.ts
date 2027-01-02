@@ -23,6 +23,8 @@ export const PATHS = {
   up: "M12 19V5 M6 11l6-6 6 6",
   close: "M6 6l12 12 M18 6L6 18",
   grid: "M4 4h7v7H4Z M13 4h7v7h-7Z M4 13h7v7H4Z M13 13h7v7h-7Z",
+  bold: "M7 5h6a3.500 3.500 0 0 1 0 7H7Z M7 12h7a3.500 3.500 0 0 1 0 7H7Z",
+  italic: "M10 5h8 M6 19h8 M14 5l-4 14",
   list: "M9 6h11 M9 12h11 M9 18h11 M4 6h.01 M4 12h.01 M4 18h.01",
   layers: "M12 3 3 8l9 5 9-5Z M3 13l9 5 9-5",
   sort: "M7 4v16 M3.500 16.500 7 20l3.500-3.500 M17 20V4 M13.500 7.500 17 4l3.500 3.500",

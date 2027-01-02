@@ -214,17 +214,17 @@ describe("a profile to judge a teammate by", () => {
     expect(found.map((p) => p.user._id)).toEqual(["fits", "full", "bare"]);
     expect(found[0]!.reasons).toEqual(["Has figma, which your team wants"]);
   });
-  it("finds who is near by city, and who does what you do not", async () => {
+  it("knows how far away somebody is", async () => {
     const asha = await person("asha", { city: "pune", roles: ["Design"], skills: "Figma" });
     await person("far", { city: "Delhi", roles: ["Backend", "ML/AI"], skills: "Go, SQL" });
     await person("near", { city: "Mumbai", roles: ["Design"], skills: "Figma" });
     await person("nowhere", { city: "Xyzzyville", roles: ["Mobile"], skills: "Kotlin" });
     expect(asha.city).toBe("Pune");
     expect((await fresh("nowhere")).at).toBeNull();
-    const by = async (what: string) => (await people(db, asha, events, { by: what }, NOW)).map((p) => p.user._id);
-    expect(await by("near")).toEqual(["near", "far"]);
-    expect(await by("gaps")).toEqual(["far", "nowhere"]);
-    expect((await people(db, asha, events, { by: "near" }, NOW))[0]!.km).toBeGreaterThan(80);
+    const km = new Map((await people(db, asha, events, {}, NOW)).map((p) => [p.user._id, p.km]));
+    expect(km.get("nowhere")).toBeNull();
+    expect(km.get("near")).toBeGreaterThan(80);
+    expect(km.get("far")).toBeGreaterThan(km.get("near")!);
   });
   it("finds people by anything typed, and says where the two of you stand", async () => {
     const asha = await person("asha");

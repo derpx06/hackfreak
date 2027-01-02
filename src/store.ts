@@ -96,7 +96,7 @@ export function createStore(): Store {
               { session },
             );
           }
-          // removed on request: also from the days kept, which the community reads
+          // removed on request: also from the days kept
           if (state.hidden?.length) await history.deleteMany({ $or: [{ id: { $in: state.hidden.map((e) => e.id) } }, { "links.url": { $in: state.hidden.flatMap((e) => e.links.map((l) => l.url)) } }] }, { session });
           for (const [name, listings] of Object.entries(state.raw))
             await raw.replaceOne({ _id: name }, { listings }, { upsert: true, session });
@@ -241,9 +241,6 @@ export async function database(): Promise<Db> {
         db.collection("handoffs").createIndex({ expires: 1 }, { expireAfterSeconds: 0 }),
         db.collection("posts").createIndex({ to: 1, at: -1 }),
         db.collection("posts").createIndex({ user: 1 }),
-        db.collection("posts").createIndex({ event: 1, at: -1 }),
-        db.collection("going").createIndex({ event: 1 }),
-        db.collection("going").createIndex({ user: 1 }),
         // rooms and reviews need hackathons that have left the list
         db.collection("history").createIndex({ id: 1, day: -1 }),
         db.collection("history").createIndex({ startsAt: 1 }),

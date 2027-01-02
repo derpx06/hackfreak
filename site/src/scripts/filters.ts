@@ -408,7 +408,7 @@ document.addEventListener("click", (event) => {
   const failed = (error?: GeolocationPositionError) => {
     loaded(true);
     button.disabled = false;
-    const why = error?.code === 1 ? "Location is blocked for this site." : "Your browser could not find your location.";
+    const why = error?.code === 1 ? "Location is blocked for this site. Allow it in your browser's site settings." : error?.code === 3 ? "Finding you took too long." : "Your browser could not find you. Check that location is switched on.";
     note.replaceChildren(`${why} Pick a city instead: `);
     // the cities with the most events in person, as the City filter counts them
     const count = (row: Element) => Number(row.querySelector("small")?.textContent ?? 0);
@@ -434,7 +434,8 @@ document.addEventListener("click", (event) => {
       measureFrom(value);
     },
     failed,
-    { timeout: 10_000, maximumAge: 600_000 },
+    // for "within 100 km" the last hour is as good as now, and a phone indoors can need a while
+    { timeout: 20_000, maximumAge: 3_600_000 },
   );
 });
 

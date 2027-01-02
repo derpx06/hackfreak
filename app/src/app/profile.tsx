@@ -1,19 +1,18 @@
 /** The person's own profile: what others see, and who may see it. */
-import { router } from "expo-router";
+import { router, Stack } from "expo-router";
 import { useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { KeyboardAvoidingView, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAccount, type Me } from "@/account";
 import { Aurora } from "@/components/aurora";
-import { Avatar, Field, Lines, Switch } from "@/components/form";
+import { Avatar, Field, Label, Lines, Switch } from "@/components/form";
 import { SignIn } from "@/components/sign-in";
 import { say, sorry } from "@/components/snack";
 import { cityHere } from "@/near-me";
 import { Button, Chip, Icon, T, Tap } from "@/components/ui";
 import { useData } from "@/data";
-import { GOALS, HACKS, INTERESTS, lacks, LINES, PAGES, PROFILE_PARTS, ROLES, TIMES, YEARS, type LineKey, type PageKey, type Pages } from "../../../src/shapes.ts";
+import { GOALS, HACKS, INTERESTS, lacks, LINES, PAGES, ROLES, TIMES, YEARS, type LineKey, type PageKey, type Pages } from "../../../src/shapes.ts";
 import { useLeave } from "@/leave";
-import { Glide } from "@/motion";
 import { done } from "@/touch";
 import { radius, space, useColors } from "@/theme";
 
@@ -69,6 +68,10 @@ function Form({ me }: { me: Me }) {
   const [adult, setAdult] = useState(me.ready);
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [tried, setTried] = useState(false);
+  // counted as it is typed, the most useful part first
+  const total = 11;
+  const left = lacks({ ...me, ...f, languages: me.languages, roles, skills: list(f.skills, ","), achievements: list(rows.achievements, "\n"), projects: list(rows.projects, "\n"), pages } as Me);
   const page = useRef<ComponentRef<typeof ScrollView>>(null);
   const box = (key: keyof typeof f) => ({ value: f[key], onChangeText: (v: string) => setF((now) => ({ ...now, [key]: v })) });
   const wrong = (word: string) => errors.some((e) => e.startsWith(word));
@@ -77,8 +80,6 @@ function Form({ me }: { me: Me }) {
   const now = JSON.stringify([f, rows, pages, interests, roles, open, adult]);
   const [before] = useState(now);
   const leave = useLeave(now !== before, "Leave your profile?");
-  const missing = lacks({ ...me, ...f, languages: [], roles, skills: list(f.skills, ","), achievements: list(rows.achievements, "\n"), projects: list(rows.projects, "\n"), pages });
-  const there = PROFILE_PARTS - missing.length;
   const one = (label: string, key: "year" | "hacks" | "goal" | "time", from: readonly string[]) => (
     <View style={{ gap: space.md }}>
       <T v="label">{label}</T>
@@ -90,110 +91,80 @@ function Form({ me }: { me: Me }) {
   const findCity = async () => {
     if (finding) return;
     setFinding(true);
-    const city = await cityHere();
+    const here = await cityHere();
     setFinding(false);
-    if (city) setF((now) => ({ ...now, city }));
-    else sorry("Your city could not be found. Please type it.");
+    if ("why" in here) sorry(here.why);
+    else setF((now) => ({ ...now, city: here.city }));
   };
+  // the few things a profile is no use without. Said at the field itself, once saving was tried
+  const missing = { roles: !roles.length && "Pick at least one.", skills: !list(f.skills, ",").length && "Add at least one skill.", college: !f.college.trim() && "Add your college.", adult: !adult && "Tick this to have a profile." };
+  const same = me.ready && now === before && !Object.values(missing).some(Boolean);
+  const lack = (key: keyof typeof missing) => tried ? missing[key] : false;
   const send = async () => {
-    if (busy || need) return;
+    if (busy || same) return;
+    if (Object.values(missing).some(Boolean)) {
+      setTried(true);
+      sorry("A few things are still needed.");
+      if (missing.roles || missing.skills || missing.college) page.current?.scrollTo({ y: 0, animated: true });
+      else page.current?.scrollToEnd();
+      return;
+    }
     setBusy(true);
     const found = await save({ ...f, ...rows, pages, interests, roles, lookingFor: me.lookingFor, ...(open && { open: "on" }), ...(adult && { adult: "on" }) });
     setBusy(false);
     setErrors(found);
     if (found.length) return page.current?.scrollTo({ y: 0, animated: true });
     done();
-    say(!me.ready ? (open ? "You are in. Say hi to someone." : "Saved. Publish it when you want to be found.") : open && !me.open ? "Your profile is published." : "Profile saved.");
+    say(open ? "Saved. Teams can find you now." : "Profile saved.");
     leave(() => (router.canGoBack() ? router.back() : router.dismissTo("/people")));
   };
   const panel = { padding: space.lg, gap: space.lg, borderRadius: radius.lg, backgroundColor: c.card, boxShadow: c.low };
 
-  const where = (
-    <>
-          <Field label={me.ready ? "College" : "College (optional)"} {...box("college")} maxLength={80} error={wrong("College")} autoCapitalize="words" />
-          {me.ready && <Field label="Course" {...box("course")} maxLength={80} placeholder="B.Tech, Computer Engineering" error={wrong("Course")} autoCapitalize="words" />}
-          {me.ready && one("Year", "year", YEARS)}
-          <Field label={me.ready ? "City" : "City (optional)"} {...box("city")} maxLength={60} error={wrong("City")} autoCapitalize="words" note="For finding people near you. Others see the city, never where you are." />
-          <Button quiet icon="locate" title={finding ? "Finding your city" : "Use the city I am in"} onPress={findCity} />
-    </>
-  );
-  // what a new person still has to say, on the button itself
-  const need = me.ready ? "" : !roles.length && !f.skills.trim() ? "Tap what you do first" : !adult ? "Confirm that you are 18 or older" : "";
-
   return (
     <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={inset.top + 56} style={{ flex: 1, backgroundColor: c.bg }}>
+      {me.ready && <Stack.Screen options={{ headerRight: () => <Button small quiet title="Preview" label="See your profile as others do" onPress={() => router.push({ pathname: "/person/[id]", params: { id: me.id } })} /> }} />}
       <Aurora />
       <ScrollView ref={page} keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: "100%", maxWidth: 640, alignSelf: "center", padding: space.lg, paddingBottom: space.xl, gap: space.xl }}>
         <View style={{ flexDirection: "row", gap: space.lg, alignItems: "center" }}>
           <Avatar name={me.name} src={me.picture} size={72} />
           <View style={{ flex: 1, gap: 2 }}>
-            <T v="headline" numberOfLines={2}>{me.ready ? me.name : `Hi ${me.name.split(" ")[0]}`}</T>
-            <T v="small" tone="muted">{me.ready ? `Name and picture come from ${me.google ? "Google" : "GitHub"}.` : "Tap what fits you. You can change it any time."}</T>
+            <T v="headline" numberOfLines={2}>{me.name}</T>
+            <T v="small" tone="muted">{left.length ? `Next, add ${left[0]}.` : "Your profile is complete."}</T>
+            <View accessibilityLabel={`${total - left.length} of ${total} parts filled`} style={{ height: 6, marginTop: 6, borderRadius: 3, overflow: "hidden", backgroundColor: c.raised }}>
+              <View style={{ width: `${Math.round((100 * (total - left.length)) / total)}%`, height: 6, borderRadius: 3, backgroundColor: c.accent }} />
+            </View>
           </View>
         </View>
 
-        {me.ready && <Button quiet icon="person" title="See your profile as others do" onPress={() => router.push({ pathname: "/person/[id]", params: { id: me.id } })} />}
-
         {errors.length > 0 && <View accessibilityRole="alert" style={{ padding: space.lg, gap: space.xs, borderRadius: radius.md, borderWidth: 1.5, borderColor: c.urgent }}>{errors.map((e) => <T key={e} v="small" tone="urgent">{e}</T>)}</View>}
 
-        {me.ready && <View style={[panel, { gap: space.md }]}>
-          <View style={{ flexDirection: "row", alignItems: "baseline" }}>
-            <T v="title" style={{ flex: 1 }}>{!missing.length ? "Your profile is complete" : there >= 8 ? "A strong profile" : there >= 4 ? "A good start" : "Tell teams what you bring"}</T>
-            <T v="label" tone="accent" style={{ fontVariant: ["tabular-nums"] }}>{there} of {PROFILE_PARTS}</T>
-          </View>
-          <View style={{ height: 8, borderRadius: 4, overflow: "hidden", backgroundColor: c.raised }}>
-            <Glide style={{ height: 8, borderRadius: 4, backgroundColor: missing.length ? c.accent : c.good, transformOrigin: "left", transform: [{ scaleX: there / PROFILE_PARTS }] }} />
-          </View>
-          {missing.length > 0 && <T v="small" tone="muted">Next: {missing[0]}.</T>}
-        </View>}
-
         <View style={panel}>
-          {me.ready && <T v="headline" accessibilityRole="header">The basics</T>}
           <View style={{ gap: space.md }}>
-            <T v="label">What do you do on a team?</T>
+            <Label text="What do you do on a team?" need />
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
               {ROLES.map((r) => <Chip key={r} title={r} on={roles.includes(r)} onPress={() => (setRoles(roles.includes(r) ? roles.filter((x) => x !== r) : [...roles, r]))} />)}
             </View>
+            {lack("roles") && <T v="small" tone="urgent" accessibilityRole="alert">{lack("roles")}</T>}
           </View>
-          <Field label="What are you good at?" {...box("skills")} maxLength={400} placeholder="React, Python, Figma" note={offer.length ? "Tap to add, or type your own with commas." : "Up to ten, with commas between them."} error={wrong("Skills")} autoCapitalize="none" />
+          <Field need label="What are you good at?" {...box("skills")} maxLength={400} placeholder="React, Python, Figma" note={offer.length ? "Tap to add, or type your own with commas." : "Up to ten, with commas between them."} error={lack("skills") || wrong("Skills")} autoCapitalize="none" />
           {offer.length > 0 && (
             <View style={{ marginTop: -space.xs }}>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>{offer.map((l) => <Chip key={l} icon="plus" title={l} onPress={() => (setF((now) => ({ ...now, skills: [now.skills.trim().replace(/,$/, ""), l].filter(Boolean).join(", ") })))} />)}</View>
             </View>
           )}
-          {me.ready && where}
+          <Field need label="College" {...box("college")} maxLength={80} placeholder="COEP Technological University" error={lack("college") || wrong("College")} autoCapitalize="words" />
         </View>
 
-        <View style={[panel, { gap: space.sm }]}>
-          <Switch title={me.ready ? "Publish my profile" : "Let people find me"} note="Signed-in students can find you, say hi and invite you. Switch it off at any time." on={open} onPress={() => setOpen(!open)} />
-          {!me.ready && <Switch box title="I am 18 or older" note="Meeting strangers for a team is only for adults. Everything else in the app works without it." on={adult} onPress={() => setAdult(!adult)} />}
-          {wanted.length > 0 && (
-            <View style={{ gap: space.md }}>
-              <T v="label">You want a team for</T>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-                {wanted.map((e) => <Chip key={e.id} title={e.title} remove onPress={() => act({ do: "unlook", event: e.id }).then(reload)} />)}
-              </View>
-            </View>
-          )}
-        </View>
-
-        {!me.ready ? (
-          <>
-            <View style={panel}>
-              <T v="title" accessibilityRole="header">So people nearby find you</T>
-              {where}
-            </View>
-            <T v="small" tone="muted" style={{ textAlign: "center" }}>Projects, links and achievements can come later.</T>
-          </>
-        ) : (<>
-        <View style={{ gap: 2, paddingTop: space.sm }}>
-          <T v="title" accessibilityRole="header">Make it stand out</T>
-          <T tone="muted">All of this is optional. Open what you want to add.</T>
-        </View>
-
-        <Part title="About you" has={some([f.headline, f.about, interests.length, f.languages], "Headline, interests, languages")} forced={["Headline", "About", "Languages"].some(wrong)}>
-          <Field label="Headline" {...box("headline")} maxLength={100} placeholder="Backend developer who likes maps and buses" error={wrong("Headline")} />
+        <View style={panel}>
           <Field label="About you" {...box("about")} maxLength={300} multiline placeholder="What you have built, and what you want to build next" error={wrong("About")} />
+          <Field label="Course" {...box("course")} maxLength={80} placeholder="B.Tech, Computer Engineering" error={wrong("Course")} autoCapitalize="words" />
+          {one("Year", "year", YEARS)}
+          <Field label="City" {...box("city")} maxLength={60} error={wrong("City")} autoCapitalize="words" note="Others see the city, never where you are." />
+          <Button quiet icon="locate" title={finding ? "Finding your city" : "Use the city I am in"} onPress={findCity} />
+        </View>
+
+        <Part title="More about you" has={some([f.headline, interests.length, f.languages], "Headline, interests, languages")} forced={["Headline", "Languages"].some(wrong)}>
+          <Field label="Headline" {...box("headline")} maxLength={100} placeholder="Backend developer who likes maps and buses" error={wrong("Headline")} />
           <View style={{ gap: space.md }}>
             <T v="label">What you like to work on</T>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
@@ -225,13 +196,24 @@ function Form({ me }: { me: Me }) {
           </View>
           <Field label="Contact link" {...box("contact")} maxLength={200} placeholder="https://" note="WhatsApp, Telegram or Discord. Only people on the same team as you see this." error={wrong("Contact")} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
         </Part>
-        </>)}
 
+        <View style={[panel, { gap: space.sm }]}>
+          <Switch title="Let people find me" note="Signed-in students can find you, say hi and invite you. Switch it off at any time." on={open} onPress={() => setOpen(!open)} />
+          {!me.ready && <Switch box title="I am 18 or older" note="Meeting strangers for a team is only for adults. Everything else in the app works without it." on={adult} onPress={() => setAdult(!adult)} />}
+          {lack("adult") && <T v="small" tone="urgent" accessibilityRole="alert">{lack("adult")}</T>}
+          {wanted.length > 0 && (
+            <View style={{ gap: space.md }}>
+              <T v="label">You want a team for</T>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+                {wanted.map((e) => <Chip key={e.id} title={e.title} remove onPress={() => act({ do: "unlook", event: e.id }).then(reload)} />)}
+              </View>
+            </View>
+          )}
+        </View>
       </ScrollView>
       <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: inset.bottom + space.md, borderTopWidth: 1, borderColor: c.edge, alignItems: "center" }}>
         <View style={{ width: "100%", maxWidth: 608, flexDirection: "row", gap: space.sm }}>
-          {!me.ready && <Button quiet title="Later" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />}
-          <Button quiet={!!need} title={busy ? "Saving" : need ? need : !me.ready ? "Done" : open && !me.open ? "Publish profile" : "Save profile"} onPress={send} style={{ flex: 1 }} />
+          <Button quiet={same} icon={same ? "check" : undefined} title={busy ? "Saving" : same ? "Saved" : "Save profile"} onPress={send} style={{ flex: 1 }} />
         </View>
       </View>
     </KeyboardAvoidingView>

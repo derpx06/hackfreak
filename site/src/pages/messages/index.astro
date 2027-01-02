@@ -2,6 +2,7 @@
 import Crew from "../../components/Crew.astro";
 import Inbox from "../../components/Inbox.astro";
 import Said from "../../components/Said.astro";
+import Start from "../../components/Start.astro";
 import Layout from "../../layouts/Layout.astro";
 import { authConfig } from "../../../../src/auth.ts";
 import { chats, waiting } from "../../../../src/people.ts";
@@ -10,7 +11,6 @@ import { database, readSite } from "../../../../src/store.ts";
 if (!authConfig()) return new Response(null, { status: 404 });
 const user = Astro.locals.user;
 if (!user) return Astro.redirect("/signin?next=/messages");
-if (!user.adultAt) return Astro.redirect("/profile?next=/messages");
 const { status } = await readSite();
 const db = await database();
 const [asked, open] = await Promise.all([waiting(db, user), chats(db, user)]);
@@ -21,7 +21,14 @@ const empty = !asked.hellos.length && !asked.invites.length && !asked.requests.l
     <h1>Messages</h1>
   </div>
   <Said />
-  {empty ? (
+  {!user.adultAt ? (
+    <div class="quiet">
+      <Crew size={190} />
+      <h2>Chat with people you team up with</h2>
+      <p>No form to fill in.</p>
+      <Start next="/messages" />
+    </div>
+  ) : empty ? (
     <div class="quiet">
       <Crew state="sleep" size={190} />
       <h2>No messages yet</h2>

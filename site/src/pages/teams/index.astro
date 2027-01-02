@@ -29,16 +29,18 @@ const back = safePath(`/teams${query && `?${query}`}`);
   </div>
   <Tabs />
   <Said />
-  <form class="finding" method="get" action="/teams">
-    <label>Hackathon
-      <select name="event">
-        <option value="">All hackathons</option>
-        {choices.map(([id, title]) => <option value={id} selected={id === event}>{title}</option>)}
-      </select>
-    </label>
-    <label>Skill or idea<input class="narrow" type="search" name="skill" value={skill} maxlength="40" /></label>
-    <button class="button">Show teams</button>
-  </form>
+  {all.length > 0 && (
+    <form class="finding" method="get" action="/teams">
+      <label>Hackathon
+        <select name="event">
+          <option value="">All hackathons</option>
+          {choices.map(([id, title]) => <option value={id} selected={id === event}>{title}</option>)}
+        </select>
+      </label>
+      <label>Skill or idea<input class="narrow" type="search" name="skill" value={skill} maxlength="40" /></label>
+      <button class="button">Show teams</button>
+    </form>
+  )}
   {found.length ? (
     <div class="teams">{found.map((t) => <TeamCard team={t} back={back} level="h2" named taken={on.has(t.event)} />)}</div>
   ) : (

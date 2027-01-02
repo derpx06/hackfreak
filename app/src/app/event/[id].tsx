@@ -13,7 +13,7 @@ import { Poster } from "@/components/poster";
 import { Aurora } from "@/components/aurora";
 import { Quiet } from "@/components/quiet";
 import { Button, Icon, IconButton, T, Tag, Tap } from "@/components/ui";
-import { Comments, RoomLink, TeamUp, useTalk, Votes } from "@/components/talk";
+import { Comments, TeamUp, useTalk, Votes } from "@/components/talk";
 import { useData } from "@/data";
 import { useFrame } from "@/frame";
 import { Enter, Pop } from "@/motion";
@@ -218,7 +218,7 @@ function Event({ e, all, platforms, saved, onSave }: { e: Hackathon; all: Hackat
   const registerButtons = e.links.map((l, i) => <Button key={l.url} quiet={i > 0} title={`Register on ${platformName(l.source, platforms)}`} onPress={() => Linking.openURL(l.url)} />);
   const calendarButton = deadline && <Button quiet icon="calendar" title="Add to calendar" onPress={calendar} />;
 
-  const team = <View style={{ gap: space.sm }}>{e.teamMax !== 1 && <TeamUp id={e.id} />}<RoomLink id={e.id} /></View>;
+  const team = e.teamMax !== 1 && <TeamUp id={e.id} />;
   const reading = (
     <>
       <Section title="About">

@@ -42,8 +42,7 @@ h1, h2, h3, p, figure { margin: 0; }
 h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.15; letter-spacing: 0; text-wrap: balance; }
 p { text-wrap: pretty; }
 :root { --gut: clamp(1rem, 3.2vw, 3rem); }
-.wrap { max-width: var(--max, 70rem); margin: 0 auto; padding-inline: var(--gut); }
-:root:has(.intro) { --max: 84rem; }
+.wrap { max-width: 84rem; margin: 0 auto; padding-inline: var(--gut); }
 .skip { position: absolute; left: -100rem; }
 a.skip:focus { left: 1rem; top: 1rem; z-index: 40; padding: .5rem 1rem; border-radius: .5rem; background: var(--card); }
 .icon { width: 1rem; height: 1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
@@ -251,7 +250,8 @@ html:not(.rows) .ticket [data-save][aria-pressed="true"] { background: var(--car
 .quiet { margin-top: 1.25rem; padding: 3rem 1rem; border: 1px solid var(--line); border-radius: 1.5rem; background: var(--card); box-shadow: var(--shadow); text-align: center; }
 .quiet h1, .quiet h2 { margin-top: 1rem; font-size: 1.5rem; }
 .quiet p { max-width: 38ch; margin: .5rem auto 1.25rem; color: var(--muted); }
-.quiet .button { margin: .375rem; }
+.quiet > .button { margin: .375rem; }
+.quiet > :last-child { margin-bottom: 0; }
 
 /* one event */
 .back { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.75rem; margin-top: .5rem; color: var(--muted); font-weight: 500; text-decoration: none; }

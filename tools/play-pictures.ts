@@ -58,7 +58,6 @@ const event = (i: number) => {
   };
 };
 const events = Array.from({ length: 340 }, (_, i) => event(i));
-const brief = (i: number) => { const { id, title, poster, city, mode, startsAt, endsAt, registrationDeadline } = events[i]!; return { id, title, poster, city, mode, startsAt, endsAt, registrationDeadline }; };
 const story = (i: number) => ({
   about: { text: `${rows[i]![9]}\n\nCome alone or with friends. Mentors stay through the night, and every team shows what it built on the last afternoon.`, source: "sample", url: "https://example.com/" },
   themes: [themes[i]!, "Open innovation"], eligibility: ["Students from any college"], prizes: ["First place: ₹75,000", "Best first-timers: ₹25,000"], rounds: [], joined: 214,
@@ -84,21 +83,20 @@ const me = {
   ways: { google: true, github: true }, inbox: 0, answers: [], blocked: [],
   me: { id: "asha-rao", name: "Asha Rao", picture: null, ready: true, college: "Garden City College", city: "Pune", about: "Building something for buses.", skills: ["Figma"], roles: ["Design"], linkedin: null, site: null, year: "3rd year", hacks: "1 to 3", goal: "To win", time: "Weekends", headline: "Likes maps, buses and small tools", course: "B.Tech, Computer", languages: ["Hindi", "English"], interests: ["Climate"], achievements: [], projects: [], experience: [], certificates: [], pages: {}, contact: null, open: true, lookingFor: ["sample-0"], github: null, google: true },
 };
-const post = (id: string, topic: string, text: string, who: number | null, at: number, on: number, more: object = {}) => ({
-  id, topic, text, at: ago(at), mine: false, name: who === null ? "A student" : people[who]!.name, picture: null, from: who === null ? null : people[who]!.college, user: who === null ? null : people[who]!.id, event: { id: `sample-${on}`, title: events[on]!.title }, tech: [], link: null, best: null, scores: null, likes: 0, liked: false, replies: 0, ...more,
+const post = (id: string, text: string, who: number | null, at: number, on: number | null, likes: number, replies: number, liked = false) => ({
+  id, text, at: ago(at), mine: false, name: who === null ? "A student" : people[who]!.name, picture: null, user: who === null ? null : people[who]!.id, event: on === null ? null : { id: `sample-${on}`, title: events[on]!.title }, likes, liked, replies,
 });
 const posts = [
-  post("a", "Question", "First hackathon, and I'm coming alone. Do teams form there?", 3, 14, 0, { likes: 9, liked: true, replies: 6, best: "x" }),
-  post("b", "Idea", "A bus tracker that needs nothing from the driver: phones on the bus report it. What would you do about empty buses?", 0, 52, 0, { tech: ["Maps", "Backend"], likes: 12, replies: 4 }),
-  post("c", "Travel", "Taking the night train from Mumbai on Friday. Anyone sharing a cab from the station?", 1, 130, 0, { likes: 4, replies: 3 }),
-  post("d", "Review", "Mentors stayed up with us all night. Bring your own extension cord.", null, 400, 3, { scores: { run: 5, mentors: 5, judging: 4, food: 4 }, likes: 7 }),
+  post("a", "First hackathon, and I'm coming alone. Do teams form there?", 3, 14, 0, 9, 6, true),
+  post("b", "A bus tracker that needs nothing from the driver: phones on the bus report it. What would you do about empty buses?", 0, 52, null, 12, 4),
+  post("c", "Taking the night train from Mumbai on Friday. Anyone sharing a cab from the station?", 1, 130, 0, 4, 3),
+  post("d", "Bring your own extension cord. You will thank me at 3 am.", null, 400, null, 21, 2),
 ];
-const rooms = [[0, 38, 12, true], [3, 27, 9, false], [6, 19, 6, false], [1, 14, 5, false]].map(([i, going, n, you]) => ({ event: brief(i as number), posts: n, going, you }));
 const say = (id: string, mine: boolean, text: string, at: number) => ({ id, mine, text, at: ago(at), read: true });
 const chat = { them: people[1], messages: [say("1", true, "Hi Meera! We have a design and a backend for Build for Buses, but nobody for the app. Want in?", 48), say("2", false, "Yes! I've been wanting to make a bus app since first year", 44), say("3", true, "Perfect. Can you do the live map in Flutter?", 41), say("4", false, "Easy. I'll have a rough one tonight", 39), say("5", true, "I'll share the screens by 8. Ravi has the backend", 12), say("6", false, "Great, see you both on Saturday", 5)] };
 const team = { id: "t1", event: "sample-0", eventTitle: events[0]!.title, building: "A bus tracker for campus, with live crowding", wanted: ["Backend"], spots: 2, open: true, live: true, you: "", invite: "", owner: people[2], members: [people[2], people[3]], requests: [], invited: [] };
 
-function answer(path: string, q: URLSearchParams): unknown {
+function answer(path: string): unknown {
   const [head, id] = path.split("/").map(decodeURIComponent);
   if (path === "events") return { updatedAt: ago(70), platforms: { sample: { name: "the official page" } }, events };
   if (head === "events") return story(Number(id!.slice(7)) % rows.length);
@@ -110,7 +108,7 @@ function answer(path: string, q: URLSearchParams): unknown {
   if (path === "talk") return Object.fromEntries(events.slice(0, 8).map((e, i) => [e.id, { score: 31 - i * 3, comments: 9 - i }]));
   if (head === "talk") return { up: 31, down: 0, mine: 1, comments: [] };
   if (head === "chat") return chat;
-  if (path === "community") return q.get("event") ? { posts: posts.slice(0, 3), next: null, rooms: [], room: { event: brief(0), posts: 12, going: 38, you: true, reviews: 0, scores: {} } } : { posts, next: null, rooms, room: null };
+  if (path === "community") return { posts, next: null };
   return { events: [] };
 }
 
@@ -136,8 +134,7 @@ const saved: Shot = ["Save the ones you like,\nget a reminder in time", "/saved"
 const filters: Shot = ["Filter by city, date,\ntheme and more", "/", (p) => tap(p, /filter/i)];
 const find: Shot = ["Find the teammates\nyou are missing", "/people"];
 const talk: Shot = ["Plan it together\nin a chat", "/chat/meera-nair"];
-const wall: Shot = ["Ask students who\nare going too", "/community"];
-const room: Shot = ["A discussion for\nevery hackathon", "/room?event=sample-0"];
+const wall: Shot = ["Ask anything,\nhelp each other", "/community"];
 const night: Shot = ["Easy on the eyes\nat 2 am", "/event/sample-3", undefined, true];
 
 async function screen([, path, then, dark]: Shot, width: number, height: number, scale: number): Promise<Buffer> {
@@ -151,7 +148,7 @@ async function screen([, path, then, dark]: Shot, width: number, height: number,
   await context.route("**/*", (r) => {
     const u = new URL(r.request().url());
     if (u.hostname === "posters.invalid") return r.fulfill({ contentType: "image/svg+xml", headers: { "access-control-allow-origin": "*" }, body: poster(parseInt(u.pathname.slice(1))) });
-    if (u.pathname.startsWith("/api/v1/")) return r.fulfill({ json: answer(u.pathname.slice(8), u.searchParams) });
+    if (u.pathname.startsWith("/api/v1/")) return r.fulfill({ json: answer(u.pathname.slice(8)) });
     return u.origin === new URL(APP).origin ? r.continue() : r.abort(); // nothing from the outside gets into a picture
   });
   const page = await context.newPage();
@@ -171,7 +168,7 @@ if (!only || only === "phone")
     const png = await screen(shot, 393, 700, 3);
     await plain(1080, 1920, `<body style="background:${GLOW};text-align:center"><h1 style="font:76px/1.08 B;letter-spacing:-2px;padding-top:92px;white-space:pre-line">${shot[0]}</h1><img src="data:image/png;base64,${png.toString("base64")}" style="position:absolute;left:108px;top:338px;width:864px;border-radius:44px;box-shadow:0 30px 70px rgba(40,30,90,.2)">`, `phone-${i + 1}.png`);
   }));
-if (!only || only === "tablet") [explore, page1, filters, find, wall, room].forEach((shot, i) => jobs.push(async () => {
+if (!only || only === "tablet") [explore, page1, filters, find, wall, saved].forEach((shot, i) => jobs.push(async () => {
   const png = await screen(shot, 720, 1280, 2);
   await plain(1440, 2560, `<img src="data:image/png;base64,${png.toString("base64")}" width="1440">`, `tablet-${i + 1}.png`);
 }));

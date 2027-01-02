@@ -149,7 +149,7 @@ export async function saveProfile(db: Db, id: string, form: Record<string, unkno
 }
 
 const CreateForm = z.object({
-  building: text(300).refine((v) => v !== null && v.length >= 10),
+  building: z.preprocess((v) => String(v ?? "").trim() || "Open to ideas", text(300).refine((v) => v !== null && v.length >= 10)),
   wanted: skills,
   spots: z.coerce.number().int().min(1),
 });

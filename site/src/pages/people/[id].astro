@@ -19,7 +19,7 @@ if (!authConfig()) return new Response(null, { status: 404 });
 const me = Astro.locals.user;
 const back = `/people/${encodeURIComponent(Astro.params.id ?? "")}`;
 if (!me) return Astro.redirect(`/signin?next=${encodeURIComponent(back)}`);
-if (!me.adultAt) return Astro.redirect(`/profile?next=${encodeURIComponent(back)}`);
+if (!me.adultAt) return Astro.redirect("/people"); // the one-tap start is there
 
 const { events, status } = await readSite();
 const now = new Date();

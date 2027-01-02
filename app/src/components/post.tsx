@@ -1,29 +1,26 @@
 /** One thing somebody wrote in the community: a post in the list, on its own page, or a reply under it. */
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Linking, View } from "react-native";
-import type { Post, Topic } from "../../../src/shapes.ts";
-import { KINDS, Rated, toRoom } from "./rooms";
+import { View } from "react-native";
+import { bare } from "../../../src/markup.ts";
+import type { Post } from "../../../src/shapes.ts";
 import { toPerson } from "./find-people";
 import { Avatar } from "./form";
-import { Button, Icon, IconButton, T, Tag, Tap } from "./ui";
+import { Rich } from "./rich";
+import { Button, Icon, IconButton, T, Tap } from "./ui";
 import { useAccount } from "@/account";
 import { Pop } from "@/motion";
-import { stamp } from "@web/chat.ts";
+import { ago } from "@web/chat.ts";
 import { tick } from "@/touch";
 import { radius, space, useColors } from "@/theme";
 
-/** `kind`: how much of it to show. `room`: the hackathon whose room this is, which then need not be named. `changed` is called once it is deleted, reported, picked as the best answer or its writer blocked. `asked`: the question is yours, so you pick. */
-export function PostCard({ post: p, kind = "list", room = "", asked, best, changed }: { post: Post; kind?: "list" | "page" | "reply"; room?: string; asked?: boolean; best?: boolean; changed: () => void }) {
+/** A plain row: the page around it draws the surface. `kind`: how much of it to show. `changed` is called once it is deleted, reported or its writer blocked. */
+export function PostCard({ post: p, kind = "list", changed }: { post: Post; kind?: "list" | "page" | "reply"; changed: () => void }) {
   const c = useColors();
   const { act, reload } = useAccount();
   const [like, setLike] = useState({ on: p.liked, n: p.likes });
   const [more, setMore] = useState(false);
   useEffect(() => setLike({ on: p.liked, n: p.likes }), [p.liked, p.likes]);
-  const reply = kind === "reply";
-  const about = KINDS[p.topic as Topic] ?? KINDS.Question;
-  // a heart will do under a reply; a post says what agreeing with it means
-  const [mark, word] = reply ? (["heart", "Like"] as const) : [about.mark, about.like];
   const press = async () => {
     const was = like;
     const on = !was.on;
@@ -34,77 +31,59 @@ export function PostCard({ post: p, kind = "list", room = "", asked, best, chang
   const end = async (what: string) => {
     setMore(false);
     if (!(await act({ do: what, id: p.id }))?.fine) return;
-    if (what === "blockauthor") await reload();
+    if (kind !== "reply") await reload(); // a word about a reply to it goes with it
     changed();
   };
-  const face = (
-    <>
-      <Avatar name={p.name} src={p.picture} size={reply ? 34 : 42} />
-      <View style={{ flex: 1, gap: 1 }}>
-        <T v="label" numberOfLines={1}>{p.mine ? "You" : p.name}</T>
-        <T v="small" tone="muted" numberOfLines={1}>{[stamp(p.at), !reply && p.from].filter(Boolean).join(" · ")}</T>
-      </View>
-    </>
-  );
-  const row = { flex: 1, flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 44 } as const;
   const toPost = () => router.push({ pathname: "/post/[id]", params: { id: p.id } });
-  const foot = { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: space.md, borderRadius: radius.full } as const;
+  const own = p.user ? () => toPerson(p.user!) : null;
+  const tool = { minWidth: 48, minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6, paddingRight: space.lg, borderRadius: radius.full } as const;
+  const face = <Avatar name={p.name} src={p.picture} size={40} />;
   return (
-    <View style={{ gap: space.sm, padding: space.lg, paddingBottom: space.sm, borderRadius: radius.lg, backgroundColor: c.card, boxShadow: c.low }}>
-      {p.event && p.event.id !== room && (
-        <Tap flat role="link" label={`Talk about ${p.event.title}`} onPress={() => toRoom(p.event!.id)} style={{ minHeight: 44, marginTop: -space.sm, flexDirection: "row", alignItems: "center", gap: space.sm, borderBottomWidth: 1, borderColor: c.line }}>
-          <Icon name="ticket" size={16} color={c.accent} />
-          <T v="small" tone="accent" style={{ flex: 1 }} numberOfLines={1}>{p.event.title}</T>
-          <Icon name="arrow" size={14} color={c.accent} />
-        </Tap>
-      )}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-        {p.user ? <Tap flat role="link" label={`${p.name}'s profile`} onPress={() => toPerson(p.user!)} style={row}>{face}</Tap> : <View style={row}>{face}</View>}
-        {best ? <Tag icon="check" title="Best answer" tone="good" /> : !reply && (p.best ? <Tag icon="check" title="Answered" tone="good" /> : <Tag icon={about.icon} title={p.topic} />)}
-      </View>
-      {kind === "list"
-        ? <Tap flat role="link" label={`Read the post: ${p.text.slice(0, 80)}`} onPress={toPost} style={{ minHeight: 44, justifyContent: "center", paddingVertical: space.xs }}><T numberOfLines={7}>{p.text}</T></Tap>
-        : <T selectable style={!reply && { fontSize: 16, lineHeight: 25 }}>{p.text}</T>}
-      {p.scores && <View style={{ padding: space.md, borderRadius: radius.md, backgroundColor: c.raised }}><Rated scores={p.scores} /></View>}
-      {p.tech.length > 0 && <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>{p.topic === "Idea" && <T v="small" tone="muted">Looking for</T>}{p.tech.map((t) => <Tag key={t} title={t} />)}</View>}
-      {p.link && (
-        <Tap role="link" label={`See it on ${new URL(p.link).hostname}`} onPress={() => Linking.openURL(p.link!)} style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: c.soft }}>
-          <Icon name="link" size={16} color={c.accent} />
-          <T v="small" tone="accent" style={{ flex: 1 }} numberOfLines={1}>{p.link.replace(/^https:\/\/(www\.)?|\/$/g, "")}</T>
-        </Tap>
-      )}
-      {more ? (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm, paddingVertical: space.sm }}>
-          {p.mine ? <Button small danger title="Delete" onPress={() => end("unpost")} /> : (
-            <>
-              <Button small quiet icon="flag" title="Report" onPress={() => end("flagpost")} />
-              <Button small quiet title="Block this person" onPress={() => end("blockauthor")} />
-            </>
-          )}
-          <Button small quiet title="Cancel" onPress={() => setMore(false)} />
+    <View style={{ flexDirection: "row", gap: space.md, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: 2 }}>
+      {own ? <Tap onPress={own} role="link" label={`${p.name}'s profile`} style={{ width: 40, height: 44, borderRadius: 20 }}>{face}</Tap> : face}
+      <View style={{ flex: 1 }}>
+        <View style={{ minHeight: 24, flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <T v="label" numberOfLines={1} style={{ flexShrink: 1 }}>{p.mine ? "You" : p.name}</T>
+          <T v="small" tone="muted">{ago(p.at)}</T>
         </View>
-      ) : (
-        <View style={{ flexDirection: "row", alignItems: "center", marginHorizontal: -space.sm }}>
-          <Tap onPress={press} label={`${like.on ? `Take back: ${word}` : word}, ${like.n}`} state={{ selected: like.on }} style={foot}>
-            <Pop when={like.on}><Icon name={mark} size={18} color={like.on ? c.accent : c.muted} fill={like.on && mark === "heart" ? c.accent : "none"} /></Pop>
-            <T v="small" tone={like.on ? "accent" : "muted"} style={{ fontVariant: ["tabular-nums"] }}>{word}{like.n > 0 && ` · ${like.n}`}</T>
+        {kind === "list"
+          ? <Tap flat role="link" label={`Read the post: ${bare(p.text).slice(0, 80)}`} onPress={toPost} style={{ paddingBottom: 2 }}><Rich text={p.text} lines={8} /></Tap>
+          : <Rich text={p.text} {...(kind === "page" && { style: { fontSize: 16, lineHeight: 25 } })} />}
+        {p.event && (
+          <Tap role="link" label={`See ${p.event.title}`} onPress={() => router.push({ pathname: "/event/[id]", params: { id: p.event!.id } })} style={{ alignSelf: "flex-start", maxWidth: "100%", minHeight: 44, justifyContent: "center" }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.full, backgroundColor: c.raised }}>
+              <Icon name="ticket" size={14} color={c.muted} />
+              <T v="small" style={{ flexShrink: 1 }} numberOfLines={1}>{p.event.title}</T>
+            </View>
           </Tap>
-          {kind === "list" && (
-            <Tap role="link" onPress={toPost} label={`Reply, ${p.replies} so far`} style={foot}>
-              <Icon name="chat" size={18} color={c.muted} />
-              <T v="small" tone="muted" style={{ fontVariant: ["tabular-nums"] }}>{p.replies || "Reply"}</T>
+        )}
+        {more ? (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm, paddingVertical: space.sm }}>
+            {p.mine ? <Button small danger title="Delete" onPress={() => end("unpost")} /> : (
+              <>
+                <Button small quiet icon="flag" title="Report" onPress={() => end("flagpost")} />
+                <Button small quiet title="Block" label="Block this person" onPress={() => end("blockauthor")} />
+              </>
+            )}
+            <Button small quiet title="Cancel" onPress={() => setMore(false)} />
+          </View>
+        ) : (
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <Tap onPress={press} label={`${like.on ? "Unlike" : "Like"}, ${like.n}`} state={{ selected: like.on }} style={tool}>
+              <Pop when={like.on}><Icon name="heart" size={19} color={like.on ? c.urgentFill : c.muted} fill={like.on ? c.urgentFill : "none"} /></Pop>
+              {like.n > 0 && <T v="small" tone="muted" style={{ fontVariant: ["tabular-nums"] }}>{like.n}</T>}
             </Tap>
-          )}
-          {asked && !p.mine && (
-            <Tap onPress={() => end("best")} label={best ? "No longer the best answer" : "Mark as the best answer"} state={{ selected: !!best }} style={foot}>
-              <Icon name="check" size={18} color={best ? c.good : c.muted} />
-              <T v="small" tone={best ? "good" : "muted"}>{best ? "This helped" : "Did this help?"}</T>
-            </Tap>
-          )}
-          <View style={{ flex: 1 }} />
-          <IconButton name="more" label={p.mine ? "Delete this post" : "Report or block"} color={c.muted} size={44} onPress={() => setMore(true)} />
-        </View>
-      )}
+            {kind === "list" && (
+              <Tap role="link" onPress={toPost} label={`Reply, ${p.replies} so far`} style={tool}>
+                <Icon name="chat" size={19} color={c.muted} />
+                <T v="small" tone="muted" style={{ fontVariant: ["tabular-nums"] }}>{p.replies || "Reply"}</T>
+              </Tap>
+            )}
+            <View style={{ flex: 1 }} />
+            <IconButton name="more" label={p.mine ? "Delete this post" : "Report or block"} color={c.muted} size={44} style={{ marginRight: -space.md }} onPress={() => setMore(true)} />
+          </View>
+        )}
+      </View>
     </View>
   );
 }

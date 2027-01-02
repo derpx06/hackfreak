@@ -7,21 +7,30 @@ import { Glide } from "@/motion";
 import { tick } from "@/touch";
 import { font, radius, space, useColors, TILES } from "@/theme";
 
-export function Field({ label, note, error, style, ...rest }: TextInputProps & { label: string; note?: string; error?: boolean }) {
+/** The name over something to fill in, and whether it can be left out. */
+export const Label = ({ text, need }: { text: string; need?: boolean | undefined }) => (
+  <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: space.sm }}>
+    <T v="label" style={{ flexShrink: 1 }}>{text}</T>
+    {need && <T v="small" tone="muted">Required</T>}
+  </View>
+);
+
+/** `need`: it has to be filled in. `error`: marks it, and a text says what to do. */
+export function Field({ label, note, error, need, style, ...rest }: TextInputProps & { label: string; note?: string; error?: boolean | string; need?: boolean }) {
   const c = useColors();
   const [on, setOn] = useState(false);
   return (
     <View style={{ gap: space.sm }}>
-      <T v="label">{label}</T>
+      <Label text={label} need={need} />
       <TextInput
-        accessibilityLabel={label}
+        accessibilityLabel={need ? `${label}, required` : label}
         placeholderTextColor={c.muted}
         {...rest}
         onFocus={() => setOn(true)}
         onBlur={() => setOn(false)}
         style={[{ minHeight: rest.multiline ? 104 : 52, paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.md, borderWidth: 1.5, borderColor: error ? c.urgent : on ? c.accent : c.line, backgroundColor: c.card, color: c.ink, fontFamily: font.body, fontSize: 16, textAlignVertical: rest.multiline ? "top" : "center" }, style]}
       />
-      {note && <T v="small" tone="muted">{note}</T>}
+      {typeof error === "string" ? <T v="small" tone="urgent" accessibilityRole="alert">{error}</T> : note && <T v="small" tone="muted">{note}</T>}
     </View>
   );
 }
@@ -78,7 +87,10 @@ export function Switch({ title, note, on, onPress, box }: { title: string; note?
 }
 
 export function Avatar({ name, src, size = 48 }: { name: string; src: string | null; size?: number }) {
+  const c = useColors();
   const [broken, setBroken] = useState(false);
+  // nobody in particular: a face without initials, so that two of them do not look like the same person
+  if (name === "A student") return <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center", backgroundColor: c.raised }}><Icon name="person" size={size * 0.52} color={c.muted} /></View>;
   const words = name.match(/[\p{L}\p{N}]+/gu) ?? ["?"];
   const hue = [...name].reduce((n, ch) => (n * 31 + ch.codePointAt(0)!) % TILES.length, 0);
   return (
